@@ -35,7 +35,9 @@
     "build:lite": "python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && node tests/lite.js",
     "train:daily": "python3 pipeline/daily_train.py",
     "hf:check": "python3 pipeline/hf_models.py",
-    "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report"
+    "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report",
+    "dictation": "python3 pipeline/dictation.py",
+    "eval:dictation": "python3 pipeline/dictation_eval.py && python3 pipeline/dictation_eval.py --report"
   },
   "devDependencies": {
     "chart.js": "4.6.1",

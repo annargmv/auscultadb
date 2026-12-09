@@ -580,12 +580,13 @@ diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipel
 ## Hugging Face models — shared loader and the zero-shot audio test (owner, 2026-12-09)
 - **`pipeline/hf_models.py`** is the one place that knows the Hub models: `REGISTRY` (hear, medgemma1_4b, gemma4_e4b,
   medgemma2_e4b — repo, licence, which script uses it), `access(key)` (downloadable now, or "terms not accepted" with the page
-  to accept them), `token()` (`HF_TOKEN`, default `proxy-injected`) and `load(key)` (bf16; when the weights exceed 70 % of free
-  RAM, part of them stays on disk in `build/hf_offload/<key>` via accelerate). `npm run hf:check` prints the table.
+  to accept them), `token()` (`HF_TOKEN`, default `proxy-injected`) and `load(key)` (bf16, memory-mapped by transformers 5;
+  `offload=True` uses accelerate disk offload, ~20× slower for generation — not the default). `npm run hf:check` prints the table.
   `hear_embed.py` and `medgemma_draft.py` take their repo id and token from it. No HF model runs in the pages.
 - No hosted inference provider serves these models (checked 2026-12-09: empty `inferenceProviderMapping`), so they run in the
-  pipeline. Gemma 4 / MedGemma 2 E4B are 8.0 B parameters (16 GB bf16) on a 15 GB machine: they load in 7 s with disk offload
-  and take ~6 s per 30-s recording on 4 CPUs.
+  pipeline. Gemma 4 / MedGemma 2 E4B are 8.0 B parameters (16 GB bf16) on a 15 GB machine: memory-mapped they load in ~2 s and
+  stay at ~10.4 GB resident — 5.25 GB of the file is a per-layer lookup table (`embed_tokens_per_layer`) of which each word reads
+  a few rows. One forward pass (probe) ~6 s; transcription ~5 s; a 100-token JSON answer ~27 s on 4 CPUs.
 - **`pipeline/audio_llm_probe.py`** (rules in its header, fixed before the run): CirCor held-out patients (heart_murmur
   `testPids`), one valve per patient, 60 murmur + 60 normal drawn with seed 20261209; 16 kHz, ≤ 30 s; fixed prompt; score =
   P("Yes") / (P("Yes") + P("No")); compared with the murmur network on the same recordings → `meta/audio_llm_probe.json`.

@@ -10,9 +10,12 @@ Access: the token is the environment's Hugging Face network secret (code sends t
 replaces it). Gated models need their terms accepted once, on the model's page, by the account that owns the token — the
 check below says which ones still need that.
 
-Memory: the cloud machine has ~15 GB of RAM. A model whose weights do not fit in 70 % of the available RAM is loaded with
-part of its weights kept on disk (accelerate offload to build/hf_offload/<key>) — slower, but it runs. Nothing here changes a
-model's weights or outputs; offloading only changes where they are held.
+Memory: the cloud machine has ~15 GB of RAM and Gemma 4 / MedGemma 2 E4B ship 16 GB of bf16 weights. transformers 5 loads
+safetensors memory-mapped, so a plain load starts in seconds and reads weights from disk as they are used; 5.25 GB of that is a
+per-layer lookup table (embed_tokens_per_layer) of which each word touches a few rows. Measured: 10.4 GB resident, transcription
+~5 s and a 100-token answer ~27 s on 4 CPUs. accelerate disk offload (load(..., offload=True)) reloads offloaded tensors on
+every forward pass — fine for one pass per recording, ~20× slower for generation — so it is only used when asked for.
+Nothing here changes a model's weights or outputs; it only changes where they are held.
 """
 import os, sys, json, math, urllib.request, urllib.error
 from paths import ROOT
@@ -61,8 +64,8 @@ def _avail_ram():
     return 8 * 2**30
 
 
-def load(key, dtype='bfloat16', threads=None):
-    """(processor, model) for a registered model, in eval mode, with disk offload when the weights do not fit in RAM."""
+def load(key, dtype='bfloat16', threads=None, offload=False):
+    """(processor, model) for a registered model, in eval mode; memory-mapped weights, or accelerate disk offload if asked."""
     import torch, transformers
     from transformers import AutoProcessor, AutoConfig
     a = access(key)
@@ -73,7 +76,7 @@ def load(key, dtype='bfloat16', threads=None):
     cls = getattr(transformers, (cfg.architectures or ['AutoModel'])[0])
     dt = getattr(torch, dtype); need = (a.get('params') or 0) * torch.tensor([], dtype=dt).element_size(); avail = _avail_ram()
     kw = {'token': token(), 'dtype': dt}
-    if need and need > 0.7 * avail:
+    if offload and need and need > 0.7 * avail:
         off = ROOT / 'build' / 'hf_offload' / key; off.mkdir(parents=True, exist_ok=True)
         kw.update(device_map='auto', max_memory={'cpu': f'{max(1, math.floor(0.55 * avail / 2**30))}GiB'}, offload_folder=str(off))
         print(f'{repo}: weights {need / 2**30:.1f} GiB > 70 % of free RAM ({avail / 2**30:.1f} GiB) → part kept on disk ({off})', flush=True)
