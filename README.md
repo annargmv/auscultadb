@@ -94,6 +94,7 @@ npm run test:corsa                # CORSA crackle calibration (known IDW in, mea
 
 Then:
 ```bash
+python3 -m venv .venv && . .venv/bin/activate   # Debian's system pip cannot build lifelines' dependency
 pip install -r requirements.txt   # ffmpeg on PATH, or the imageio-ffmpeg wheel it installs
 npm run build                     # index → KAUH prep → MP3 → precompute → merge → discoveries
 ```

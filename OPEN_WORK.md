@@ -123,6 +123,12 @@ and report on another, and nothing is shown on the pages unless it passes its ga
   rate and wheeze — to 5-year mortality (lite Longevity page). It is population evidence, not a test of sound-derived values;
   recordings with follow-up are still missing.
 
+### 11b. Audio language models from Hugging Face (MedGemma 2) — **Gemma 4 tested 2026-12-09**
+- Gemma 4 E4B zero-shot on 120 held-out CirCor patients: AUC 0.551, not above chance (network 0.849). MedGemma 2 4B waits on
+  its terms being accepted on Hugging Face; then one command runs it on the same recordings (see CLAUDE.md).
+- If MedGemma 2 is also near chance, the remaining route is fine-tuning its audio encoder on CirCor training patients — a
+  development study with the same held-out patients and the network as the bar to beat.
+
 ### 12. Breath sounds across the lifespan (Discoveries 10, CLAUDE.md task 8)
 - **Status:** replaced by the ICBHI age-clock replication (no adult age signal). A true curve needs healthy people of all
   ages on one stethoscope — ICBHI's healthy patients are all children.

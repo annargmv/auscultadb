@@ -33,7 +33,9 @@
     "validate:adults": "node pipeline/cinc_run.js && python3 pipeline/cinc_validate.py && node pipeline/respdbtr_run.js && python3 pipeline/respdbtr_validate.py",
     "test:lite": "node tests/lite.js",
     "build:lite": "python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && node tests/lite.js",
-    "train:daily": "python3 pipeline/daily_train.py"
+    "train:daily": "python3 pipeline/daily_train.py",
+    "hf:check": "python3 pipeline/hf_models.py",
+    "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report"
   },
   "devDependencies": {
     "chart.js": "4.6.1",

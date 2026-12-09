@@ -404,6 +404,7 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
 | EPHNOGRAM 1.0.0 | in use: adult HR/HRV vs research-grade ECG, 14 resting records | ODC-By 1.0 | 8 kHz PCG + ECG, healthy men 23–29; checksums verified (SHA256SUMS.txt); analysis only |
 | RespiratoryDatabase@TR | in use: COPD severity test; 1 recording in the lean brief | CC BY 4.0 | 42 COPD adults GOLD 0–4, 12 channels, 4 kHz, Littmann 3200 |
 | HF_Lung | optional | V1_IP CC BY-NC | |
+| (models) Gemma 4 E4B, MedGemma 2 4B | zero-shot murmur test (`audio_llm_probe.py`) | Apache-2.0 / HAI-DEF terms | weights from the HF Hub, not data; see "Hugging Face models" |
 | NHANES 1999–2012 + NCHS Linked Mortality (2019) | in use: lite Longevity model | public domain (US government; cite NCHS) | pulse, self-reported wheeze, BMI, smoking; `nhanes_prep.py` |
 
 ## Known limitations and what is blocked
@@ -575,6 +576,26 @@ findings attributed to the right site. **12 drafts: numbers always traceable, bu
 **Owner's decision 2026-11-19: fixed template instead** — `writtenSummary(p)` (patient page, "Written summary" card): every
 site's precomputed findings in fixed sentences, stored values unrounded, cardiac findings only on heart recordings, "not a
 diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipeline/summary_export.js` → `--template`).
+
+## Hugging Face models — shared loader and the zero-shot audio test (owner, 2026-12-09)
+- **`pipeline/hf_models.py`** is the one place that knows the Hub models: `REGISTRY` (hear, medgemma1_4b, gemma4_e4b,
+  medgemma2_e4b — repo, licence, which script uses it), `access(key)` (downloadable now, or "terms not accepted" with the page
+  to accept them), `token()` (`HF_TOKEN`, default `proxy-injected`) and `load(key)` (bf16; when the weights exceed 70 % of free
+  RAM, part of them stays on disk in `build/hf_offload/<key>` via accelerate). `npm run hf:check` prints the table.
+  `hear_embed.py` and `medgemma_draft.py` take their repo id and token from it. No HF model runs in the pages.
+- No hosted inference provider serves these models (checked 2026-12-09: empty `inferenceProviderMapping`), so they run in the
+  pipeline. Gemma 4 / MedGemma 2 E4B are 8.0 B parameters (16 GB bf16) on a 15 GB machine: they load in 7 s with disk offload
+  and take ~6 s per 30-s recording on 4 CPUs.
+- **`pipeline/audio_llm_probe.py`** (rules in its header, fixed before the run): CirCor held-out patients (heart_murmur
+  `testPids`), one valve per patient, 60 murmur + 60 normal drawn with seed 20261209; 16 kHz, ≤ 30 s; fixed prompt; score =
+  P("Yes") / (P("Yes") + P("No")); compared with the murmur network on the same recordings → `meta/audio_llm_probe.json`.
+  **Gemma 4 E4B (no medical training): AUC 0.551 (0.448–0.654) — not above chance; network 0.849 on the same 120;
+  ΔAUC −0.298 (−0.404 to −0.184).** It said "No" to 74 of 120.
+- **MedGemma 2 4B (`google/medgemma-2-E4B-it`)**: its audio training is medical *speech* (dictations, clinician–patient
+  conversations), not auscultation. Still gated for the token's account — accept the HAI-DEF terms on its page, then
+  `python3 pipeline/audio_llm_probe.py medgemma2_e4b && python3 pipeline/audio_llm_probe.py --report` (same 120 recordings).
+- Python packages live in a virtual environment (`python3 -m venv .venv`): Debian's system pip cannot build `autograd-gamma`
+  (lifelines). The processor needs `torchvision`; large-model offload needs `accelerate` (both pinned in requirements.txt).
 
 ## Adult external tests and the lean clinical brief (2026-11-21)
 Three new open adult sets, licences checked, raw data on the private remote (`raw/cinc2016`, `raw/respdbtr`, `raw/ephnogram`).

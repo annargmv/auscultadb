@@ -1,0 +1,763 @@
+{
+ "generated": "2026-12-09T22:55:48.827741+00:00",
+ "seed": 20261209,
+ "prompt": "This is a heart sound recording made with a digital stethoscope at the {area} of a {age} patient. Is a heart murmur present? Answer Yes or No.",
+ "perClass": 60,
+ "available": {
+  "murmur": 72,
+  "normal": 277
+ },
+ "models": {
+  "gemma4_e4b": {
+   "n": 120,
+   "murmur": 60,
+   "auc": {
+    "value": 0.551,
+    "lo": 0.448,
+    "hi": 0.654
+   },
+   "networkSameRecordings": {
+    "value": 0.849,
+    "lo": 0.779,
+    "hi": 0.919
+   },
+   "deltaAuc": {
+    "value": -0.298,
+    "ci": [
+     -0.404,
+     -0.184
+    ]
+   },
+   "aboveChance": false,
+   "betterThanNetwork": false,
+   "saysYesShare": 0.383,
+   "topTokens": {
+    "No": 74,
+    "Yes": 46
+   },
+   "secondsPerRecording": 6.3,
+   "perRecording": [
+    {
+     "name": "50129_MV",
+     "label": "Murmur",
+     "pYes": 0.798187,
+     "network": 0.26077
+    },
+    {
+     "name": "50757_TV",
+     "label": "Murmur",
+     "pYes": 0.119203,
+     "network": 0.63863
+    },
+    {
+     "name": "84714_MV",
+     "label": "Murmur",
+     "pYes": 0.893309,
+     "network": 0.79684
+    },
+    {
+     "name": "84751_MV",
+     "label": "Murmur",
+     "pYes": 0.651355,
+     "network": 0.90382
+    },
+    {
+     "name": "85024_MV",
+     "label": "Murmur",
+     "pYes": 0.835484,
+     "network": 0.85175
+    },
+    {
+     "name": "29045_TV",
+     "label": "Murmur",
+     "pYes": 0.531209,
+     "network": 0.91178
+    },
+    {
+     "name": "46065_PV",
+     "label": "Murmur",
+     "pYes": 0.468791,
+     "network": 0.97646
+    },
+    {
+     "name": "49595_AV",
+     "label": "Murmur",
+     "pYes": 0.705785,
+     "network": 0.92423
+    },
+    {
+     "name": "84834_PV",
+     "label": "Murmur",
+     "pYes": 0.268941,
+     "network": 0.85912
+    },
+    {
+     "name": "84882_PV",
+     "label": "Murmur",
+     "pYes": 0.407333,
+     "network": 0.27487
+    },
+    {
+     "name": "50735_TV",
+     "label": "Murmur",
+     "pYes": 0.531209,
+     "network": 0.56005
+    },
+    {
+     "name": "68255_AV",
+     "label": "Murmur",
+     "pYes": 0.817574,
+     "network": 0.76352
+    },
+    {
+     "name": "69120_MV",
+     "label": "Murmur",
+     "pYes": 0.531209,
+     "network": 0.95249
+    },
+    {
+     "name": "50289_TV",
+     "label": "Murmur",
+     "pYes": 0.407333,
+     "network": 0.68088
+    },
+    {
+     "name": "84730_TV",
+     "label": "Murmur",
+     "pYes": 0.268941,
+     "network": 0.26567
+    },
+    {
+     "name": "50331_AV",
+     "label": "Murmur",
+     "pYes": 0.592667,
+     "network": 0.91056
+    },
+    {
+     "name": "68740_TV",
+     "label": "Murmur",
+     "pYes": 0.095349,
+     "network": 0.28542
+    },
+    {
+     "name": "85055_AV",
+     "label": "Murmur",
+     "pYes": 0.867036,
+     "network": 0.82423
+    },
+    {
+     "name": "50136_MV",
+     "label": "Murmur",
+     "pYes": 0.531209,
+     "network": 0.99544
+    },
+    {
+     "name": "69147_TV",
+     "label": "Murmur",
+     "pYes": 0.201813,
+     "network": 0.81723
+    },
+    {
+     "name": "69155_MV",
+     "label": "Murmur",
+     "pYes": 0.835484,
+     "network": 0.94458
+    },
+    {
+     "name": "57706_TV",
+     "label": "Murmur",
+     "pYes": 0.201813,
+     "network": 0.84672
+    },
+    {
+     "name": "84885_AV",
+     "label": "Murmur",
+     "pYes": 0.268941,
+     "network": 0.99499
+    },
+    {
+     "name": "85069_TV",
+     "label": "Murmur",
+     "pYes": 0.075858,
+     "network": 0.84559
+    },
+    {
+     "name": "46579_MV",
+     "label": "Murmur",
+     "pYes": 0.731059,
+     "network": 0.68706
+    },
+    {
+     "name": "68874_TV",
+     "label": "Murmur",
+     "pYes": 0.5,
+     "network": 0.36222
+    },
+    {
+     "name": "85119_PV",
+     "label": "Murmur",
+     "pYes": 0.294215,
+     "network": 0.13411
+    },
+    {
+     "name": "50159_MV",
+     "label": "Murmur",
+     "pYes": 0.182426,
+     "network": 0.2477
+    },
+    {
+     "name": "85145_MV",
+     "label": "Murmur",
+     "pYes": 0.592667,
+     "network": 0.42335
+    },
+    {
+     "name": "85042_PV",
+     "label": "Murmur",
+     "pYes": 0.132964,
+     "network": 0.42355
+    },
+    {
+     "name": "85269_PV",
+     "label": "Murmur",
+     "pYes": 0.095349,
+     "network": 0.32369
+    },
+    {
+     "name": "85172_TV",
+     "label": "Murmur",
+     "pYes": 0.468791,
+     "network": 0.97147
+    },
+    {
+     "name": "68432_AV",
+     "label": "Murmur",
+     "pYes": 0.407333,
+     "network": 0.70666
+    },
+    {
+     "name": "50138_AV",
+     "label": "Murmur",
+     "pYes": 0.592667,
+     "network": 0.4092
+    },
+    {
+     "name": "84857_AV",
+     "label": "Murmur",
+     "pYes": 0.468791,
+     "network": 0.78397
+    },
+    {
+     "name": "68425_TV",
+     "label": "Murmur",
+     "pYes": 0.201813,
+     "network": 0.66079
+    },
+    {
+     "name": "50781_AV",
+     "label": "Murmur",
+     "pYes": 0.562177,
+     "network": 0.57335
+    },
+    {
+     "name": "68194_MV",
+     "label": "Murmur",
+     "pYes": 0.5,
+     "network": 0.79381
+    },
+    {
+     "name": "84693_PV",
+     "label": "Murmur",
+     "pYes": 0.2227,
+     "network": 0.99801
+    },
+    {
+     "name": "33151_MV",
+     "label": "Murmur",
+     "pYes": 0.798187,
+     "network": 0.21834
+    },
+    {
+     "name": "40840_PV",
+     "label": "Murmur",
+     "pYes": 0.201813,
+     "network": 0.93591
+    },
+    {
+     "name": "85110_AV",
+     "label": "Murmur",
+     "pYes": 0.705785,
+     "network": 0.60983
+    },
+    {
+     "name": "49989_PV",
+     "label": "Murmur",
+     "pYes": 0.320821,
+     "network": 0.96219
+    },
+    {
+     "name": "84865_TV",
+     "label": "Murmur",
+     "pYes": 0.268941,
+     "network": 0.38579
+    },
+    {
+     "name": "68279_MV",
+     "label": "Murmur",
+     "pYes": 0.798187,
+     "network": 0.39488
+    },
+    {
+     "name": "85198_TV",
+     "label": "Murmur",
+     "pYes": 0.468791,
+     "network": 0.98145
+    },
+    {
+     "name": "68456_AV",
+     "label": "Murmur",
+     "pYes": 0.348645,
+     "network": 0.98786
+    },
+    {
+     "name": "84718_PV",
+     "label": "Murmur",
+     "pYes": 0.148047,
+     "network": 0.96336
+    },
+    {
+     "name": "85135_TV",
+     "label": "Murmur",
+     "pYes": 0.2227,
+     "network": 0.18244
+    },
+    {
+     "name": "85306_AV",
+     "label": "Murmur",
+     "pYes": 0.468791,
+     "network": 0.9119
+    },
+    {
+     "name": "68487_TV",
+     "label": "Murmur",
+     "pYes": 0.705785,
+     "network": 0.98751
+    },
+    {
+     "name": "50220_MV",
+     "label": "Murmur",
+     "pYes": 0.7773,
+     "network": 0.94305
+    },
+    {
+     "name": "50319_TV",
+     "label": "Murmur",
+     "pYes": 0.148047,
+     "network": 0.98103
+    },
+    {
+     "name": "84692_MV",
+     "label": "Murmur",
+     "pYes": 0.7773,
+     "network": 0.99115
+    },
+    {
+     "name": "84732_MV",
+     "label": "Murmur",
+     "pYes": 0.622459,
+     "network": 0.42214
+    },
+    {
+     "name": "50118_PV",
+     "label": "Murmur",
+     "pYes": 0.245085,
+     "network": 0.47061
+    },
+    {
+     "name": "49931_AV",
+     "label": "Murmur",
+     "pYes": 0.679179,
+     "network": 0.58522
+    },
+    {
+     "name": "50744_PV",
+     "label": "Murmur",
+     "pYes": 0.377541,
+     "network": 0.31845
+    },
+    {
+     "name": "13918_TV",
+     "label": "Murmur",
+     "pYes": 0.2227,
+     "network": 0.73695
+    },
+    {
+     "name": "50736_PV",
+     "label": "Murmur",
+     "pYes": 0.407333,
+     "network": 0.5577
+    },
+    {
+     "name": "69141_TV",
+     "label": "Normal",
+     "pYes": 0.468791,
+     "network": 0.26156
+    },
+    {
+     "name": "49653_MV",
+     "label": "Normal",
+     "pYes": 0.437824,
+     "network": 0.25444
+    },
+    {
+     "name": "84930_PV",
+     "label": "Normal",
+     "pYes": 0.294215,
+     "network": 0.18573
+    },
+    {
+     "name": "85114_TV",
+     "label": "Normal",
+     "pYes": 0.182426,
+     "network": 0.15392
+    },
+    {
+     "name": "50128_TV",
+     "label": "Normal",
+     "pYes": 0.2227,
+     "network": 0.346
+    },
+    {
+     "name": "50137_TV",
+     "label": "Normal",
+     "pYes": 0.531209,
+     "network": 0.19877
+    },
+    {
+     "name": "68465_PV",
+     "label": "Normal",
+     "pYes": 0.348645,
+     "network": 0.11311
+    },
+    {
+     "name": "50776_PV",
+     "label": "Normal",
+     "pYes": 0.132964,
+     "network": 0.09261
+    },
+    {
+     "name": "84893_AV",
+     "label": "Normal",
+     "pYes": 0.377541,
+     "network": 0.63725
+    },
+    {
+     "name": "50742_PV",
+     "label": "Normal",
+     "pYes": 0.531209,
+     "network": 0.2259
+    },
+    {
+     "name": "85299_TV",
+     "label": "Normal",
+     "pYes": 0.245085,
+     "network": 0.35103
+    },
+    {
+     "name": "50143_TV",
+     "label": "Normal",
+     "pYes": 0.407333,
+     "network": 0.43758
+    },
+    {
+     "name": "84784_MV",
+     "label": "Normal",
+     "pYes": 0.562177,
+     "network": 0.35852
+    },
+    {
+     "name": "68738_TV",
+     "label": "Normal",
+     "pYes": 0.075858,
+     "network": 0.0828
+    },
+    {
+     "name": "50145_MV",
+     "label": "Normal",
+     "pYes": 0.407333,
+     "network": 0.38376
+    },
+    {
+     "name": "50668_AV",
+     "label": "Normal",
+     "pYes": 0.622459,
+     "network": 0.33545
+    },
+    {
+     "name": "50067_PV",
+     "label": "Normal",
+     "pYes": 0.245085,
+     "network": 0.27336
+    },
+    {
+     "name": "85093_PV",
+     "label": "Normal",
+     "pYes": 0.182426,
+     "network": 0.41554
+    },
+    {
+     "name": "85161_MV",
+     "label": "Normal",
+     "pYes": 0.268941,
+     "network": 0.35589
+    },
+    {
+     "name": "49735_TV",
+     "label": "Normal",
+     "pYes": 0.320821,
+     "network": 0.10816
+    },
+    {
+     "name": "50275_TV",
+     "label": "Normal",
+     "pYes": 0.294215,
+     "network": 0.27747
+    },
+    {
+     "name": "84894_MV",
+     "label": "Normal",
+     "pYes": 0.851953,
+     "network": 0.31149
+    },
+    {
+     "name": "50230_TV",
+     "label": "Normal",
+     "pYes": 0.2227,
+     "network": 0.23501
+    },
+    {
+     "name": "50805_TV",
+     "label": "Normal",
+     "pYes": 0.2227,
+     "network": 0.20864
+    },
+    {
+     "name": "49577_PV",
+     "label": "Normal",
+     "pYes": 0.531209,
+     "network": 0.16882
+    },
+    {
+     "name": "50661_AV",
+     "label": "Normal",
+     "pYes": 0.731059,
+     "network": 0.65037
+    },
+    {
+     "name": "50213_AV",
+     "label": "Normal",
+     "pYes": 0.622459,
+     "network": 0.29287
+    },
+    {
+     "name": "50141_AV",
+     "label": "Normal",
+     "pYes": 0.377541,
+     "network": 0.57042
+    },
+    {
+     "name": "84993_TV",
+     "label": "Normal",
+     "pYes": 0.407333,
+     "network": 0.23332
+    },
+    {
+     "name": "50297_AV",
+     "label": "Normal",
+     "pYes": 0.268941,
+     "network": 0.60665
+    },
+    {
+     "name": "84991_TV",
+     "label": "Normal",
+     "pYes": 0.164516,
+     "network": 0.1758
+    },
+    {
+     "name": "50727_AV",
+     "label": "Normal",
+     "pYes": 0.201813,
+     "network": 0.12272
+    },
+    {
+     "name": "49959_MV",
+     "label": "Normal",
+     "pYes": 0.817574,
+     "network": 0.43997
+    },
+    {
+     "name": "50126_PV",
+     "label": "Normal",
+     "pYes": 0.437824,
+     "network": 0.19337
+    },
+    {
+     "name": "63456_TV",
+     "label": "Normal",
+     "pYes": 0.377541,
+     "network": 0.20206
+    },
+    {
+     "name": "50239_TV",
+     "label": "Normal",
+     "pYes": 0.148047,
+     "network": 0.42926
+    },
+    {
+     "name": "84945_TV",
+     "label": "Normal",
+     "pYes": 0.562177,
+     "network": 0.56811
+    },
+    {
+     "name": "50740_MV",
+     "label": "Normal",
+     "pYes": 0.817574,
+     "network": 0.22797
+    },
+    {
+     "name": "50747_AV",
+     "label": "Normal",
+     "pYes": 0.679179,
+     "network": 0.16011
+    },
+    {
+     "name": "50819_AV",
+     "label": "Normal",
+     "pYes": 0.798187,
+     "network": 0.28783
+    },
+    {
+     "name": "84971_TV",
+     "label": "Normal",
+     "pYes": 0.245085,
+     "network": 0.42778
+    },
+    {
+     "name": "84764_MV",
+     "label": "Normal",
+     "pYes": 0.320821,
+     "network": 0.30105
+    },
+    {
+     "name": "50639_PV",
+     "label": "Normal",
+     "pYes": 0.348645,
+     "network": 0.30698
+    },
+    {
+     "name": "50079_PV",
+     "label": "Normal",
+     "pYes": 0.2227,
+     "network": 0.06989
+    },
+    {
+     "name": "84838_MV",
+     "label": "Normal",
+     "pYes": 0.531209,
+     "network": 0.30204
+    },
+    {
+     "name": "50222_TV",
+     "label": "Normal",
+     "pYes": 0.132964,
+     "network": 0.28246
+    },
+    {
+     "name": "50204_AV",
+     "label": "Normal",
+     "pYes": 0.562177,
+     "network": 0.42291
+    },
+    {
+     "name": "50789_AV",
+     "label": "Normal",
+     "pYes": 0.531209,
+     "network": 0.41352
+    },
+    {
+     "name": "85103_TV",
+     "label": "Normal",
+     "pYes": 0.5,
+     "network": 0.36769
+    },
+    {
+     "name": "50652_MV",
+     "label": "Normal",
+     "pYes": 0.348645,
+     "network": 0.38799
+    },
+    {
+     "name": "84852_TV",
+     "label": "Normal",
+     "pYes": 0.377541,
+     "network": 0.41124
+    },
+    {
+     "name": "85148_TV",
+     "label": "Normal",
+     "pYes": 0.132964,
+     "network": 0.25273
+    },
+    {
+     "name": "85186_TV",
+     "label": "Normal",
+     "pYes": 0.201813,
+     "network": 0.44158
+    },
+    {
+     "name": "85166_AV",
+     "label": "Normal",
+     "pYes": 0.731059,
+     "network": 0.48232
+    },
+    {
+     "name": "84790_AV",
+     "label": "Normal",
+     "pYes": 0.592667,
+     "network": 0.41471
+    },
+    {
+     "name": "50057_TV",
+     "label": "Normal",
+     "pYes": 0.407333,
+     "network": 0.61016
+    },
+    {
+     "name": "85063_MV",
+     "label": "Normal",
+     "pYes": 0.867036,
+     "network": 0.66439
+    },
+    {
+     "name": "50729_MV",
+     "label": "Normal",
+     "pYes": 0.562177,
+     "network": 0.33033
+    },
+    {
+     "name": "50807_PV",
+     "label": "Normal",
+     "pYes": 0.164516,
+     "network": 0.10288
+    },
+    {
+     "name": "84978_TV",
+     "label": "Normal",
+     "pYes": 0.651355,
+     "network": 0.39121
+    }
+   ]
+  }
+ }
+}
