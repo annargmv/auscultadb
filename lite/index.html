@@ -314,13 +314,22 @@ function renderDisease(){
 function coxRisk(M,x){const c=M.cox;let lp=0;c.vars.forEach((v,k)=>lp+=c.coef[k]*(x[v]-c.mean[k]));return 1-Math.pow(c.s0,Math.exp(lp))}
 function renderLongevity(){
   const M=BR.longevity,H=M.hazardRatios,T=M.test,co=M.cohort,sc=M.scenarios;
-  const hrCases=BR.cases.map((c,i)=>({c,i,o:c.outputs.find(o=>o.skill==='Heart rate')})).filter(x=>x.o&&x.c.adult);
-  const wz=BR.cases.flatMap(c=>c.outputs.filter(o=>o.skill.startsWith('Wheeze'))),wzF=wz.filter(o=>o.flag).length;
+  const isAdult=c=>c.adult&&!c.ageBand&&!(c.ageYears!=null&&c.ageYears<18),kids=BR.cases.filter(c=>!isAdult(c));   // longevity is for adults only (owner, 2026-12-10)
+  const hrCases=BR.cases.map((c,i)=>({c,i,o:c.outputs.find(o=>o.skill==='Heart rate')})).filter(x=>x.o&&isAdult(x.c));
+  const wz=BR.cases.filter(isAdult).flatMap(c=>c.outputs.filter(o=>o.skill.startsWith('Wheeze'))),wzF=wz.filter(o=>o.flag).length;
+  const D=BR.disease.populations.adults.inventory,inv=n=>D.find(x=>x.db===n)||{},E=BR.evidence,cinc=BR.adultMurmur.reduce((a,b)=>a+b.n,0);
+  const adultRows=[['NHANES 1999–2012 + linked mortality',`${(co.train+co.test).toLocaleString()} adults ${co.ages[0]}–${co.ages[1]} y, ${(co.deathsTrain+co.deathsTest).toLocaleString()} deaths`,'pulse count, self-reported wheeze, BMI, smoking','yes, to 2019'],
+    ['EPHNOGRAM',`${E.hrAdult.men} men, ${E.hrAdult.session.n} recordings`,'heart sounds with a research-grade ECG','no'],
+    ['PhysioNet/CinC 2016',`${cinc.toLocaleString()} recordings, ${BR.adultMurmur.length} databases`,'heart sounds, normal vs abnormal','no'],
+    ['KAUH',`${BR.adultCounts.kauh} adults 18 or older (of ${BR.adultCounts.kauhAll} subjects aged ${BR.adultCounts.kauhAges.join('–')})`,'lung sounds with diagnosis','no'],
+    ['ICBHI 2017 (adults)',`${inv('ICBHI').patients} patients`,'lung sounds with diagnosis (analysis only)','no'],
+    ['Chronic bronchitis / emphysema',`${inv('CB/emphysema').recordings} recordings, no ages`,'lung sounds, COPD only','no'],
+    ['RespiratoryDatabase@TR',`${BR.copd.n} COPD patients`,'lung sounds with GOLD stage','no']];
   const f2=v=>v.toFixed(2),hrTxt=v=>`${f2(v.hr)} (${f2(v.lo)}–${f2(v.hi)})`;
   $('#view').innerHTML=`<h1>Longevity: what the recording found, and what could change it</h1>
   <p class="sub">A survival model trained on public data, applied to the two findings a stethoscope recording gives here and that also carry prognostic information. Associations, not proven treatment effects. Retrained daily; this run ${esc(M.generated.slice(0,10))}.</p>
   <div class="grid g3" style="margin-bottom:16px">
-    <div class="card"><h2>1 · Problem found</h2><p><b>Resting heart rate</b> from the heart sounds${hrCases.length?` (batch adults: ${hrCases.map(x=>esc(x.o.value)).join(', ')})`:''}; it matches a research-grade ECG within about 1 bpm over a session.</p><p><b>Wheeze</b> in the breath sounds: ${wzF} of ${wz.length} batch lung recordings flagged.</p></div>
+    <div class="card"><h2>1 · Problem found</h2><p><b>Resting heart rate</b> from the heart sounds${hrCases.length?` (batch adults: ${hrCases.map(x=>esc(x.o.value)).join(', ')})`:''}; it matches a research-grade ECG within about 1 bpm over a session.</p><p><b>Wheeze</b> in the breath sounds: ${wzF} of ${wz.length} adult lung recordings in the batch flagged.</p>${kids.length?`<p class="sub" style="font-size:12.5px">Adults only: ${kids.length} batch recordings from patients under 18 are left out of this page.</p>`:''}</div>
     <div class="card"><h2>2 · What it means</h2><p>In ${(co.train+co.test).toLocaleString()} US adults aged ${co.ages[0]}–${co.ages[1]} followed for up to 20 years, adjusted for age, sex, BMI and smoking:</p><p>each 10 beats/min higher: hazard ratio <b>${hrTxt(H.hr10)}</b><br>wheeze in the past year: <b>${hrTxt(H.wheeze)}</b></p></div>
     <div class="card"><h2>3 · Solution with evidence</h2><p><b>Exercise</b> lowered resting heart rate by ${-sc[0].deltaHr} beats/min against controls across 191 trials, and endurance training by up to ${-sc[1].deltaHr} (Reimers 2018, the meta-analysis that reports beats/min). Trials published in 2026 show the same direction (Wei 2026, 17 trials; Mir 2026).</p><p><b>Wheeze</b> calls for a clinical work-up (asthma, COPD). No trial gives a survival effect of treating it, so no change is predicted for it.</p></div></div>
   <div class="card" style="margin-bottom:16px"><h2>Predicted 5-year risk of death, and the change exercise could bring</h2>
@@ -335,6 +344,9 @@ function renderLongevity(){
     <div class="chart" style="height:290px"><canvas id="lgChart" aria-label="Predicted 5-year risk against resting heart rate"></canvas></div>
     <p id="lgOut" style="margin:10px 0 0"></p>
     <p class="sub" style="margin:6px 0 0;font-size:12.5px">Curve: the model's 5-year risk across resting heart rates for this profile; dashed: the same profile with the other wheeze status. Points: now, and after the two published exercise effects. Age and the other inputs are not in the recording; set them for the person.</p></div>
+  <div class="card" style="margin-bottom:16px"><h2>Adult data available for longevity</h2><div class="tbl"><table><thead><tr><th>Source</th><th>Adults</th><th>What was measured</th><th>Survival follow-up</th></tr></thead><tbody>
+    ${adultRows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+    <p style="margin:10px 0 0">Only ${adultRows.filter(r=>r[3]!=='no').length} source links a measurement to survival, and it is a pulse count and a questionnaire, not a stethoscope recording. None of the ${adultRows.filter(r=>r[3]==='no').length} open adult recording sets has follow-up, so a longevity model trained on the sound itself is not possible yet. The model on this page uses the survey data and applies it to what a recording measures.</p></div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h2>How well the model predicts</h2><div class="tbl"><table><thead><tr><th>Model (trained ${esc(co.trainCycles)}, tested ${esc(co.testCycles)})</th><th class="num">C-index</th><th class="num">5-year AUC</th></tr></thead><tbody>
       ${[['A','age and sex'],['B','+ resting heart rate'],['C','+ wheeze, BMI, smoking (used here)'],['G','gradient boosting, same inputs']].map(([k,n])=>`<tr><td>${n}</td><td class="num">${T.cIndex[k]}</td><td class="num">${T.auc5y[k]}</td></tr>`).join('')}</tbody></table></div>

@@ -58,6 +58,10 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     const L = await pg.evaluate(() => { const M = window.__lite.longevity, k = M.cox.check; return { js: coxRisk(M, k.x), py: k.risk, out: document.querySelector('#lgOut').textContent, charts: [...document.querySelectorAll('canvas')].filter(x => x.width).length } });
     const nums = [...L.out.matchAll(/(?:Now|\)): ([\d.]+) %/g)].map(m => +m[1]);
     check(Math.abs(L.js - L.py) < 1e-6 && L.charts === 2 && nums.length === 3 && nums[1] < nums[0] && nums[2] < nums[1], `longevity: page risk ${L.js.toFixed(6)} = lifelines ${L.py.toFixed(6)}; ${L.out.slice(0, 90)}…`);
+    const LA = await pg.evaluate(() => ({ t: document.body.innerText, kids: window.__lite.cases.filter(c => !c.adult || c.ageBand || (c.ageYears != null && c.ageYears < 18)).map(c => c.title),
+      rows: [...document.querySelectorAll('h2')].find(h => /Adult data available/.test(h.textContent))?.parentElement.querySelectorAll('tbody tr').length }));
+    check(/adult lung recordings in the batch/.test(LA.t) && /left out of this page/.test(LA.t) && LA.kids.every(k => !LA.t.includes(k)) && LA.rows >= 5,
+      `longevity: adults only (${LA.kids.length} child recordings left out, none named); adult data table ${LA.rows} sources`);
     await pg.screenshot({ path: path.join(OUT, 'lite-longevity.png'), fullPage: true });
     await pg.setViewportSize({ width: 400, height: 900 }); await go('#patient-1'); await pg.waitForTimeout(800);
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -40,6 +40,9 @@ def main():
         if c['id'].startswith('kauh-'): c['diagnosisClass'] = KAU.get(K[c['id'][5:]]['disease'], 'Other')
         elif c['id'].startswith('tr-'): c['diagnosisClass'] = 'COPD'
     for pop in DM['populations'].values(): pop.pop('batchOof', None)
+    KC = json.loads((ROOT / 'meta' / 'kauh_cohort.json').read_text()); KS = KC['subjects'] if isinstance(KC, dict) and 'subjects' in KC else KC
+    B['adultCounts'] = {'kauh': sum(1 for x in KS if (x.get('age') or 0) >= 18), 'kauhAll': len(KS),
+                        'kauhAges': [min(x['age'] for x in KS if x.get('age') is not None), max(x['age'] for x in KS if x.get('age') is not None)]}
     B['disease'] = DM; B['longevity'] = json.loads((ROOT / 'meta' / 'longevity_model.json').read_text())
     (LITE / 'data' / 'lite.json').write_text(json.dumps(B, ensure_ascii=False, separators=(',', ':')))
     print(len(B['cases']), 'cases ->', LITE, '| regions:', {c['id']: len(c.get('regions', [])) for c in B['cases'] if 'regions' in c})

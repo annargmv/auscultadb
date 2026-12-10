@@ -680,6 +680,10 @@ checks engine = full app on an original WAV (murmur probability identical) and A
 Build: `npm run build:lite` (lean_build → lite_engine → lite_build → test). Published as its own artifact; web/ unchanged.
 **Theme (owner, 2026-11-23): bright, always light** — light sidebar, `data-theme="light"` set on load so a dark-mode device
 still gets the light page; spectrogram uses `SPEC_MAP` (white = quiet → deep teal = loud) instead of the dark 'roseus' map.
+**Longevity page is adults only (owner, 2026-12-10)**: `isAdult(c)` drops CirCor age bands and anyone under 18 (KAUH D101, 12 y)
+from every count; the page says how many batch recordings were left out. "Adult data available for longevity" table, built from
+lite.json: only NHANES has survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity model cannot
+be trained yet. KAUH adults counted from `meta/kauh_cohort.json` (110 of 112 are ≥ 18; `adultCounts` in lite.json).
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a
