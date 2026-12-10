@@ -129,6 +129,12 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - If MedGemma 2 is also near chance, the remaining route is fine-tuning its audio encoder on CirCor training patients — a
   development study with the same held-out patients and the network as the bar to beat.
 
+### 11c. Speech-to-notes (clinician's spoken auscultation note) — **built and tested 2026-12-09/10**
+- `pipeline/dictation.py` + word-by-word check; synthetic-voice test passed with Gemma 4 (40/40 murmur, 0 wrong fields).
+- **Missing:** real dictations — e.g. clinicians at one site reading out what they hear, with consent, recorded beside the
+  stethoscope recording; then the same pre-set rule. MedGemma 2 run waits on its terms. In the pages it needs a server
+  (the model is 16 GB) — the optional API path of the serverless design.
+
 ### 12. Breath sounds across the lifespan (Discoveries 10, CLAUDE.md task 8)
 - **Status:** replaced by the ICBHI age-clock replication (no adult age signal). A true curve needs healthy people of all
   ages on one stethoscope — ICBHI's healthy patients are all children.

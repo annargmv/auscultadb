@@ -595,6 +595,25 @@ diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipel
 - **MedGemma 2 4B (`google/medgemma-2-E4B-it`)**: its audio training is medical *speech* (dictations, clinician–patient
   conversations), not auscultation. Still gated for the token's account — accept the HAI-DEF terms on its page, then
   `python3 pipeline/audio_llm_probe.py medgemma2_e4b && python3 pipeline/audio_llm_probe.py --report` (same 120 recordings).
+- **Speech-to-notes (owner, 2026-12-09)** — the clinician listens and *says* what they hear; the model turns speech into
+  fields; hearing the murmur stays with the network. `python3 pipeline/dictation.py NOTE.wav [--recording HEART.wav]`:
+  transcribe (model-card prompt) → extract a fixed field set (murmur, timing, grade, location, pitch, quality, lungs, wheeze,
+  crackles, heart rate) from the transcript → **`verify()` in code: a value survives only if the transcript's words support it**
+  (negations handled per clause — "no murmur" is never "murmur present"; an absent murmur carries no timing/grade/location) →
+  with `--recording`, the murmur network via `pipeline/murmur_score.js` (lite engine in headless Chromium = the pages' number;
+  checked equal to the Python reference on 2 CirCor recordings) and agreement/disagreement in words. Default model MedGemma 2;
+  falls back to Gemma 4 E4B (says so) while its terms are not accepted. Dictation audio stays local, never in web/ or lite/.
+  `npm run test:dictation` = the safety rules without a model (10 checks).
+- **Test (`pipeline/dictation_eval.py`, rules in its header, fixed before the run)**: 40 notes written from the CirCor experts'
+  real annotations of 20 murmur + 20 normal held-out patients, wording variants drawn with seed 20261209, **spoken by a synthetic
+  voice** (Piper en_US-lessac-medium; piper-tts 1.9.0 is GPL-3.0 and the voice's training set is the Blizzard 2013 Lessac licence —
+  test only, never published; install `pip install piper-tts==1.9.0` and the voice from `rhasspy/piper-voices` into build/tts).
+  **Gemma 4 E4B: passed the pre-set rule** — murmur present/absent 40/40; 0 of 272 filled fields wrong after the word check;
+  word error rate 1.2 % (number words = digits). Before the check the model filled 5 wrong fields (1.8 %) and invented
+  "wheeze absent" / "crackles absent" in 26 of 40 notes — all removed. Misses: grade 2, location 3 ("left upper sternal border"
+  not mapped to pulmonic), pitch 2 ("low" heard as "slow"), timing 1 ("holosystolic" heard as "house asthmalic").
+  **A clean synthetic voice and fixed phrasing make this optimistic** — real dictations (accents, ward noise, free wording) are
+  the missing test. → `meta/dictation_eval.json`. MedGemma 2: same command with `medgemma2_e4b` once its terms are accepted.
 - Python packages live in a virtual environment (`python3 -m venv .venv`): Debian's system pip cannot build `autograd-gamma`
   (lifelines). The processor needs `torchvision`; large-model offload needs `accelerate` (both pinned in requirements.txt).
 

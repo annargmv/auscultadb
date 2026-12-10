@@ -1,0 +1,207 @@
+{
+ "generated": "2026-12-10T00:12:54.044506+00:00",
+ "seed": 20261209,
+ "voice": "Piper en_US-lessac-medium (synthetic, test only)",
+ "rule": "end to end: murmur present/absent correct in >= 38 of 40 and <= 2 % of filled fields wrong",
+ "models": {
+  "gemma4_e4b": {
+   "notes": 40,
+   "meanWer": 0.0122,
+   "endToEnd": {
+    "byField": {
+     "murmur": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "timing": {
+      "correct": 39,
+      "missed": 1,
+      "wrong": 0
+     },
+     "grade": {
+      "correct": 38,
+      "missed": 2,
+      "wrong": 0
+     },
+     "location": {
+      "correct": 37,
+      "missed": 3,
+      "wrong": 0
+     },
+     "pitch": {
+      "correct": 38,
+      "missed": 2,
+      "wrong": 0
+     },
+     "quality": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "lungs": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     }
+    },
+    "filled": 272,
+    "wrong": 0,
+    "wrongShare": 0.0
+   },
+   "beforeWordCheck": {
+    "byField": {
+     "murmur": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "timing": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "grade": {
+      "correct": 38,
+      "missed": 0,
+      "wrong": 2
+     },
+     "location": {
+      "correct": 37,
+      "missed": 0,
+      "wrong": 3
+     },
+     "pitch": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "quality": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "lungs": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     }
+    },
+    "filled": 280,
+    "wrong": 5,
+    "wrongShare": 0.0179
+   },
+   "textOnly": {
+    "byField": {
+     "murmur": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "timing": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "grade": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "location": {
+      "correct": 38,
+      "missed": 2,
+      "wrong": 0
+     },
+     "pitch": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "quality": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     },
+     "lungs": {
+      "correct": 40,
+      "missed": 0,
+      "wrong": 0
+     }
+    },
+    "filled": 278,
+    "wrong": 0,
+    "wrongShare": 0.0
+   },
+   "murmurCorrect": 40,
+   "passed": true,
+   "warnings": 60,
+   "unspokenFilled": {
+    "wheeze": {
+     "before": 26,
+     "after": 0
+    },
+    "crackles": {
+     "before": 26,
+     "after": 0
+    }
+   },
+   "examples": [
+    {
+     "text": "Two over six low pitched blowing holosystolic murmur, loudest at the left lower sternal border. Lungs are clear to auscultation.",
+     "transcript": "2 over 6 slow pitched blowing holosystolic murmur loudest at the left lower sternal border lungs are clear to auscultation",
+     "checked": {
+      "murmur": "present",
+      "timing": "systolic",
+      "grade": "II/VI",
+      "location": [
+       "tricuspid area"
+      ],
+      "pitch": "not stated",
+      "quality": "blowing",
+      "lungs": "clear",
+      "wheeze": "not stated",
+      "crackles": "not stated",
+      "heart_rate": null
+     }
+    },
+    {
+     "text": "One over six low pitched harsh early systolic murmur, loudest at the left lower sternal border. Clear lungs bilaterally.",
+     "transcript": "1 over 6 low pitched harsh early systolic murmur loudest at the left lower sternal border clear lungs bilaterally",
+     "checked": {
+      "murmur": "present",
+      "timing": "systolic",
+      "grade": "I/VI",
+      "location": [
+       "tricuspid area"
+      ],
+      "pitch": "low",
+      "quality": "harsh",
+      "lungs": "clear",
+      "wheeze": "not stated",
+      "crackles": "not stated",
+      "heart_rate": null
+     }
+    },
+    {
+     "text": "Grade one out of six medium pitched harsh holosystolic murmur, loudest at the aortic area. Clear lungs bilaterally.",
+     "transcript": "Grade 1 out of 6 medium pitched harsh systolic murmur loudest at the aortic area clear lungs bilaterally",
+     "checked": {
+      "murmur": "present",
+      "timing": "systolic",
+      "grade": "I/VI",
+      "location": [
+       "aortic area"
+      ],
+      "pitch": "medium",
+      "quality": "harsh",
+      "lungs": "clear",
+      "wheeze": "not stated",
+      "crackles": "not stated",
+      "heart_rate": null
+     }
+    }
+   ]
+  }
+ }
+}

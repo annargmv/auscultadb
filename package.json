@@ -37,7 +37,8 @@
     "hf:check": "python3 pipeline/hf_models.py",
     "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report",
     "dictation": "python3 pipeline/dictation.py",
-    "eval:dictation": "python3 pipeline/dictation_eval.py && python3 pipeline/dictation_eval.py --report"
+    "eval:dictation": "python3 pipeline/dictation_eval.py && python3 pipeline/dictation_eval.py --report",
+    "test:dictation": "python3 tests/dictation_rules.py"
   },
   "devDependencies": {
     "chart.js": "4.6.1",
