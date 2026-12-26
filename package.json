@@ -2,7 +2,7 @@
   "name": "auscultadb",
   "version": "1.0.0",
   "private": true,
-  "description": "Respiratory sound database and analysis platform on open data (SPRSound children, KAUH adults).",
+  "description": "Heart and lung sound database and analysis platform on open data (children and adults).",
   "scripts": {
     "serve": "node tools/serve.js",
     "test": "node tests/e2e.js",
@@ -30,7 +30,7 @@
     "build:cnn": "node pipeline/circor_spec.js && python3 pipeline/train_cnn.py && python3 pipeline/cnn_eval.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
     "test:lean": "node tests/lean.js",
     "build:lean": "python3 pipeline/lean_build.py && node tests/lean.js",
-    "validate:adults": "node pipeline/cinc_run.js && python3 pipeline/cinc_validate.py && node pipeline/respdbtr_run.js && python3 pipeline/respdbtr_validate.py",
+    "validate:adults": "node pipeline/cinc_run.js && node pipeline/cinc_spec.js && python3 pipeline/cinc_validate.py && python3 pipeline/beats_validate.py && node pipeline/respdbtr_run.js && python3 pipeline/respdbtr_validate.py",
     "test:lite": "node tests/lite.js",
     "build:lite": "python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && node tests/lite.js",
     "train:daily": "python3 pipeline/daily_train.py",
@@ -38,7 +38,11 @@
     "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report",
     "dictation": "python3 pipeline/dictation.py",
     "eval:dictation": "python3 pipeline/dictation_eval.py && python3 pipeline/dictation_eval.py --report",
-    "test:dictation": "python3 tests/dictation_rules.py"
+    "test:dictation": "python3 tests/dictation_rules.py",
+    "test:data": "python3 tests/data_rules.py",
+    "test:all": "node tests/run_all.js",
+    "train:adult": "python3 pipeline/train_adult.py",
+    "validate:code15": "python3 pipeline/code15_prep.py && python3 pipeline/code15_validate.py"
   },
   "devDependencies": {
     "chart.js": "4.6.1",

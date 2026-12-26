@@ -1,6 +1,6 @@
 # Open work — what is not done, what is missing, and how to do it
 
-Last updated 2026-11-18. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
+Last updated 2026-12-26. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
 they can start. Rules from `CLAUDE.md` apply to all of them: real public data only, licence checked first, fit on one set
 and report on another, and nothing is shown on the pages unless it passes its gate.
 
@@ -106,11 +106,13 @@ and report on another, and nothing is shown on the pages unless it passes its ga
   children (0.63) and adults (database-only beats it). What would fix it: `docs/DISEASE_GAPS.md`.
 
 ### 10. Heart sounds in adults; S3 — **tested 2026-11-21 (CinC 2016, EPHNOGRAM)**
-- Murmur network on adults: AUC 0.687–1.0 by database; the pre-set transfer rule failed (set a). The flag level does not carry
-  over between stethoscopes. **To apply:** calibrate the flag per stethoscope on one split of each adult database and report on
-  another (rule 4); or fine-tune the network on adult training patients with the same frozen-split rules as `train_cnn.py`.
-- Adult heart rate: close per session, ±10 bpm per 30-s clip; HRV fails against ECG (ICC 0.734). **To apply:** a learned beat
-  finder trained on adult beats (EPHNOGRAM exercise records give ECG-derived S1 timing for training; test on held-out men).
+- Murmur network on adults: AUC 0.531–1.0 by database; the pre-set transfer rule failed (set a). The flag level does not carry
+  over between stethoscopes. **Tried 2026-12-26:** a network trained on the adult databases too was no better (mean AUC 0.705 vs 0.711, not
+  adopted); a flag level set from 20 normal recordings keeps 91–92 % of normal hearts unflagged but flags only 18–38 % of abnormal ones.
+  **Missing:** adult recordings with murmur labels (not disease labels), several stethoscopes, and healthy adults of the same age as
+  the patients. The six CinC sets are now used up for training decisions; a new test set is needed for the next attempt.
+- Adult heart rate — **solved 2026-12-26** with a quality check (ICC 0.993; 19 % of recordings withheld). Irregular rhythms are withheld, not measured.
+  HRV still fails against the ECG in adults (0.64 and 0.734). **To apply:** a beat finder trained on adult beats, tested on a new set.
 - S3: still no labelled set.
 
 ### 11. Longevity as an outcome
@@ -122,6 +124,7 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - **Update 2026-11-23:** a survival model on NHANES (public domain) links the two findings a recording gives — resting heart
   rate and wheeze — to 5-year mortality (lite Longevity page). It is population evidence, not a test of sound-derived values;
   recordings with follow-up are still missing.
+- **Update 2026-12-26:** the heart-rate part replicates in 134,528 Brazilian adults (CODE-15 %). Recordings with follow-up are still missing.
 
 ### 11b. Audio language models from Hugging Face (MedGemma 2) — **Gemma 4 tested 2026-12-09**
 - Gemma 4 E4B zero-shot on 120 held-out CirCor patients: AUC 0.551, not above chance (network 0.849). MedGemma 2 4B waits on
@@ -171,3 +174,5 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 
 ### 17. Continuous integration — **done**
 - `.github/workflows/test.yml` ran green on the pull request and on the merge to `main` (2026-11-18, runs 1 and 2).
+- 2026-12-26: the workflow now runs every suite (full app, lite, brief, apnea, CORSA, data rules, dictation rules), one job each. Not yet
+  run on GitHub.

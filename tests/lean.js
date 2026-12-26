@@ -4,7 +4,7 @@
 const { open, check, ROOT } = require('./helpers'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
-  const { page: pg, errors, url, close } = await open({ port: 8781, root: path.join(ROOT, 'lean') });
+  const { page: pg, errors, url, close } = await open({ port: 8788, root: path.join(ROOT, 'lean') });
   try {
     await pg.goto(url('')); await pg.waitForFunction(() => window.__brief && document.querySelectorAll('.case').length, null, { timeout: 30000 });
     await pg.waitForFunction(() => (window.__ready || 0) >= window.__brief.cases.length, null, { timeout: 120000 });

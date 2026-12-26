@@ -14,3 +14,5 @@ transformers==5.23.0    # optional: HeAR (hear_embed.py) and MedGemma (medgemma_
 accelerate==1.16.0      # pipeline/hf_models.py: keeps part of a large model's weights on disk when RAM is short
 torchvision==0.29.2     # required by the Gemma 4 / MedGemma 2 processor (pipeline/audio_llm_probe.py)
 lifelines==0.30.3       # pipeline/longevity_train.py (Cox model, daily retraining)
+wfdb==6.3.0             # pipeline/beats_validate.py: PhysioNet ECG records and R-peak detectors
+pyarrow==19.0.1         # pipeline/code15_prep.py: reads the CODE-15 % parquet files

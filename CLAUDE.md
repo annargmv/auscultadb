@@ -53,6 +53,8 @@ pip install -r requirements.txt                  # once (+ ffmpeg on PATH for au
 npm run serve            # http://localhost:8000  (must be http, not file://)
 npm test                 # e2e smoke test (offline: CDN libs served from node_modules)
 npm run test:ahi         # upload flow + AASM apnea scoring: 11/11 inserted pauses AND 0 events on clean breathing
+npm run test:all         # every suite, two browsers at a time (~1.5 min)
+npm run test:data        # the published numbers: current results, no child as adult, flags match levels, no research-only audio
 npm run test:corsa       # CORSA crackle calibration: recover a known IDW from synthetic crackles
 
 # chronic bronchitis / emphysema (Mendeley 9hdrddjpny) — Discoveries only
@@ -400,6 +402,7 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
 | PSG-Audio (Korompili et al., Sci Data 2021; Science Data Bank 10.11922/sciencedb.00345) | in use: Discoveries 12 only, **pilot of 10 patients / 44 h** | CC BY 4.0 (HF mirror card + scidb page) | 212 adults, Athens sleep lab, PSG scored by technician + physician; tracheal contact mic + ambient mic at 48 kHz in hourly EDF (V3), `.rml` events + **UserStaging** (ignore MachineStaging). Read from the partial HF mirror `dust-systems/psg-audio` (the scidb FTP logins are time-limited). File names literally contain `%5B001%5D` — escape `%` in URLs. **Audio never goes to `web/`** (overnight audio can hold speech) |
 | PhysioNet overnight / sleep sets | wanted | varies | Still useful for healthy sleepers and children — PSG-Audio is ~89 % severe OSA, adults only |
 | ICBHI 2017 | **in use: analysed only** (Analyze models + `resp_icbhi` / `icbhi_models` reports); via a GitHub copy, see the ICBHI section | research only | 126 patients, 4 devices, per-cycle crackle/wheeze labels. Never republish its audio. Lifespan curve (Discoveries 10) not yet redone with it |
+| CODE-15 % (Ribeiro et al., Zenodo 4916206) | in use: heart rate vs mortality, replication of the NHANES model | CC BY 4.0 | 233,228 patients with follow-up, Brazil; first ECG per patient; read from an unofficial HF copy, quality rule in `meta/code15_quality.json`; only the derived table `meta/code15_hr.csv.gz` is kept |
 | PhysioNet/CinC 2016 | in use: adult external test (murmur network, HR vs ECG); 3 recordings in the lean brief | ODC-By 1.0 | 3,240 recordings, 6 databases, 2 kHz, abnormal/normal labels; set a has ECG. Zip sha256 in meta/cinc2016_validation.json |
 | EPHNOGRAM 1.0.0 | in use: adult HR/HRV vs research-grade ECG, 14 resting records | ODC-By 1.0 | 8 kHz PCG + ECG, healthy men 23–29; checksums verified (SHA256SUMS.txt); analysis only |
 | RespiratoryDatabase@TR | in use: COPD severity test; 1 recording in the lean brief | CC BY 4.0 | 42 COPD adults GOLD 0–4, 12 channels, 4 kHz, Littmann 3200 |
@@ -650,8 +653,10 @@ All tests run the page's FROZEN code; rules are in each script's header and were
 - **`pipeline/disease_train.py` → `meta/disease_model.json`**: children (SPRSound, ICBHI children) and adults (KAUH mode D, ICBHI
   adults, CB/emphysema, RespiratoryDatabase@TR GOLD ≥ 1), 9 recordingFeatures averaged per patient, gradient boosting, patient-grouped
   5-fold CV, baselines database-only / age-only, leave-one-database-out. Rules in the header, fixed before the first run.
-  **Result: fails in both** — children macro 0.63 (< 0.70, LODO at chance); adults 0.82 but database-only 0.87 and age-only 0.85
-  (it learns the collection). Batch: out-of-fold top class matches 2 of 5. Gap analysis with PubMed refs: `docs/DISEASE_GAPS.md`.
+  **Result: fails in both** — children macro 0.63 (< 0.70, LODO at chance); adults 0.84 but database-only 0.87 (it learns the
+  collection). *Corrected 2026-12-26:* the earlier "age-only 0.85" was an artefact — two COPD-only databases have no ages, so
+  "age missing" was a label. Age is now scored on patients with a recorded age (adults 186: age 0.63, sound 0.70, database 0.68;
+  `baselines.knownAge`), and the two KAUH subjects under 18 are out of the adult model. Gap analysis with PubMed refs: `docs/DISEASE_GAPS.md`.
   Never present its output as a diagnosis.
 - **`pipeline/nhanes_prep.py` → `meta/nhanes_cohort.csv`** (NHANES 1999–2018 DEMO/BPX/BMX/SMQ/RDQ + NCHS linked mortality to 2019,
   public domain; raw in `raw/nhanes`, sha256 in `meta/nhanes_files.json`). **`pipeline/longevity_train.py` → `meta/longevity_model.json`**:
@@ -671,10 +676,10 @@ All tests run the page's FROZEN code; rules are in each script's header and were
   changes a pass rule, never publishes or pushes.
 
 ## AuscultaDB Lite `lite/` (owner, 2026-11-22) — the app, lighter, for a clinician audience
-Same shell as the full app, five pages only: Home (validated measurements), Batch of 10 (the brief's pre-registered batch),
+Same shell as the full app, eight pages: Home (validated measurements), Batch of 10 (the brief's pre-registered batch),
 patient pages (player with beat ticks or detected wheeze segments; each finding with its validation line), Analyze (only
 validated models: murmur network, heart rate, HRV for children/adolescents, wheeze), Conclusions (data-driven, 2 charts),
-Data and methods. `lite/engine.js` is the full app's analysis code copied function by function by `pipeline/lite_engine.js`
+Which disease? (failed models, shown as such), Longevity, Data and methods. `lite/engine.js` is the full app's analysis code copied function by function by `pipeline/lite_engine.js`
 (headless Chromium, Function.prototype.toString, transitive closure) — rerun it after any analysis change; `npm run test:lite`
 checks engine = full app on an original WAV (murmur probability identical) and Analyze vs stored results on the MP3 copies.
 Build: `npm run build:lite` (lean_build → lite_engine → lite_build → test). Published as its own artifact; web/ unchanged.
@@ -682,8 +687,37 @@ Build: `npm run build:lite` (lean_build → lite_engine → lite_build → test)
 still gets the light page; spectrogram uses `SPEC_MAP` (white = quiet → deep teal = loud) instead of the dark 'roseus' map.
 **Longevity page is adults only (owner, 2026-12-10)**: `isAdult(c)` drops CirCor age bands and anyone under 18 (KAUH D101, 12 y)
 from every count; the page says how many batch recordings were left out. "Adult data available for longevity" table, built from
-lite.json: only NHANES has survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity model cannot
-be trained yet. KAUH adults counted from `meta/kauh_cohort.json` (110 of 112 are ≥ 18; `adultCounts` in lite.json).
+lite.json: only NHANES and CODE-15 % have survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity
+model cannot be trained yet. KAUH adults counted from `meta/kauh_cohort.json` (110 of 112 are ≥ 18; `adultCounts` in lite.json).
+
+## Full review (2026-12-26) — what was corrected, what was added
+Rules for every test below were written in the script header before its run. `npm run test:all` runs every suite (two browsers at a
+time, ~1.5 min); `npm run test:data` checks the published numbers themselves; CI runs all suites, one job each.
+**Errors found and corrected**
+- "Age alone 0.85" in the adult disease model was "age missing = COPD database" (see the disease section). KAUH_D101 (12 y) was shown
+  as an adult in Lite and the brief. Wheeze percentage and flag were computed on different quantities (now both `p[1]`).
+- An AUC of exactly 1.0 had a zero-width interval: `auc_ci` now uses Newcombe's score interval there (set c, n 31: 0.818–1.0). CinC sets
+  a and b have several recordings per patient: intervals are now patient bootstraps.
+- CinC sets c and e: the abnormal group is decades older; **age alone gives AUC 1.0 and 0.984** — say so beside those results.
+- A diastolic murmur (CirCor 85119) had an empty expert description: only the systolic fields were read.
+**Adult heart rate — `pipeline/cinc_spec.js` → `pipeline/beats_validate.py` → `meta/beats_adult_validation.json`**
+- Frozen beat finder on 2,754 adult recordings against PhysioNet's hand-corrected S1 marks (`raw/cinc2016/annotations`): S1 found 95.0 %,
+  PPV 94.5 %; HR ICC 0.902. **Quality check** `reliableHr()` (page and lite): a rate is reported only if ≥ 80 % of beat intervals lie
+  within 20 % of the median (`HR_CLEAN_MIN`; level chosen on CirCor children, applied to adults once): 80.9 % reported, ICC **0.993**, 99.6 % within
+  5 bpm; against set a's ECG where two R-peak detectors agree (161 recordings) limits −0.7 to 0.8 bpm. Set f fails on its own (0.743).
+- The earlier failure (ICC 0.328, `cinc_validate.py`) stays on record: one R-peak detector, no check. **Adult RMSSD still fails** (0.64, 0.734).
+**Heart rate and death in a second country — `code15_prep.py` → `code15_validate.py` → `meta/code15_validation.json`**
+- CODE-15 % (CC BY 4.0; zenodo.org is blocked here, so the unofficial HF copy `dronefreak/CODE-15` is read; only heart rate, age, sex and
+  follow-up are kept, no exam or patient numbers). NHANES-fitted Cox, frozen, on 134,528 Brazilians aged 40–79, 5,169 deaths: C 0.707 →
+  0.727 with heart rate; HR per 10 bpm 1.25 (1.23–1.27) vs 1.21 in NHANES, both adjusted for age and sex only. **Replicates.** The absolute
+  risk does not transfer (top tenth 15 % predicted, 9 % observed). Never present it as proof that lowering heart rate helps.
+**Adult murmur network — `pipeline/train_adult.py` → `meta/adult_network.json` (~11 min)**
+- Warm start from the children's network, leave-one-database-out over CinC a–f plus CirCor training patients. **Not adopted**: mean AUC 0.705 vs
+  0.711 for the children's network (Δ −0.006, CI −0.034 to 0.023; set e fell from 0.743 to 0.550). Do not retune on these six sets.
+- Flag level per stethoscope (split-conformal, `calibLevel`, lite Analyze "Set the murmur flag level for your stethoscope"): from 20 normal recordings
+  91–92 % of normal hearts stay unflagged in sets b, e, f, but only 18–38 % of abnormal ones are flagged. It limits false alarms; it does
+  not rule disease out. Lite shows no murmur flag for adults until a level is set.
+Validation page reports: `hr_adult`, `hr_mortality`, `murmur_adult`.
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a

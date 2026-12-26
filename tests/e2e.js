@@ -221,6 +221,8 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       S.parity.forEach(v => modelProba(S, v.x).forEach((q, k) => { mx = Math.max(mx, Math.abs(q - v.p[k])) }));
       return { mx, n: window.__analyze.icbhi.nCycles, ill: window.__analyze.icbhi.ill, gates: Object.fromEntries(ICBHI.models.filter(m => m.unit === 'recording').map(m => [m.id, m.gate.deploy])),
                note: document.querySelector('#icNote').textContent, chart: !!document.querySelector('#c-icCyc'), txt: document.querySelector('#icbhiCard').innerText } });
+    const rh = await pg.evaluate(() => [reliableHr({ hr: 72, cleanFrac: 0.8 }), reliableHr({ hr: 72, cleanFrac: 0.79 }), reliableHr({ hr: null, cleanFrac: 1 }), reliableHr(null)]);
+    check(rh[0] === 72 && rh.slice(1).every(v => v === null), 'heart rate is withheld when fewer than 80 % of the beat intervals are regular');
     check(ic.mx < 1e-6 && ic.n > 0 && ic.chart && ic.ill.every(r => r.run === (r.inAge && ic.gates[r.id]) && (r.p != null) === r.run)
       && /not a diagnosis/.test(ic.note) && /Bohadana 2014/.test(ic.txt) && (Object.values(ic.gates).some(Boolean) || /failed validation — not run/.test(ic.txt)),
       `ICBHI models on the upload: ${ic.n} breath cycles scored, page = scikit-learn (max |Δp| ${ic.mx.toExponential(1)}); illness models follow their gate (${Object.entries(ic.gates).map(([k, v]) => k + (v ? ' on' : ' off')).join(', ')}); clinical summary written`);

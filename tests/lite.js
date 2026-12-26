@@ -37,6 +37,22 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
       check(Math.abs(r.got - r.want) <= 5, `analyze ${r.skill}: ${r.got} on the MP3 copy vs ${r.want} stored from the original (≤ 5 points)`);
     }
     await pg.screenshot({ path: path.join(OUT, 'lite-analyze.png'), fullPage: true });
+    // heart rate is reported only when the beats are regular enough: one batch recording passes the check, one does not
+    const hrOf = async i => { await go('#analyze'); await pg.selectOption('#aCase', String(i)); await pg.evaluate(() => window.__analyze = null); await pg.click('#aGo'); await pg.waitForFunction(() => window.__analyze, null, { timeout: 120000 });
+      return pg.evaluate(i => ({ got: window.__analyze.outs.find(o => o.skill === 'Heart rate').value, want: window.__lite.cases[i].outputs.find(o => o.skill === 'Heart rate').value, mur: window.__analyze.outs[0] }), i) };
+    const q = await pg.evaluate(() => { const C = window.__lite.cases.map((c, i) => ({ i, o: c.outputs.find(o => o.skill === 'Heart rate'), a: c.adult })).filter(x => x.o && x.a); return { ok: C.find(x => !x.o.withheld).i, no: (C.find(x => x.o.withheld) || {}).i } });
+    const h1 = await hrOf(q.ok); check(Math.abs(parseFloat(h1.got) - parseFloat(h1.want)) <= 2, `heart rate reported when the beats are regular: ${h1.got} (stored ${h1.want})`);
+    if (q.no != null) { const h2 = await hrOf(q.no); check(h2.got === 'withheld' && h2.want === 'withheld', `heart rate withheld when they are not (${h2.got})`) }
+    check(h1.mur.flagText === 'no flag level set' && h1.mur.flag === false, 'adult murmur result carries no flag before the stethoscope is calibrated');
+    // calibration tool: refuses fewer than 9 recordings, then sets the split-conformal level and uses it
+    const lv = await pg.evaluate(() => [calibLevel([.1, .2, .3, .4, .5, .6, .7, .8]), calibLevel([.9, .2, .3, .4, .5, .6, .7, .8, .1]), calibLevel(Array.from({ length: 20 }, (_, k) => (k + 1) / 100))]);
+    check(lv[0] === null && lv[1] === 0.9 && Math.abs(lv[2] - 0.19) < 1e-9, `flag level = ceil(0.9·(N+1))-th smallest score (8 → none, 9 → ${lv[1]}, 20 → ${lv[2]})`);
+    const mp3 = Buffer.from(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'lite', 'audio', 'cinc-a0153.json'), 'utf8')))[0], 'base64'), many = n => Array.from({ length: n }, (_, k) => ({ name: `normal-${k + 1}.mp3`, mimeType: 'audio/mpeg', buffer: mp3 }));
+    await pg.evaluate(() => document.querySelector('#calCard').open = true); await pg.setInputFiles('#calFiles', many(3)); await pg.click('#calGo'); const few = await pg.textContent('#calOut');
+    await pg.setInputFiles('#calFiles', many(9)); await pg.click('#calGo'); await pg.waitForFunction(() => /^Flag level/.test(document.querySelector('#calOut').textContent), null, { timeout: 120000 });
+    await pg.screenshot({ path: path.join(OUT, 'lite-calibrate.png'), fullPage: true });
+    const h3 = await hrOf(q.ok); check(/at least 9/.test(few) && h3.mur.flagText === 'not flagged' && Math.abs(100 * h3.mur.level - parseFloat(h3.mur.value)) <= 1, `calibration from 9 recordings sets the level used for adults (${Math.round(100 * h3.mur.level)} %)`);
+    await pg.evaluate(() => { document.querySelector('#calClear').click() });
     // engine parity with the full app on an original recording
     const st = fs.existsSync(path.join(WAV, 'a0251.wav')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'meta', 'features', 'cinc2016.jsonl'), 'utf8').split('\n').find(l => l.includes('"a0251"'))) : null;
     if (st) {
@@ -57,15 +73,18 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     await go('#longevity'); await pg.waitForSelector('#lgChart');
     const L = await pg.evaluate(() => { const M = window.__lite.longevity, k = M.cox.check; return { js: coxRisk(M, k.x), py: k.risk, out: document.querySelector('#lgOut').textContent, charts: [...document.querySelectorAll('canvas')].filter(x => x.width).length } });
     const nums = [...L.out.matchAll(/(?:Now|\)): ([\d.]+) %/g)].map(m => +m[1]);
-    check(Math.abs(L.js - L.py) < 1e-6 && L.charts === 2 && nums.length === 3 && nums[1] < nums[0] && nums[2] < nums[1], `longevity: page risk ${L.js.toFixed(6)} = lifelines ${L.py.toFixed(6)}; ${L.out.slice(0, 90)}…`);
+    check(Math.abs(L.js - L.py) < 1e-6 && L.charts === 3 && nums.length === 3 && nums[1] < nums[0] && nums[2] < nums[1], `longevity: page risk ${L.js.toFixed(6)} = lifelines ${L.py.toFixed(6)}; ${L.out.slice(0, 90)}…`);
     const LA = await pg.evaluate(() => ({ t: document.body.innerText, kids: window.__lite.cases.filter(c => !c.adult || c.ageBand || (c.ageYears != null && c.ageYears < 18)).map(c => c.title),
       rows: [...document.querySelectorAll('h2')].find(h => /Adult data available/.test(h.textContent))?.parentElement.querySelectorAll('tbody tr').length }));
     check(/adult lung recordings in the batch/.test(LA.t) && /left out of this page/.test(LA.t) && LA.kids.every(k => !LA.t.includes(k)) && LA.rows >= 5,
       `longevity: adults only (${LA.kids.length} child recordings left out, none named); adult data table ${LA.rows} sources`);
+    const rp = await pg.evaluate(() => { const R = window.__lite.replication, t = document.body.innerText; return { ok: R.replicates === /holds in another country/.test(t), per: t.includes(R.per10.hr.toFixed(2)), n: R.cohort.analysed, chart: !!document.querySelector('#lgRep').width } });
+    check(rp.ok && rp.per && rp.chart, `longevity: replication in ${rp.n.toLocaleString()} patients in Brazil shown with its verdict and chart`);
     await pg.screenshot({ path: path.join(OUT, 'lite-longevity.png'), fullPage: true });
     await pg.setViewportSize({ width: 400, height: 900 }); await go('#patient-1'); await pg.waitForTimeout(800);
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    check(wide <= 1, `phone width: no sideways scroll (${wide} px)`); await pg.screenshot({ path: path.join(OUT, 'lite-phone.png') });
+    const over = []; for (const h of ['home', 'patients', 'analyze', 'disease', 'longevity', 'conclusions', 'data']) { await go('#' + h); await pg.waitForTimeout(400); const w = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) over.push(`${h} ${w}`) }
+    check(wide <= 1 && !over.length, `phone width: no sideways scroll on any page${over.length ? ': ' + over.join(', ') : ''}`); await go('#patient-1'); await pg.waitForTimeout(800); await pg.screenshot({ path: path.join(OUT, 'lite-phone.png') });
     check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
   } catch (e) { check(false, 'lite: ' + e.message) } finally { await close() }
 })();
