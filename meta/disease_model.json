@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-23T00:42:54.487439+00:00",
+ "generated": "2026-12-26T21:57:34.320452+00:00",
  "seed": 20261123,
  "features": [
   "f50",
@@ -117,6 +117,11 @@
    "baselines": {
     "databaseOnly": 0.548,
     "ageOnly": 0.588,
+    "knownAge": {
+     "patients": 789,
+     "sound": 0.629,
+     "databaseOnly": 0.548
+    },
     "commonestClassShare": 0.559
    },
    "leaveOneDatabaseOut": [
@@ -274,68 +279,73 @@
     "Pneumonia",
     "Other"
    ],
-   "patients": 458,
+   "patients": 456,
    "perClass": [
     {
      "class": "Healthy",
      "n": 35,
      "auc": {
-      "value": 0.845,
-      "lo": 0.762,
-      "hi": 0.927
+      "value": 0.852,
+      "lo": 0.771,
+      "hi": 0.933
      }
     },
     {
      "class": "Asthma",
-     "n": 33,
+     "n": 31,
      "auc": {
-      "value": 0.901,
-      "lo": 0.83,
-      "hi": 0.972
+      "value": 0.888,
+      "lo": 0.812,
+      "hi": 0.965
      }
     },
     {
      "class": "COPD",
      "n": 342,
      "auc": {
-      "value": 0.917,
-      "lo": 0.893,
-      "hi": 0.942
+      "value": 0.907,
+      "lo": 0.881,
+      "hi": 0.934
      }
     },
     {
      "class": "Heart failure",
      "n": 18,
      "auc": {
-      "value": 0.832,
-      "lo": 0.715,
-      "hi": 0.95
+      "value": 0.89,
+      "lo": 0.79,
+      "hi": 0.99
      }
     },
     {
      "class": "Pneumonia",
      "n": 10,
      "auc": {
-      "value": 0.725,
-      "lo": 0.544,
-      "hi": 0.906
+      "value": 0.726,
+      "lo": 0.546,
+      "hi": 0.907
      }
     },
     {
      "class": "Other",
      "n": 20,
      "auc": {
-      "value": 0.696,
-      "lo": 0.565,
-      "hi": 0.827
+      "value": 0.757,
+      "lo": 0.632,
+      "hi": 0.882
      }
     }
    ],
-   "macroAuc": 0.819,
+   "macroAuc": 0.837,
    "baselines": {
-    "databaseOnly": 0.865,
-    "ageOnly": 0.854,
-    "commonestClassShare": 0.747
+    "databaseOnly": 0.868,
+    "ageOnly": 0.633,
+    "knownAge": {
+     "patients": 186,
+     "sound": 0.704,
+     "databaseOnly": 0.676
+    },
+    "commonestClassShare": 0.75
    },
    "leaveOneDatabaseOut": [
     {
@@ -344,9 +354,9 @@
      "n": 76,
      "pos": 63,
      "auc": {
-      "value": 0.686,
-      "lo": 0.542,
-      "hi": 0.831
+      "value": 0.652,
+      "lo": 0.5,
+      "hi": 0.804
      }
     },
     {
@@ -355,8 +365,8 @@
      "n": 76,
      "pos": 5,
      "auc": {
-      "value": 0.806,
-      "lo": 0.57,
+      "value": 0.786,
+      "lo": 0.543,
       "hi": 1.0
      }
     },
@@ -366,53 +376,53 @@
      "n": 76,
      "pos": 7,
      "auc": {
-      "value": 0.538,
-      "lo": 0.309,
-      "hi": 0.768
+      "value": 0.497,
+      "lo": 0.271,
+      "hi": 0.722
      }
     },
     {
      "heldOut": "KAUH",
      "class": "Asthma",
-     "n": 112,
-     "pos": 32,
+     "n": 110,
+     "pos": 30,
      "auc": {
-      "value": 0.546,
-      "lo": 0.426,
-      "hi": 0.666
+      "value": 0.535,
+      "lo": 0.412,
+      "hi": 0.657
      }
     },
     {
      "heldOut": "KAUH",
      "class": "COPD",
-     "n": 112,
+     "n": 110,
      "pos": 9,
      "auc": {
-      "value": 0.677,
-      "lo": 0.478,
-      "hi": 0.877
+      "value": 0.675,
+      "lo": 0.475,
+      "hi": 0.876
      }
     },
     {
      "heldOut": "KAUH",
      "class": "Pneumonia",
-     "n": 112,
+     "n": 110,
      "pos": 5,
      "auc": {
-      "value": 0.45,
-      "lo": 0.2,
-      "hi": 0.701
+      "value": 0.455,
+      "lo": 0.203,
+      "hi": 0.707
      }
     },
     {
      "heldOut": "KAUH",
      "class": "Other",
-     "n": 112,
+     "n": 110,
      "pos": 13,
      "auc": {
-      "value": 0.606,
-      "lo": 0.434,
-      "hi": 0.777
+      "value": 0.611,
+      "lo": 0.439,
+      "hi": 0.783
      }
     }
    ],
@@ -441,11 +451,11 @@
     },
     {
      "db": "KAUH",
-     "patients": 112,
-     "recordings": 112,
+     "patients": 110,
+     "recordings": 110,
      "device": "Littmann 3200",
      "classes": {
-      "Asthma": 32,
+      "Asthma": 30,
       "Healthy": 35,
       "Other": 13,
       "COPD": 9,
@@ -473,9 +483,9 @@
     },
     {
      "class": "Asthma",
-     "patients": 33,
+     "patients": 31,
      "databases": 2,
-     "largestShare": 0.97,
+     "largestShare": 0.968,
      "largest": "KAUH"
     },
     {
@@ -509,1188 +519,1172 @@
    ],
    "batchOof": {
     "K001": {
-     "Healthy": 0.022,
-     "Asthma": 0.807,
-     "COPD": 0.161,
-     "Heart failure": 0.005,
-     "Pneumonia": 0.003,
-     "Other": 0.002
+     "Healthy": 0.037,
+     "Asthma": 0.694,
+     "COPD": 0.256,
+     "Heart failure": 0.007,
+     "Pneumonia": 0.004,
+     "Other": 0.001
     },
     "K010": {
-     "Healthy": 0.001,
-     "Asthma": 0.227,
-     "COPD": 0.703,
-     "Heart failure": 0.057,
-     "Pneumonia": 0.003,
-     "Other": 0.01
+     "Healthy": 0.002,
+     "Asthma": 0.347,
+     "COPD": 0.548,
+     "Heart failure": 0.049,
+     "Pneumonia": 0.016,
+     "Other": 0.038
     },
     "K100": {
-     "Healthy": 0.073,
-     "Asthma": 0.772,
-     "COPD": 0.094,
-     "Heart failure": 0.029,
-     "Pneumonia": 0.016,
-     "Other": 0.015
-    },
-    "K101": {
-     "Healthy": 0.736,
-     "Asthma": 0.034,
-     "COPD": 0.105,
-     "Heart failure": 0.015,
-     "Pneumonia": 0.005,
-     "Other": 0.104
+     "Healthy": 0.064,
+     "Asthma": 0.121,
+     "COPD": 0.433,
+     "Heart failure": 0.098,
+     "Pneumonia": 0.015,
+     "Other": 0.27
     },
     "K102": {
-     "Healthy": 0.053,
-     "Asthma": 0.431,
-     "COPD": 0.286,
-     "Heart failure": 0.182,
-     "Pneumonia": 0.014,
-     "Other": 0.033
+     "Healthy": 0.043,
+     "Asthma": 0.461,
+     "COPD": 0.236,
+     "Heart failure": 0.189,
+     "Pneumonia": 0.027,
+     "Other": 0.044
     },
     "K103": {
-     "Healthy": 0.137,
-     "Asthma": 0.28,
-     "COPD": 0.391,
-     "Heart failure": 0.17,
-     "Pneumonia": 0.006,
-     "Other": 0.016
+     "Healthy": 0.089,
+     "Asthma": 0.09,
+     "COPD": 0.748,
+     "Heart failure": 0.066,
+     "Pneumonia": 0.005,
+     "Other": 0.003
     },
     "K104": {
-     "Healthy": 0.618,
-     "Asthma": 0.025,
-     "COPD": 0.18,
-     "Heart failure": 0.053,
-     "Pneumonia": 0.043,
-     "Other": 0.082
+     "Healthy": 0.314,
+     "Asthma": 0.008,
+     "COPD": 0.231,
+     "Heart failure": 0.35,
+     "Pneumonia": 0.005,
+     "Other": 0.093
     },
     "K105": {
-     "Healthy": 0.814,
-     "Asthma": 0.041,
-     "COPD": 0.044,
-     "Heart failure": 0.072,
-     "Pneumonia": 0.018,
-     "Other": 0.01
+     "Healthy": 0.806,
+     "Asthma": 0.007,
+     "COPD": 0.011,
+     "Heart failure": 0.067,
+     "Pneumonia": 0.01,
+     "Other": 0.098
     },
     "K106": {
-     "Healthy": 0.005,
-     "Asthma": 0.895,
-     "COPD": 0.095,
-     "Heart failure": 0.002,
-     "Pneumonia": 0.001,
+     "Healthy": 0.002,
+     "Asthma": 0.97,
+     "COPD": 0.023,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.0,
      "Other": 0.002
     },
     "K107": {
-     "Healthy": 0.034,
-     "Asthma": 0.161,
-     "COPD": 0.016,
-     "Heart failure": 0.005,
-     "Pneumonia": 0.005,
-     "Other": 0.778
+     "Healthy": 0.178,
+     "Asthma": 0.14,
+     "COPD": 0.059,
+     "Heart failure": 0.062,
+     "Pneumonia": 0.012,
+     "Other": 0.549
     },
     "K108": {
-     "Healthy": 0.325,
+     "Healthy": 0.666,
      "Asthma": 0.003,
-     "COPD": 0.122,
-     "Heart failure": 0.152,
-     "Pneumonia": 0.001,
-     "Other": 0.397
+     "COPD": 0.274,
+     "Heart failure": 0.021,
+     "Pneumonia": 0.012,
+     "Other": 0.025
     },
     "K109": {
-     "Healthy": 0.141,
-     "Asthma": 0.048,
-     "COPD": 0.071,
-     "Heart failure": 0.206,
-     "Pneumonia": 0.02,
-     "Other": 0.513
+     "Healthy": 0.256,
+     "Asthma": 0.035,
+     "COPD": 0.074,
+     "Heart failure": 0.123,
+     "Pneumonia": 0.037,
+     "Other": 0.475
     },
     "K011": {
-     "Healthy": 0.045,
-     "Asthma": 0.009,
-     "COPD": 0.623,
-     "Heart failure": 0.008,
-     "Pneumonia": 0.053,
-     "Other": 0.263
+     "Healthy": 0.198,
+     "Asthma": 0.007,
+     "COPD": 0.747,
+     "Heart failure": 0.009,
+     "Pneumonia": 0.025,
+     "Other": 0.014
     },
     "K110": {
-     "Healthy": 0.032,
-     "Asthma": 0.734,
-     "COPD": 0.111,
-     "Heart failure": 0.004,
-     "Pneumonia": 0.005,
-     "Other": 0.114
-    },
-    "K111": {
-     "Healthy": 0.15,
-     "Asthma": 0.04,
-     "COPD": 0.713,
-     "Heart failure": 0.047,
-     "Pneumonia": 0.019,
-     "Other": 0.031
-    },
-    "K112": {
-     "Healthy": 0.302,
-     "Asthma": 0.156,
-     "COPD": 0.507,
-     "Heart failure": 0.031,
-     "Pneumonia": 0.002,
-     "Other": 0.002
-    },
-    "K012": {
-     "Healthy": 0.246,
-     "Asthma": 0.124,
-     "COPD": 0.162,
-     "Heart failure": 0.234,
-     "Pneumonia": 0.013,
-     "Other": 0.221
-    },
-    "K013": {
-     "Healthy": 0.141,
-     "Asthma": 0.085,
-     "COPD": 0.191,
-     "Heart failure": 0.013,
-     "Pneumonia": 0.009,
-     "Other": 0.561
-    },
-    "K014": {
-     "Healthy": 0.385,
-     "Asthma": 0.189,
-     "COPD": 0.126,
-     "Heart failure": 0.261,
-     "Pneumonia": 0.019,
-     "Other": 0.021
-    },
-    "K015": {
-     "Healthy": 0.099,
-     "Asthma": 0.01,
-     "COPD": 0.867,
-     "Heart failure": 0.016,
-     "Pneumonia": 0.002,
+     "Healthy": 0.003,
+     "Asthma": 0.959,
+     "COPD": 0.03,
+     "Heart failure": 0.001,
+     "Pneumonia": 0.001,
      "Other": 0.006
     },
+    "K111": {
+     "Healthy": 0.223,
+     "Asthma": 0.124,
+     "COPD": 0.503,
+     "Heart failure": 0.087,
+     "Pneumonia": 0.005,
+     "Other": 0.058
+    },
+    "K112": {
+     "Healthy": 0.287,
+     "Asthma": 0.176,
+     "COPD": 0.499,
+     "Heart failure": 0.024,
+     "Pneumonia": 0.006,
+     "Other": 0.009
+    },
+    "K012": {
+     "Healthy": 0.043,
+     "Asthma": 0.042,
+     "COPD": 0.167,
+     "Heart failure": 0.708,
+     "Pneumonia": 0.021,
+     "Other": 0.019
+    },
+    "K013": {
+     "Healthy": 0.046,
+     "Asthma": 0.01,
+     "COPD": 0.09,
+     "Heart failure": 0.073,
+     "Pneumonia": 0.002,
+     "Other": 0.78
+    },
+    "K014": {
+     "Healthy": 0.207,
+     "Asthma": 0.123,
+     "COPD": 0.177,
+     "Heart failure": 0.446,
+     "Pneumonia": 0.023,
+     "Other": 0.025
+    },
+    "K015": {
+     "Healthy": 0.51,
+     "Asthma": 0.017,
+     "COPD": 0.448,
+     "Heart failure": 0.018,
+     "Pneumonia": 0.002,
+     "Other": 0.005
+    },
     "K016": {
-     "Healthy": 0.055,
-     "Asthma": 0.57,
-     "COPD": 0.269,
-     "Heart failure": 0.015,
-     "Pneumonia": 0.015,
-     "Other": 0.077
+     "Healthy": 0.325,
+     "Asthma": 0.091,
+     "COPD": 0.306,
+     "Heart failure": 0.056,
+     "Pneumonia": 0.011,
+     "Other": 0.211
     },
     "K017": {
-     "Healthy": 0.009,
-     "Asthma": 0.304,
-     "COPD": 0.088,
-     "Heart failure": 0.325,
+     "Healthy": 0.037,
+     "Asthma": 0.324,
+     "COPD": 0.044,
+     "Heart failure": 0.227,
      "Pneumonia": 0.001,
-     "Other": 0.273
+     "Other": 0.367
     },
     "K018": {
-     "Healthy": 0.031,
-     "Asthma": 0.319,
-     "COPD": 0.64,
-     "Heart failure": 0.008,
-     "Pneumonia": 0.001,
-     "Other": 0.001
+     "Healthy": 0.022,
+     "Asthma": 0.081,
+     "COPD": 0.861,
+     "Heart failure": 0.034,
+     "Pneumonia": 0.0,
+     "Other": 0.002
     },
     "K019": {
-     "Healthy": 0.14,
-     "Asthma": 0.097,
-     "COPD": 0.639,
-     "Heart failure": 0.004,
-     "Pneumonia": 0.101,
-     "Other": 0.019
+     "Healthy": 0.042,
+     "Asthma": 0.464,
+     "COPD": 0.452,
+     "Heart failure": 0.009,
+     "Pneumonia": 0.019,
+     "Other": 0.015
     },
     "K002": {
      "Healthy": 0.012,
-     "Asthma": 0.292,
-     "COPD": 0.656,
-     "Heart failure": 0.004,
-     "Pneumonia": 0.003,
-     "Other": 0.033
+     "Asthma": 0.042,
+     "COPD": 0.365,
+     "Heart failure": 0.53,
+     "Pneumonia": 0.044,
+     "Other": 0.007
     },
     "K020": {
-     "Healthy": 0.581,
-     "Asthma": 0.022,
-     "COPD": 0.188,
-     "Heart failure": 0.108,
-     "Pneumonia": 0.017,
-     "Other": 0.084
+     "Healthy": 0.317,
+     "Asthma": 0.073,
+     "COPD": 0.348,
+     "Heart failure": 0.04,
+     "Pneumonia": 0.019,
+     "Other": 0.202
     },
     "K021": {
-     "Healthy": 0.35,
-     "Asthma": 0.278,
-     "COPD": 0.256,
-     "Heart failure": 0.019,
-     "Pneumonia": 0.034,
-     "Other": 0.062
+     "Healthy": 0.397,
+     "Asthma": 0.097,
+     "COPD": 0.354,
+     "Heart failure": 0.029,
+     "Pneumonia": 0.052,
+     "Other": 0.071
     },
     "K022": {
-     "Healthy": 0.905,
-     "Asthma": 0.034,
-     "COPD": 0.037,
-     "Heart failure": 0.02,
-     "Pneumonia": 0.004,
-     "Other": 0.0
+     "Healthy": 0.765,
+     "Asthma": 0.019,
+     "COPD": 0.147,
+     "Heart failure": 0.053,
+     "Pneumonia": 0.013,
+     "Other": 0.003
     },
     "K023": {
-     "Healthy": 0.08,
-     "Asthma": 0.098,
-     "COPD": 0.146,
-     "Heart failure": 0.176,
-     "Pneumonia": 0.327,
-     "Other": 0.172
+     "Healthy": 0.009,
+     "Asthma": 0.009,
+     "COPD": 0.16,
+     "Heart failure": 0.079,
+     "Pneumonia": 0.161,
+     "Other": 0.582
     },
     "K024": {
-     "Healthy": 0.484,
-     "Asthma": 0.016,
-     "COPD": 0.143,
-     "Heart failure": 0.229,
-     "Pneumonia": 0.009,
-     "Other": 0.12
+     "Healthy": 0.38,
+     "Asthma": 0.025,
+     "COPD": 0.127,
+     "Heart failure": 0.104,
+     "Pneumonia": 0.006,
+     "Other": 0.358
     },
     "K025": {
-     "Healthy": 0.258,
-     "Asthma": 0.185,
-     "COPD": 0.516,
-     "Heart failure": 0.032,
+     "Healthy": 0.041,
+     "Asthma": 0.02,
+     "COPD": 0.925,
+     "Heart failure": 0.01,
      "Pneumonia": 0.002,
-     "Other": 0.007
+     "Other": 0.002
     },
     "K026": {
      "Healthy": 0.002,
      "Asthma": 0.001,
-     "COPD": 0.977,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.001,
-     "Other": 0.018
+     "COPD": 0.935,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.0,
+     "Other": 0.06
     },
     "K027": {
-     "Healthy": 0.004,
-     "Asthma": 0.135,
-     "COPD": 0.268,
-     "Heart failure": 0.073,
-     "Pneumonia": 0.485,
-     "Other": 0.035
+     "Healthy": 0.012,
+     "Asthma": 0.125,
+     "COPD": 0.245,
+     "Heart failure": 0.034,
+     "Pneumonia": 0.545,
+     "Other": 0.039
     },
     "K028": {
-     "Healthy": 0.382,
-     "Asthma": 0.003,
-     "COPD": 0.276,
-     "Heart failure": 0.201,
-     "Pneumonia": 0.003,
-     "Other": 0.136
+     "Healthy": 0.564,
+     "Asthma": 0.005,
+     "COPD": 0.347,
+     "Heart failure": 0.011,
+     "Pneumonia": 0.013,
+     "Other": 0.059
     },
     "K029": {
-     "Healthy": 0.026,
-     "Asthma": 0.813,
-     "COPD": 0.029,
-     "Heart failure": 0.098,
-     "Pneumonia": 0.023,
-     "Other": 0.011
+     "Healthy": 0.02,
+     "Asthma": 0.385,
+     "COPD": 0.045,
+     "Heart failure": 0.533,
+     "Pneumonia": 0.011,
+     "Other": 0.005
     },
     "K003": {
-     "Healthy": 0.023,
-     "Asthma": 0.416,
-     "COPD": 0.53,
-     "Heart failure": 0.014,
-     "Pneumonia": 0.001,
-     "Other": 0.015
+     "Healthy": 0.042,
+     "Asthma": 0.706,
+     "COPD": 0.236,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.002,
+     "Other": 0.007
     },
     "K030": {
-     "Healthy": 0.454,
-     "Asthma": 0.277,
-     "COPD": 0.172,
-     "Heart failure": 0.009,
-     "Pneumonia": 0.024,
-     "Other": 0.063
-    },
-    "K031": {
-     "Healthy": 0.011,
-     "Asthma": 0.004,
-     "COPD": 0.844,
-     "Heart failure": 0.091,
-     "Pneumonia": 0.002,
-     "Other": 0.048
-    },
-    "K032": {
-     "Healthy": 0.064,
-     "Asthma": 0.009,
-     "COPD": 0.365,
-     "Heart failure": 0.037,
-     "Pneumonia": 0.002,
-     "Other": 0.523
-    },
-    "K033": {
-     "Healthy": 0.039,
-     "Asthma": 0.708,
-     "COPD": 0.166,
-     "Heart failure": 0.011,
-     "Pneumonia": 0.003,
-     "Other": 0.073
-    },
-    "K034": {
-     "Healthy": 0.194,
-     "Asthma": 0.011,
-     "COPD": 0.666,
-     "Heart failure": 0.024,
-     "Pneumonia": 0.038,
-     "Other": 0.066
-    },
-    "K035": {
-     "Healthy": 0.203,
-     "Asthma": 0.229,
-     "COPD": 0.089,
-     "Heart failure": 0.117,
-     "Pneumonia": 0.005,
-     "Other": 0.358
-    },
-    "K036": {
-     "Healthy": 0.02,
-     "Asthma": 0.826,
-     "COPD": 0.069,
-     "Heart failure": 0.028,
-     "Pneumonia": 0.002,
-     "Other": 0.056
-    },
-    "K037": {
-     "Healthy": 0.165,
-     "Asthma": 0.528,
-     "COPD": 0.226,
-     "Heart failure": 0.017,
-     "Pneumonia": 0.031,
+     "Healthy": 0.049,
+     "Asthma": 0.183,
+     "COPD": 0.653,
+     "Heart failure": 0.041,
+     "Pneumonia": 0.043,
      "Other": 0.032
     },
-    "K038": {
-     "Healthy": 0.07,
-     "Asthma": 0.89,
-     "COPD": 0.033,
-     "Heart failure": 0.005,
+    "K031": {
+     "Healthy": 0.009,
+     "Asthma": 0.005,
+     "COPD": 0.979,
+     "Heart failure": 0.004,
      "Pneumonia": 0.001,
-     "Other": 0.001
+     "Other": 0.003
+    },
+    "K032": {
+     "Healthy": 0.084,
+     "Asthma": 0.006,
+     "COPD": 0.484,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.031,
+     "Other": 0.388
+    },
+    "K033": {
+     "Healthy": 0.024,
+     "Asthma": 0.729,
+     "COPD": 0.2,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.009,
+     "Other": 0.034
+    },
+    "K034": {
+     "Healthy": 0.006,
+     "Asthma": 0.007,
+     "COPD": 0.847,
+     "Heart failure": 0.054,
+     "Pneumonia": 0.017,
+     "Other": 0.069
+    },
+    "K035": {
+     "Healthy": 0.039,
+     "Asthma": 0.488,
+     "COPD": 0.055,
+     "Heart failure": 0.302,
+     "Pneumonia": 0.004,
+     "Other": 0.111
+    },
+    "K036": {
+     "Healthy": 0.3,
+     "Asthma": 0.341,
+     "COPD": 0.093,
+     "Heart failure": 0.129,
+     "Pneumonia": 0.034,
+     "Other": 0.104
+    },
+    "K037": {
+     "Healthy": 0.031,
+     "Asthma": 0.047,
+     "COPD": 0.127,
+     "Heart failure": 0.067,
+     "Pneumonia": 0.004,
+     "Other": 0.724
+    },
+    "K038": {
+     "Healthy": 0.088,
+     "Asthma": 0.608,
+     "COPD": 0.29,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.005,
+     "Other": 0.005
     },
     "K039": {
-     "Healthy": 0.117,
-     "Asthma": 0.147,
-     "COPD": 0.668,
-     "Heart failure": 0.032,
-     "Pneumonia": 0.01,
+     "Healthy": 0.029,
+     "Asthma": 0.034,
+     "COPD": 0.875,
+     "Heart failure": 0.031,
+     "Pneumonia": 0.004,
      "Other": 0.027
     },
     "K004": {
-     "Healthy": 0.005,
+     "Healthy": 0.012,
      "Asthma": 0.003,
-     "COPD": 0.878,
-     "Heart failure": 0.06,
-     "Pneumonia": 0.005,
-     "Other": 0.049
+     "COPD": 0.903,
+     "Heart failure": 0.014,
+     "Pneumonia": 0.007,
+     "Other": 0.061
     },
     "K040": {
-     "Healthy": 0.003,
-     "Asthma": 0.251,
-     "COPD": 0.432,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.006,
-     "Other": 0.308
+     "Healthy": 0.062,
+     "Asthma": 0.258,
+     "COPD": 0.52,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.073,
+     "Other": 0.084
     },
     "K041": {
-     "Healthy": 0.574,
-     "Asthma": 0.008,
-     "COPD": 0.025,
-     "Heart failure": 0.361,
-     "Pneumonia": 0.002,
-     "Other": 0.029
+     "Healthy": 0.098,
+     "Asthma": 0.031,
+     "COPD": 0.14,
+     "Heart failure": 0.554,
+     "Pneumonia": 0.011,
+     "Other": 0.166
     },
     "K042": {
-     "Healthy": 0.084,
-     "Asthma": 0.531,
-     "COPD": 0.305,
-     "Heart failure": 0.013,
-     "Pneumonia": 0.007,
-     "Other": 0.059
-    },
-    "K043": {
-     "Healthy": 0.06,
-     "Asthma": 0.275,
-     "COPD": 0.166,
-     "Heart failure": 0.081,
-     "Pneumonia": 0.4,
-     "Other": 0.018
+     "Healthy": 0.107,
+     "Asthma": 0.211,
+     "COPD": 0.43,
+     "Heart failure": 0.04,
+     "Pneumonia": 0.113,
+     "Other": 0.1
     },
     "K044": {
-     "Healthy": 0.498,
-     "Asthma": 0.233,
-     "COPD": 0.046,
-     "Heart failure": 0.203,
+     "Healthy": 0.682,
+     "Asthma": 0.271,
+     "COPD": 0.022,
+     "Heart failure": 0.015,
      "Pneumonia": 0.001,
-     "Other": 0.02
+     "Other": 0.009
     },
     "K045": {
-     "Healthy": 0.022,
-     "Asthma": 0.065,
-     "COPD": 0.047,
-     "Heart failure": 0.858,
+     "Healthy": 0.106,
+     "Asthma": 0.021,
+     "COPD": 0.201,
+     "Heart failure": 0.53,
+     "Pneumonia": 0.002,
+     "Other": 0.14
+    },
+    "K046": {
+     "Healthy": 0.081,
+     "Asthma": 0.241,
+     "COPD": 0.662,
+     "Heart failure": 0.014,
+     "Pneumonia": 0.001,
+     "Other": 0.001
+    },
+    "K047": {
+     "Healthy": 0.509,
+     "Asthma": 0.433,
+     "COPD": 0.036,
+     "Heart failure": 0.013,
+     "Pneumonia": 0.003,
+     "Other": 0.006
+    },
+    "K048": {
+     "Healthy": 0.061,
+     "Asthma": 0.002,
+     "COPD": 0.297,
+     "Heart failure": 0.597,
+     "Pneumonia": 0.011,
+     "Other": 0.033
+    },
+    "K049": {
+     "Healthy": 0.048,
+     "Asthma": 0.002,
+     "COPD": 0.943,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.001,
+     "Other": 0.004
+    },
+    "K005": {
+     "Healthy": 0.068,
+     "Asthma": 0.054,
+     "COPD": 0.79,
+     "Heart failure": 0.068,
+     "Pneumonia": 0.014,
+     "Other": 0.008
+    },
+    "K050": {
+     "Healthy": 0.206,
+     "Asthma": 0.038,
+     "COPD": 0.58,
+     "Heart failure": 0.007,
+     "Pneumonia": 0.014,
+     "Other": 0.154
+    },
+    "K051": {
+     "Healthy": 0.32,
+     "Asthma": 0.068,
+     "COPD": 0.325,
+     "Heart failure": 0.048,
+     "Pneumonia": 0.014,
+     "Other": 0.224
+    },
+    "K052": {
+     "Healthy": 0.276,
+     "Asthma": 0.084,
+     "COPD": 0.415,
+     "Heart failure": 0.155,
+     "Pneumonia": 0.024,
+     "Other": 0.046
+    },
+    "K053": {
+     "Healthy": 0.003,
+     "Asthma": 0.004,
+     "COPD": 0.987,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.001,
+     "Other": 0.003
+    },
+    "K054": {
+     "Healthy": 0.317,
+     "Asthma": 0.008,
+     "COPD": 0.094,
+     "Heart failure": 0.077,
+     "Pneumonia": 0.152,
+     "Other": 0.353
+    },
+    "K055": {
+     "Healthy": 0.025,
+     "Asthma": 0.844,
+     "COPD": 0.059,
+     "Heart failure": 0.065,
      "Pneumonia": 0.001,
      "Other": 0.007
     },
-    "K046": {
-     "Healthy": 0.289,
-     "Asthma": 0.143,
-     "COPD": 0.533,
-     "Heart failure": 0.029,
-     "Pneumonia": 0.004,
-     "Other": 0.003
-    },
-    "K047": {
-     "Healthy": 0.786,
-     "Asthma": 0.154,
-     "COPD": 0.05,
-     "Heart failure": 0.008,
-     "Pneumonia": 0.001,
-     "Other": 0.002
-    },
-    "K048": {
-     "Healthy": 0.128,
-     "Asthma": 0.014,
-     "COPD": 0.539,
-     "Heart failure": 0.183,
-     "Pneumonia": 0.026,
-     "Other": 0.109
-    },
-    "K049": {
-     "Healthy": 0.008,
-     "Asthma": 0.0,
-     "COPD": 0.989,
-     "Heart failure": 0.003,
-     "Pneumonia": 0.0,
-     "Other": 0.0
-    },
-    "K005": {
-     "Healthy": 0.029,
-     "Asthma": 0.054,
-     "COPD": 0.615,
-     "Heart failure": 0.069,
-     "Pneumonia": 0.231,
-     "Other": 0.002
-    },
-    "K050": {
-     "Healthy": 0.058,
-     "Asthma": 0.003,
-     "COPD": 0.66,
-     "Heart failure": 0.014,
-     "Pneumonia": 0.019,
-     "Other": 0.246
-    },
-    "K051": {
-     "Healthy": 0.303,
-     "Asthma": 0.094,
-     "COPD": 0.078,
-     "Heart failure": 0.02,
-     "Pneumonia": 0.072,
-     "Other": 0.433
-    },
-    "K052": {
-     "Healthy": 0.81,
-     "Asthma": 0.003,
-     "COPD": 0.105,
-     "Heart failure": 0.042,
-     "Pneumonia": 0.003,
-     "Other": 0.037
-    },
-    "K053": {
-     "Healthy": 0.064,
-     "Asthma": 0.006,
-     "COPD": 0.918,
-     "Heart failure": 0.006,
-     "Pneumonia": 0.001,
-     "Other": 0.004
-    },
-    "K054": {
-     "Healthy": 0.523,
-     "Asthma": 0.035,
-     "COPD": 0.161,
-     "Heart failure": 0.05,
-     "Pneumonia": 0.006,
-     "Other": 0.224
-    },
-    "K055": {
-     "Healthy": 0.002,
-     "Asthma": 0.858,
-     "COPD": 0.07,
-     "Heart failure": 0.066,
-     "Pneumonia": 0.001,
-     "Other": 0.004
-    },
     "K056": {
-     "Healthy": 0.583,
-     "Asthma": 0.159,
-     "COPD": 0.056,
-     "Heart failure": 0.106,
-     "Pneumonia": 0.071,
-     "Other": 0.025
+     "Healthy": 0.206,
+     "Asthma": 0.355,
+     "COPD": 0.107,
+     "Heart failure": 0.082,
+     "Pneumonia": 0.036,
+     "Other": 0.214
     },
     "K057": {
-     "Healthy": 0.003,
-     "Asthma": 0.27,
-     "COPD": 0.698,
-     "Heart failure": 0.024,
-     "Pneumonia": 0.004,
-     "Other": 0.002
+     "Healthy": 0.006,
+     "Asthma": 0.527,
+     "COPD": 0.452,
+     "Heart failure": 0.006,
+     "Pneumonia": 0.007,
+     "Other": 0.001
     },
     "K058": {
-     "Healthy": 0.049,
-     "Asthma": 0.004,
-     "COPD": 0.92,
-     "Heart failure": 0.02,
-     "Pneumonia": 0.003,
-     "Other": 0.003
+     "Healthy": 0.02,
+     "Asthma": 0.002,
+     "COPD": 0.879,
+     "Heart failure": 0.059,
+     "Pneumonia": 0.001,
+     "Other": 0.039
     },
     "K059": {
-     "Healthy": 0.168,
-     "Asthma": 0.014,
-     "COPD": 0.149,
-     "Heart failure": 0.655,
-     "Pneumonia": 0.001,
-     "Other": 0.014
+     "Healthy": 0.609,
+     "Asthma": 0.05,
+     "COPD": 0.11,
+     "Heart failure": 0.143,
+     "Pneumonia": 0.002,
+     "Other": 0.087
     },
     "K006": {
-     "Healthy": 0.331,
-     "Asthma": 0.377,
-     "COPD": 0.259,
-     "Heart failure": 0.027,
-     "Pneumonia": 0.002,
-     "Other": 0.005
+     "Healthy": 0.226,
+     "Asthma": 0.414,
+     "COPD": 0.283,
+     "Heart failure": 0.058,
+     "Pneumonia": 0.004,
+     "Other": 0.014
     },
     "K060": {
-     "Healthy": 0.08,
-     "Asthma": 0.002,
-     "COPD": 0.882,
-     "Heart failure": 0.015,
-     "Pneumonia": 0.003,
-     "Other": 0.018
+     "Healthy": 0.05,
+     "Asthma": 0.008,
+     "COPD": 0.876,
+     "Heart failure": 0.051,
+     "Pneumonia": 0.004,
+     "Other": 0.011
     },
     "K061": {
-     "Healthy": 0.099,
-     "Asthma": 0.028,
-     "COPD": 0.656,
-     "Heart failure": 0.187,
-     "Pneumonia": 0.005,
-     "Other": 0.025
+     "Healthy": 0.165,
+     "Asthma": 0.105,
+     "COPD": 0.664,
+     "Heart failure": 0.026,
+     "Pneumonia": 0.022,
+     "Other": 0.019
     },
     "K062": {
-     "Healthy": 0.517,
-     "Asthma": 0.001,
-     "COPD": 0.436,
-     "Heart failure": 0.024,
-     "Pneumonia": 0.001,
-     "Other": 0.021
+     "Healthy": 0.286,
+     "Asthma": 0.0,
+     "COPD": 0.691,
+     "Heart failure": 0.012,
+     "Pneumonia": 0.0,
+     "Other": 0.01
     },
     "K063": {
-     "Healthy": 0.235,
+     "Healthy": 0.027,
      "Asthma": 0.006,
-     "COPD": 0.363,
-     "Heart failure": 0.098,
-     "Pneumonia": 0.001,
-     "Other": 0.297
+     "COPD": 0.846,
+     "Heart failure": 0.05,
+     "Pneumonia": 0.002,
+     "Other": 0.069
     },
     "K064": {
-     "Healthy": 0.007,
-     "Asthma": 0.948,
-     "COPD": 0.008,
-     "Heart failure": 0.018,
-     "Pneumonia": 0.009,
-     "Other": 0.009
+     "Healthy": 0.025,
+     "Asthma": 0.828,
+     "COPD": 0.043,
+     "Heart failure": 0.052,
+     "Pneumonia": 0.018,
+     "Other": 0.034
     },
     "K065": {
-     "Healthy": 0.007,
-     "Asthma": 0.019,
-     "COPD": 0.664,
-     "Heart failure": 0.165,
-     "Pneumonia": 0.14,
+     "Healthy": 0.004,
+     "Asthma": 0.006,
+     "COPD": 0.902,
+     "Heart failure": 0.045,
+     "Pneumonia": 0.04,
      "Other": 0.003
     },
     "K066": {
-     "Healthy": 0.113,
-     "Asthma": 0.018,
-     "COPD": 0.427,
-     "Heart failure": 0.048,
-     "Pneumonia": 0.002,
-     "Other": 0.392
+     "Healthy": 0.102,
+     "Asthma": 0.134,
+     "COPD": 0.332,
+     "Heart failure": 0.115,
+     "Pneumonia": 0.016,
+     "Other": 0.301
     },
     "K067": {
-     "Healthy": 0.352,
-     "Asthma": 0.364,
-     "COPD": 0.081,
-     "Heart failure": 0.056,
-     "Pneumonia": 0.02,
-     "Other": 0.127
+     "Healthy": 0.056,
+     "Asthma": 0.299,
+     "COPD": 0.067,
+     "Heart failure": 0.508,
+     "Pneumonia": 0.029,
+     "Other": 0.04
     },
     "K068": {
-     "Healthy": 0.122,
-     "Asthma": 0.776,
-     "COPD": 0.038,
-     "Heart failure": 0.028,
-     "Pneumonia": 0.004,
-     "Other": 0.033
+     "Healthy": 0.489,
+     "Asthma": 0.399,
+     "COPD": 0.049,
+     "Heart failure": 0.036,
+     "Pneumonia": 0.003,
+     "Other": 0.024
     },
     "K069": {
-     "Healthy": 0.112,
-     "Asthma": 0.084,
-     "COPD": 0.273,
-     "Heart failure": 0.445,
-     "Pneumonia": 0.011,
-     "Other": 0.074
+     "Healthy": 0.097,
+     "Asthma": 0.051,
+     "COPD": 0.141,
+     "Heart failure": 0.701,
+     "Pneumonia": 0.003,
+     "Other": 0.008
     },
     "K007": {
-     "Healthy": 0.005,
-     "Asthma": 0.67,
-     "COPD": 0.204,
-     "Heart failure": 0.112,
-     "Pneumonia": 0.005,
-     "Other": 0.004
+     "Healthy": 0.004,
+     "Asthma": 0.778,
+     "COPD": 0.186,
+     "Heart failure": 0.014,
+     "Pneumonia": 0.013,
+     "Other": 0.005
     },
     "K070": {
-     "Healthy": 0.265,
-     "Asthma": 0.243,
-     "COPD": 0.288,
-     "Heart failure": 0.2,
-     "Pneumonia": 0.001,
+     "Healthy": 0.025,
+     "Asthma": 0.631,
+     "COPD": 0.207,
+     "Heart failure": 0.131,
+     "Pneumonia": 0.004,
      "Other": 0.002
     },
     "K071": {
-     "Healthy": 0.059,
-     "Asthma": 0.006,
-     "COPD": 0.894,
-     "Heart failure": 0.037,
-     "Pneumonia": 0.002,
-     "Other": 0.001
+     "Healthy": 0.151,
+     "Asthma": 0.009,
+     "COPD": 0.827,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.004,
+     "Other": 0.002
     },
     "K072": {
-     "Healthy": 0.003,
-     "Asthma": 0.001,
-     "COPD": 0.996,
-     "Heart failure": 0.0,
-     "Pneumonia": 0.0,
+     "Healthy": 0.007,
+     "Asthma": 0.01,
+     "COPD": 0.978,
+     "Heart failure": 0.004,
+     "Pneumonia": 0.001,
      "Other": 0.0
     },
     "K073": {
-     "Healthy": 0.552,
-     "Asthma": 0.003,
-     "COPD": 0.282,
-     "Heart failure": 0.026,
-     "Pneumonia": 0.004,
-     "Other": 0.132
-    },
-    "K074": {
-     "Healthy": 0.064,
-     "Asthma": 0.014,
-     "COPD": 0.028,
-     "Heart failure": 0.029,
-     "Pneumonia": 0.088,
-     "Other": 0.778
-    },
-    "K075": {
-     "Healthy": 0.422,
-     "Asthma": 0.004,
-     "COPD": 0.223,
-     "Heart failure": 0.018,
-     "Pneumonia": 0.012,
-     "Other": 0.321
-    },
-    "K076": {
-     "Healthy": 0.535,
-     "Asthma": 0.294,
-     "COPD": 0.029,
-     "Heart failure": 0.007,
-     "Pneumonia": 0.072,
-     "Other": 0.064
-    },
-    "K077": {
-     "Healthy": 0.058,
-     "Asthma": 0.74,
-     "COPD": 0.174,
-     "Heart failure": 0.015,
-     "Pneumonia": 0.006,
-     "Other": 0.007
-    },
-    "K078": {
-     "Healthy": 0.176,
-     "Asthma": 0.348,
-     "COPD": 0.349,
-     "Heart failure": 0.033,
-     "Pneumonia": 0.004,
-     "Other": 0.089
-    },
-    "K079": {
-     "Healthy": 0.079,
-     "Asthma": 0.495,
-     "COPD": 0.316,
-     "Heart failure": 0.007,
-     "Pneumonia": 0.061,
-     "Other": 0.041
-    },
-    "K008": {
-     "Healthy": 0.441,
-     "Asthma": 0.01,
-     "COPD": 0.39,
-     "Heart failure": 0.089,
-     "Pneumonia": 0.003,
-     "Other": 0.066
-    },
-    "K080": {
-     "Healthy": 0.07,
-     "Asthma": 0.323,
-     "COPD": 0.519,
-     "Heart failure": 0.06,
-     "Pneumonia": 0.017,
-     "Other": 0.01
-    },
-    "K081": {
-     "Healthy": 0.103,
-     "Asthma": 0.025,
-     "COPD": 0.66,
-     "Heart failure": 0.19,
-     "Pneumonia": 0.005,
+     "Healthy": 0.218,
+     "Asthma": 0.005,
+     "COPD": 0.747,
+     "Heart failure": 0.011,
+     "Pneumonia": 0.001,
      "Other": 0.017
     },
-    "K082": {
-     "Healthy": 0.113,
-     "Asthma": 0.01,
-     "COPD": 0.812,
-     "Heart failure": 0.062,
+    "K074": {
+     "Healthy": 0.11,
+     "Asthma": 0.026,
+     "COPD": 0.136,
+     "Heart failure": 0.078,
+     "Pneumonia": 0.008,
+     "Other": 0.642
+    },
+    "K075": {
+     "Healthy": 0.269,
+     "Asthma": 0.001,
+     "COPD": 0.094,
+     "Heart failure": 0.025,
+     "Pneumonia": 0.004,
+     "Other": 0.607
+    },
+    "K076": {
+     "Healthy": 0.497,
+     "Asthma": 0.379,
+     "COPD": 0.027,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.055,
+     "Other": 0.039
+    },
+    "K077": {
+     "Healthy": 0.181,
+     "Asthma": 0.698,
+     "COPD": 0.111,
+     "Heart failure": 0.003,
      "Pneumonia": 0.002,
-     "Other": 0.002
+     "Other": 0.004
+    },
+    "K078": {
+     "Healthy": 0.083,
+     "Asthma": 0.227,
+     "COPD": 0.52,
+     "Heart failure": 0.007,
+     "Pneumonia": 0.003,
+     "Other": 0.16
+    },
+    "K079": {
+     "Healthy": 0.054,
+     "Asthma": 0.203,
+     "COPD": 0.685,
+     "Heart failure": 0.03,
+     "Pneumonia": 0.007,
+     "Other": 0.021
+    },
+    "K008": {
+     "Healthy": 0.151,
+     "Asthma": 0.016,
+     "COPD": 0.436,
+     "Heart failure": 0.27,
+     "Pneumonia": 0.006,
+     "Other": 0.121
+    },
+    "K080": {
+     "Healthy": 0.237,
+     "Asthma": 0.216,
+     "COPD": 0.248,
+     "Heart failure": 0.279,
+     "Pneumonia": 0.012,
+     "Other": 0.008
+    },
+    "K081": {
+     "Healthy": 0.193,
+     "Asthma": 0.023,
+     "COPD": 0.339,
+     "Heart failure": 0.431,
+     "Pneumonia": 0.007,
+     "Other": 0.006
+    },
+    "K082": {
+     "Healthy": 0.126,
+     "Asthma": 0.001,
+     "COPD": 0.84,
+     "Heart failure": 0.017,
+     "Pneumonia": 0.005,
+     "Other": 0.011
     },
     "K083": {
-     "Healthy": 0.378,
-     "Asthma": 0.012,
-     "COPD": 0.197,
-     "Heart failure": 0.01,
-     "Pneumonia": 0.011,
-     "Other": 0.392
+     "Healthy": 0.413,
+     "Asthma": 0.088,
+     "COPD": 0.181,
+     "Heart failure": 0.1,
+     "Pneumonia": 0.007,
+     "Other": 0.211
     },
     "K084": {
-     "Healthy": 0.238,
-     "Asthma": 0.005,
-     "COPD": 0.07,
-     "Heart failure": 0.613,
-     "Pneumonia": 0.068,
+     "Healthy": 0.167,
+     "Asthma": 0.001,
+     "COPD": 0.036,
+     "Heart failure": 0.787,
+     "Pneumonia": 0.002,
      "Other": 0.006
     },
     "K085": {
-     "Healthy": 0.023,
-     "Asthma": 0.013,
-     "COPD": 0.89,
-     "Heart failure": 0.004,
-     "Pneumonia": 0.003,
-     "Other": 0.067
+     "Healthy": 0.014,
+     "Asthma": 0.009,
+     "COPD": 0.944,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.007,
+     "Other": 0.022
     },
     "K086": {
-     "Healthy": 0.742,
-     "Asthma": 0.002,
-     "COPD": 0.193,
-     "Heart failure": 0.009,
-     "Pneumonia": 0.027,
-     "Other": 0.028
+     "Healthy": 0.193,
+     "Asthma": 0.008,
+     "COPD": 0.511,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.254,
+     "Other": 0.025
     },
     "K087": {
-     "Healthy": 0.016,
-     "Asthma": 0.907,
-     "COPD": 0.07,
-     "Heart failure": 0.004,
-     "Pneumonia": 0.001,
-     "Other": 0.001
+     "Healthy": 0.009,
+     "Asthma": 0.63,
+     "COPD": 0.306,
+     "Heart failure": 0.027,
+     "Pneumonia": 0.022,
+     "Other": 0.006
     },
     "K088": {
-     "Healthy": 0.848,
-     "Asthma": 0.01,
-     "COPD": 0.119,
-     "Heart failure": 0.012,
-     "Pneumonia": 0.007,
+     "Healthy": 0.804,
+     "Asthma": 0.026,
+     "COPD": 0.062,
+     "Heart failure": 0.099,
+     "Pneumonia": 0.005,
      "Other": 0.004
     },
     "K089": {
-     "Healthy": 0.022,
-     "Asthma": 0.001,
-     "COPD": 0.976,
-     "Heart failure": 0.001,
+     "Healthy": 0.05,
+     "Asthma": 0.002,
+     "COPD": 0.946,
+     "Heart failure": 0.0,
      "Pneumonia": 0.0,
-     "Other": 0.0
+     "Other": 0.001
     },
     "K009": {
-     "Healthy": 0.003,
-     "Asthma": 0.005,
+     "Healthy": 0.002,
+     "Asthma": 0.004,
      "COPD": 0.99,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.001,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.002,
      "Other": 0.001
     },
     "K090": {
-     "Healthy": 0.32,
-     "Asthma": 0.285,
-     "COPD": 0.324,
-     "Heart failure": 0.06,
-     "Pneumonia": 0.002,
-     "Other": 0.009
-    },
-    "K091": {
-     "Healthy": 0.177,
-     "Asthma": 0.546,
-     "COPD": 0.232,
-     "Heart failure": 0.006,
-     "Pneumonia": 0.037,
+     "Healthy": 0.221,
+     "Asthma": 0.364,
+     "COPD": 0.202,
+     "Heart failure": 0.203,
+     "Pneumonia": 0.008,
      "Other": 0.002
     },
+    "K091": {
+     "Healthy": 0.212,
+     "Asthma": 0.393,
+     "COPD": 0.373,
+     "Heart failure": 0.018,
+     "Pneumonia": 0.001,
+     "Other": 0.003
+    },
     "K092": {
-     "Healthy": 0.875,
-     "Asthma": 0.004,
-     "COPD": 0.074,
-     "Heart failure": 0.011,
-     "Pneumonia": 0.004,
-     "Other": 0.032
-    },
-    "K093": {
-     "Healthy": 0.325,
-     "Asthma": 0.017,
-     "COPD": 0.554,
-     "Heart failure": 0.021,
-     "Pneumonia": 0.002,
-     "Other": 0.081
-    },
-    "K094": {
-     "Healthy": 0.031,
-     "Asthma": 0.852,
-     "COPD": 0.019,
-     "Heart failure": 0.077,
-     "Pneumonia": 0.008,
+     "Healthy": 0.709,
+     "Asthma": 0.008,
+     "COPD": 0.191,
+     "Heart failure": 0.072,
+     "Pneumonia": 0.006,
      "Other": 0.013
     },
-    "K095": {
-     "Healthy": 0.53,
-     "Asthma": 0.426,
-     "COPD": 0.03,
+    "K093": {
+     "Healthy": 0.013,
+     "Asthma": 0.009,
+     "COPD": 0.972,
      "Heart failure": 0.002,
-     "Pneumonia": 0.003,
-     "Other": 0.009
+     "Pneumonia": 0.001,
+     "Other": 0.003
+    },
+    "K094": {
+     "Healthy": 0.021,
+     "Asthma": 0.957,
+     "COPD": 0.007,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.005,
+     "Other": 0.002
+    },
+    "K095": {
+     "Healthy": 0.862,
+     "Asthma": 0.093,
+     "COPD": 0.031,
+     "Heart failure": 0.006,
+     "Pneumonia": 0.002,
+     "Other": 0.006
     },
     "K096": {
-     "Healthy": 0.121,
-     "Asthma": 0.013,
-     "COPD": 0.071,
-     "Heart failure": 0.087,
-     "Pneumonia": 0.006,
-     "Other": 0.701
+     "Healthy": 0.234,
+     "Asthma": 0.009,
+     "COPD": 0.112,
+     "Heart failure": 0.138,
+     "Pneumonia": 0.017,
+     "Other": 0.49
     },
     "K097": {
-     "Healthy": 0.126,
-     "Asthma": 0.177,
-     "COPD": 0.354,
-     "Heart failure": 0.323,
-     "Pneumonia": 0.006,
-     "Other": 0.014
+     "Healthy": 0.056,
+     "Asthma": 0.095,
+     "COPD": 0.708,
+     "Heart failure": 0.106,
+     "Pneumonia": 0.027,
+     "Other": 0.008
     },
     "K098": {
-     "Healthy": 0.093,
-     "Asthma": 0.799,
-     "COPD": 0.023,
-     "Heart failure": 0.021,
-     "Pneumonia": 0.028,
-     "Other": 0.037
+     "Healthy": 0.666,
+     "Asthma": 0.121,
+     "COPD": 0.069,
+     "Heart failure": 0.073,
+     "Pneumonia": 0.009,
+     "Other": 0.062
     },
     "K099": {
-     "Healthy": 0.401,
-     "Asthma": 0.031,
-     "COPD": 0.287,
-     "Heart failure": 0.132,
-     "Pneumonia": 0.039,
-     "Other": 0.111
+     "Healthy": 0.383,
+     "Asthma": 0.011,
+     "COPD": 0.354,
+     "Heart failure": 0.088,
+     "Pneumonia": 0.032,
+     "Other": 0.132
     },
     "H002": {
-     "Healthy": 0.004,
-     "Asthma": 0.007,
-     "COPD": 0.986,
-     "Heart failure": 0.002,
+     "Healthy": 0.028,
+     "Asthma": 0.011,
+     "COPD": 0.954,
+     "Heart failure": 0.005,
      "Pneumonia": 0.0,
      "Other": 0.001
     },
     "H003": {
-     "Healthy": 0.006,
-     "Asthma": 0.004,
-     "COPD": 0.987,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.0,
+     "Healthy": 0.002,
+     "Asthma": 0.001,
+     "COPD": 0.992,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.002,
      "Other": 0.0
     },
     "H004": {
-     "Healthy": 0.006,
-     "Asthma": 0.1,
-     "COPD": 0.816,
-     "Heart failure": 0.017,
-     "Pneumonia": 0.061,
-     "Other": 0.001
+     "Healthy": 0.004,
+     "Asthma": 0.031,
+     "COPD": 0.948,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.009,
+     "Other": 0.005
     },
     "H005": {
-     "Healthy": 0.002,
-     "Asthma": 0.021,
-     "COPD": 0.975,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.001,
-     "Other": 0.001
+     "Healthy": 0.001,
+     "Asthma": 0.004,
+     "COPD": 0.993,
+     "Heart failure": 0.0,
+     "Pneumonia": 0.0,
+     "Other": 0.0
     },
     "H006": {
-     "Healthy": 0.195,
-     "Asthma": 0.013,
-     "COPD": 0.773,
-     "Heart failure": 0.005,
-     "Pneumonia": 0.007,
-     "Other": 0.007
+     "Healthy": 0.019,
+     "Asthma": 0.019,
+     "COPD": 0.907,
+     "Heart failure": 0.012,
+     "Pneumonia": 0.006,
+     "Other": 0.037
     },
     "H007": {
-     "Healthy": 0.007,
-     "Asthma": 0.003,
-     "COPD": 0.974,
-     "Heart failure": 0.015,
+     "Healthy": 0.009,
+     "Asthma": 0.001,
+     "COPD": 0.985,
+     "Heart failure": 0.004,
      "Pneumonia": 0.001,
      "Other": 0.0
     },
     "H008": {
-     "Healthy": 0.359,
-     "Asthma": 0.005,
-     "COPD": 0.327,
-     "Heart failure": 0.297,
-     "Pneumonia": 0.003,
-     "Other": 0.009
+     "Healthy": 0.182,
+     "Asthma": 0.001,
+     "COPD": 0.767,
+     "Heart failure": 0.042,
+     "Pneumonia": 0.0,
+     "Other": 0.007
     },
     "H009": {
-     "Healthy": 0.096,
-     "Asthma": 0.0,
-     "COPD": 0.894,
-     "Heart failure": 0.005,
-     "Pneumonia": 0.002,
-     "Other": 0.002
+     "Healthy": 0.25,
+     "Asthma": 0.003,
+     "COPD": 0.712,
+     "Heart failure": 0.009,
+     "Pneumonia": 0.001,
+     "Other": 0.026
     },
     "H010": {
-     "Healthy": 0.149,
-     "Asthma": 0.314,
-     "COPD": 0.419,
-     "Heart failure": 0.017,
-     "Pneumonia": 0.07,
-     "Other": 0.031
+     "Healthy": 0.056,
+     "Asthma": 0.248,
+     "COPD": 0.625,
+     "Heart failure": 0.022,
+     "Pneumonia": 0.008,
+     "Other": 0.041
     },
     "H011": {
+     "Healthy": 0.005,
+     "Asthma": 0.001,
+     "COPD": 0.985,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.006,
+     "Other": 0.001
+    },
+    "H012": {
+     "Healthy": 0.026,
+     "Asthma": 0.082,
+     "COPD": 0.89,
+     "Heart failure": 0.001,
+     "Pneumonia": 0.001,
+     "Other": 0.0
+    },
+    "H013": {
+     "Healthy": 0.026,
+     "Asthma": 0.052,
+     "COPD": 0.864,
+     "Heart failure": 0.005,
+     "Pneumonia": 0.048,
+     "Other": 0.005
+    },
+    "H014": {
+     "Healthy": 0.396,
+     "Asthma": 0.005,
+     "COPD": 0.582,
+     "Heart failure": 0.008,
+     "Pneumonia": 0.001,
+     "Other": 0.008
+    },
+    "H015": {
+     "Healthy": 0.045,
+     "Asthma": 0.037,
+     "COPD": 0.896,
+     "Heart failure": 0.013,
+     "Pneumonia": 0.008,
+     "Other": 0.002
+    },
+    "H017": {
+     "Healthy": 0.0,
+     "Asthma": 0.002,
+     "COPD": 0.997,
+     "Heart failure": 0.0,
+     "Pneumonia": 0.0,
+     "Other": 0.0
+    },
+    "H018": {
+     "Healthy": 0.002,
+     "Asthma": 0.06,
+     "COPD": 0.919,
+     "Heart failure": 0.001,
+     "Pneumonia": 0.004,
+     "Other": 0.014
+    },
+    "H022": {
      "Healthy": 0.006,
      "Asthma": 0.001,
-     "COPD": 0.99,
+     "COPD": 0.988,
      "Heart failure": 0.003,
      "Pneumonia": 0.001,
      "Other": 0.0
     },
-    "H012": {
-     "Healthy": 0.095,
-     "Asthma": 0.137,
-     "COPD": 0.763,
-     "Heart failure": 0.002,
-     "Pneumonia": 0.003,
-     "Other": 0.001
-    },
-    "H013": {
-     "Healthy": 0.013,
-     "Asthma": 0.142,
-     "COPD": 0.835,
-     "Heart failure": 0.002,
-     "Pneumonia": 0.002,
-     "Other": 0.006
-    },
-    "H014": {
-     "Healthy": 0.133,
-     "Asthma": 0.066,
-     "COPD": 0.78,
-     "Heart failure": 0.007,
-     "Pneumonia": 0.002,
-     "Other": 0.011
-    },
-    "H015": {
-     "Healthy": 0.045,
-     "Asthma": 0.002,
-     "COPD": 0.94,
-     "Heart failure": 0.009,
-     "Pneumonia": 0.003,
-     "Other": 0.001
-    },
-    "H017": {
-     "Healthy": 0.018,
-     "Asthma": 0.02,
-     "COPD": 0.955,
-     "Heart failure": 0.002,
-     "Pneumonia": 0.002,
-     "Other": 0.003
-    },
-    "H018": {
-     "Healthy": 0.002,
-     "Asthma": 0.138,
-     "COPD": 0.852,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.004,
-     "Other": 0.003
-    },
-    "H022": {
-     "Healthy": 0.012,
-     "Asthma": 0.002,
-     "COPD": 0.983,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.001,
-     "Other": 0.001
-    },
     "H023": {
      "Healthy": 0.001,
-     "Asthma": 0.002,
+     "Asthma": 0.004,
      "COPD": 0.986,
-     "Heart failure": 0.005,
-     "Pneumonia": 0.0,
-     "Other": 0.005
-    },
-    "H024": {
-     "Healthy": 0.005,
-     "Asthma": 0.083,
-     "COPD": 0.878,
-     "Heart failure": 0.025,
+     "Heart failure": 0.002,
      "Pneumonia": 0.005,
-     "Other": 0.003
-    },
-    "H025": {
-     "Healthy": 0.014,
-     "Asthma": 0.033,
-     "COPD": 0.944,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.004,
-     "Other": 0.004
-    },
-    "H026": {
-     "Healthy": 0.409,
-     "Asthma": 0.184,
-     "COPD": 0.33,
-     "Heart failure": 0.013,
-     "Pneumonia": 0.064,
      "Other": 0.001
     },
+    "H024": {
+     "Healthy": 0.022,
+     "Asthma": 0.198,
+     "COPD": 0.744,
+     "Heart failure": 0.029,
+     "Pneumonia": 0.006,
+     "Other": 0.001
+    },
+    "H025": {
+     "Healthy": 0.007,
+     "Asthma": 0.019,
+     "COPD": 0.964,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.001,
+     "Other": 0.006
+    },
+    "H026": {
+     "Healthy": 0.082,
+     "Asthma": 0.695,
+     "COPD": 0.168,
+     "Heart failure": 0.028,
+     "Pneumonia": 0.019,
+     "Other": 0.009
+    },
     "H028": {
-     "Healthy": 0.156,
-     "Asthma": 0.132,
-     "COPD": 0.619,
-     "Heart failure": 0.016,
-     "Pneumonia": 0.021,
-     "Other": 0.054
+     "Healthy": 0.033,
+     "Asthma": 0.45,
+     "COPD": 0.457,
+     "Heart failure": 0.045,
+     "Pneumonia": 0.011,
+     "Other": 0.005
     },
     "H029": {
-     "Healthy": 0.014,
-     "Asthma": 0.007,
-     "COPD": 0.959,
-     "Heart failure": 0.008,
-     "Pneumonia": 0.011,
+     "Healthy": 0.004,
+     "Asthma": 0.001,
+     "COPD": 0.993,
+     "Heart failure": 0.0,
+     "Pneumonia": 0.002,
      "Other": 0.001
     },
     "H030": {
-     "Healthy": 0.003,
-     "Asthma": 0.016,
-     "COPD": 0.98,
-     "Heart failure": 0.0,
+     "Healthy": 0.001,
+     "Asthma": 0.001,
+     "COPD": 0.995,
+     "Heart failure": 0.001,
      "Pneumonia": 0.002,
      "Other": 0.0
     },
     "H031": {
-     "Healthy": 0.001,
-     "Asthma": 0.003,
-     "COPD": 0.995,
+     "Healthy": 0.002,
+     "Asthma": 0.005,
+     "COPD": 0.992,
      "Heart failure": 0.0,
-     "Pneumonia": 0.0,
+     "Pneumonia": 0.001,
      "Other": 0.0
     },
     "H032": {
-     "Healthy": 0.032,
-     "Asthma": 0.016,
-     "COPD": 0.927,
-     "Heart failure": 0.015,
-     "Pneumonia": 0.007,
-     "Other": 0.003
+     "Healthy": 0.076,
+     "Asthma": 0.015,
+     "COPD": 0.895,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.005,
+     "Other": 0.006
     },
     "H033": {
-     "Healthy": 0.084,
+     "Healthy": 0.009,
      "Asthma": 0.04,
-     "COPD": 0.755,
-     "Heart failure": 0.045,
-     "Pneumonia": 0.073,
-     "Other": 0.003
+     "COPD": 0.869,
+     "Heart failure": 0.075,
+     "Pneumonia": 0.003,
+     "Other": 0.004
     },
     "H034": {
-     "Healthy": 0.149,
-     "Asthma": 0.001,
-     "COPD": 0.841,
-     "Heart failure": 0.003,
-     "Pneumonia": 0.004,
-     "Other": 0.001
+     "Healthy": 0.182,
+     "Asthma": 0.003,
+     "COPD": 0.807,
+     "Heart failure": 0.001,
+     "Pneumonia": 0.003,
+     "Other": 0.005
     },
     "H035": {
-     "Healthy": 0.034,
-     "Asthma": 0.196,
-     "COPD": 0.757,
-     "Heart failure": 0.003,
+     "Healthy": 0.044,
+     "Asthma": 0.049,
+     "COPD": 0.892,
+     "Heart failure": 0.005,
      "Pneumonia": 0.008,
      "Other": 0.002
     },
     "H036": {
-     "Healthy": 0.018,
-     "Asthma": 0.003,
-     "COPD": 0.974,
+     "Healthy": 0.01,
+     "Asthma": 0.001,
+     "COPD": 0.985,
      "Heart failure": 0.001,
-     "Pneumonia": 0.003,
+     "Pneumonia": 0.001,
      "Other": 0.001
     },
     "H038": {
-     "Healthy": 0.03,
-     "Asthma": 0.003,
-     "COPD": 0.957,
-     "Heart failure": 0.001,
-     "Pneumonia": 0.002,
-     "Other": 0.008
+     "Healthy": 0.008,
+     "Asthma": 0.001,
+     "COPD": 0.985,
+     "Heart failure": 0.002,
+     "Pneumonia": 0.004,
+     "Other": 0.001
     },
     "H039": {
-     "Healthy": 0.026,
-     "Asthma": 0.056,
-     "COPD": 0.897,
-     "Heart failure": 0.007,
-     "Pneumonia": 0.01,
-     "Other": 0.004
+     "Healthy": 0.004,
+     "Asthma": 0.007,
+     "COPD": 0.98,
+     "Heart failure": 0.004,
+     "Pneumonia": 0.001,
+     "Other": 0.003
     },
     "H042": {
-     "Healthy": 0.052,
-     "Asthma": 0.152,
-     "COPD": 0.765,
-     "Heart failure": 0.006,
-     "Pneumonia": 0.004,
-     "Other": 0.021
+     "Healthy": 0.026,
+     "Asthma": 0.308,
+     "COPD": 0.643,
+     "Heart failure": 0.01,
+     "Pneumonia": 0.001,
+     "Other": 0.012
     },
     "H043": {
-     "Healthy": 0.01,
-     "Asthma": 0.002,
-     "COPD": 0.981,
+     "Healthy": 0.006,
+     "Asthma": 0.001,
+     "COPD": 0.988,
      "Heart failure": 0.001,
-     "Pneumonia": 0.004,
-     "Other": 0.002
+     "Pneumonia": 0.0,
+     "Other": 0.003
     },
     "H044": {
-     "Healthy": 0.06,
-     "Asthma": 0.003,
-     "COPD": 0.927,
+     "Healthy": 0.008,
+     "Asthma": 0.001,
+     "COPD": 0.985,
      "Heart failure": 0.004,
-     "Pneumonia": 0.004,
-     "Other": 0.002
+     "Pneumonia": 0.001,
+     "Other": 0.001
     },
     "H045": {
-     "Healthy": 0.299,
-     "Asthma": 0.008,
-     "COPD": 0.641,
-     "Heart failure": 0.008,
-     "Pneumonia": 0.002,
-     "Other": 0.042
+     "Healthy": 0.058,
+     "Asthma": 0.016,
+     "COPD": 0.914,
+     "Heart failure": 0.003,
+     "Pneumonia": 0.004,
+     "Other": 0.004
     }
    }
   }

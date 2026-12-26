@@ -11,6 +11,9 @@ Rules fixed before the first run (rule 4 of the project):
   * unit: the patient (recordings averaged); folds are patient-grouped; gradient boosting with fixed settings, nothing tuned;
   * pooled 5-fold CV within each population → per-class AUC and macro AUC;
   * baselines with the same folds: database only (which collection the recording came from), age only, commonest class;
+    (correction 2026-12-26: two adult databases, all COPD, record no age. Filling the gap with the median made "age missing"
+    a label for COPD and inflated the age-only baseline to 0.85. It is now measured on the patients whose age is known, and
+    compared with the sound model on those same patients. The pass rule is unchanged, and the verdict too;)
   * leave-one-database-out: train on the other databases, test on one, for each class present in both with ≥ 5 patients
     with and without it — the test of whether the model learned the disease or the collection;
   * a population's model "passes" only if macro AUC ≥ 0.70, it beats the database-only and the age-only baselines, and
@@ -53,7 +56,7 @@ def rows():
         R.append({'db': 'ICBHI', 'pid': 'I' + r['pid'], 'pop': 'children' if p['age'] < 18 else 'adults', 'age': p['age'], 'cls': ICB.get(p['dx'], 'Other'), **{k: r['rf'].get(k) for k in F}})
     for l in open(FEATURES / 'kauh.jsonl'):
         r = json.loads(l)
-        if r['mode'] != 'D': continue          # one filter mode per subject (diaphragm), as in the KAUH external test
+        if r['mode'] != 'D' or (r['age'] is not None and r['age'] < 18): continue          # one filter mode per subject (diaphragm), as in the KAUH external test; two subjects are 12 and 16 y, not adults
         R.append({'db': 'KAUH', 'pid': 'K' + r['pid'], 'pop': 'adults', 'age': r['age'], 'cls': KAU.get(r['disease'], 'Other'), 'key': r['key'], **{k: r.get(k) for k in F}})
     for l in open(FEATURES / 'cbemph.jsonl'):
         r = json.loads(l)                       # no patient id in the release: each recording counted as its own patient (stated as a limit)
@@ -111,8 +114,10 @@ def population(P, pop):
     S = S[S['cls'].isin(cls)].reset_index(drop=True); y = S['cls'].map({c: i for i, c in enumerate(cls)}).values; K = len(cls); g = S['pid'].values
     X = S[F].values.astype(float); Pm = oof(X, y, g, gb, K)
     dbX = pd.get_dummies(S['db']).values.astype(float); Pd = oof(dbX, y, g, lambda: LogisticRegression(max_iter=2000), K)
-    ageX = S[['age']].fillna(S['age'].median() if S['age'].notna().any() else 0).values.astype(float); Pa = oof(ageX, y, g, gb, K)
-    per, macro = aucs(y, Pm, cls); _, macroDb = aucs(y, Pd, cls); _, macroAge = aucs(y, Pa, cls)
+    per, macro = aucs(y, Pm, cls); _, macroDb = aucs(y, Pd, cls)
+    A = S[S['age'].notna()]; keep = [c for c in cls if (A['cls'] == c).sum() >= 5]; A = A[A['cls'].isin(keep)]; ya = A['cls'].map({c: i for i, c in enumerate(keep)}).values      # patients with a known age
+    sub = lambda X_, make: aucs(ya, oof(X_, ya, A['pid'].values, make, len(keep)), keep)[1]
+    macroAge = sub(A[['age']].values.astype(float), gb); same = {'patients': int(len(A)), 'sound': sub(A[F].values.astype(float), gb), 'databaseOnly': sub(pd.get_dummies(A['db']).values.astype(float), lambda: LogisticRegression(max_iter=2000)) if A['db'].nunique() > 1 else None}
     major = round(float(np.max(np.bincount(y)) / len(y)), 3)
     # leave one database out
     lodo = []
@@ -124,13 +129,13 @@ def population(P, pop):
             yk = (y[te] == k).astype(int)
             if k in m.classes_ and yk.sum() >= 5 and (1 - yk).sum() >= 5:
                 lodo.append({'heldOut': db, 'class': c, 'n': int(te.sum()), 'pos': int(yk.sum()), 'auc': auc_ci(yk, pr[:, k])})
-    passed = bool(macro and macro >= 0.70 and macro > (macroDb or 0) and macro > (macroAge or 0) and lodo and all(l['auc']['lo'] > 0.5 for l in lodo))
+    passed = bool(macro and macro >= 0.70 and macro > (macroDb or 0) and same['sound'] > (macroAge or 0) and lodo and all(l['auc']['lo'] > 0.5 for l in lodo))
     inv = [{'db': db, 'patients': int((S['db'] == db).sum()), 'recordings': int(S.loc[S['db'] == db, 'n_rec'].sum()), 'device': DEVICE.get(db, ''),
             'classes': dict(collections.Counter(S.loc[S['db'] == db, 'cls']))} for db in sorted(S['db'].unique())]
     conc = [{'class': c, 'patients': int((S['cls'] == c).sum()), 'databases': int(S.loc[S['cls'] == c, 'db'].nunique()),
              'largestShare': round(float(S.loc[S['cls'] == c, 'db'].value_counts(normalize=True).iloc[0]), 3), 'largest': S.loc[S['cls'] == c, 'db'].value_counts().index[0]} for c in cls]
     batch = {S.loc[i, 'key']: {c: round(float(Pm[i, k]), 3) for k, c in enumerate(cls)} for i in range(len(S)) if isinstance(S.loc[i, 'key'], str)}
-    return {'classes': cls, 'patients': int(len(S)), 'perClass': per, 'macroAuc': macro, 'baselines': {'databaseOnly': macroDb, 'ageOnly': macroAge, 'commonestClassShare': major},
+    return {'classes': cls, 'patients': int(len(S)), 'perClass': per, 'macroAuc': macro, 'baselines': {'databaseOnly': macroDb, 'ageOnly': macroAge, 'knownAge': same, 'commonestClassShare': major},
             'leaveOneDatabaseOut': lodo, 'passed': passed, 'inventory': inv, 'classByDatabase': conc, 'batchOof': batch}
 
 
@@ -138,7 +143,7 @@ def main():
     P = rows(); out = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'seed': SEED, 'features': F, 'refs': REFS, 'populations': {}}
     for pop in ('children', 'adults'):
         r = population(P, pop); out['populations'][pop] = r
-        print(f"\n{pop}: {r['patients']} patients, classes {r['classes']}"); print('  macro AUC', r['macroAuc'], '| database-only', r['baselines']['databaseOnly'], '| age-only', r['baselines']['ageOnly'], '| passed', r['passed'])
+        print(f"\n{pop}: {r['patients']} patients, classes {r['classes']}"); print('  macro AUC', r['macroAuc'], '| database-only', r['baselines']['databaseOnly'], '| age-only', r['baselines']['ageOnly'], 'vs sound on the same patients', r['baselines']['knownAge'], '| passed', r['passed'])
         for p in r['perClass']: print('   ', p['class'], p['n'], p['auc'])
         for l in r['leaveOneDatabaseOut']: print('   LODO', l['heldOut'], l['class'], l['pos'], '/', l['n'], l['auc'])
     (META / 'disease_model.json').write_text(json.dumps(out, indent=1, default=str)); print('->', META / 'disease_model.json')

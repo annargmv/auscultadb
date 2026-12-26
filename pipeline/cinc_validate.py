@@ -26,9 +26,10 @@ Rules fixed BEFORE the first result (nothing is trained, tuned or re-thresholded
   python3 pipeline/cinc_validate.py
 """
 import json, datetime
-import numpy as np, wfdb
+import numpy as np, pandas as pd, wfdb
 from scipy.signal import butter, filtfilt
 from wfdb import processing
+from sklearn.metrics import roc_auc_score
 from paths import ROOT, META, FEATURES, WEB_DATA
 from train_models import auc_ci, prop
 from hrv_discover import agree, icc21, boot
@@ -36,6 +37,15 @@ from hrv_discover import agree, icc21, boot
 SRC = ROOT / 'raw' / 'cinc2016' / 'cinc'
 DB = {'a': 'MITHSDB — valve prolapse, benign murmurs, aortic disease', 'b': 'AADHSDB — coronary artery disease', 'c': 'AUTHHSDB — aortic stenosis, mitral regurgitation (echo-confirmed, ~75 y)',
       'd': 'UHAHSDB — mixed pathology, 44–90 y', 'e': 'DLUTHSDB — coronary artery disease, ~60 y', 'f': 'SUAHSDB — mixed pathology, 16–88 y'}
+
+
+def patient_ci(y, p, subj, B=2000):
+    """95 % CI of the AUC by resampling patients: several recordings of one patient are not independent."""
+    g = {}; [g.setdefault(s, []).append(i) for i, s in enumerate(subj)]; G = list(g.values()); rng = np.random.default_rng(20261226); v = []
+    while len(v) < B:
+        i = np.concatenate([G[k] for k in rng.integers(0, len(G), len(G))])
+        if 0 < y[i].sum() < len(i): v.append(roc_auc_score(y[i], p[i]))
+    return {'value': round(float(roc_auc_score(y, p)), 3), 'lo': round(float(np.percentile(v, 2.5)), 3), 'hi': round(float(np.percentile(v, 97.5)), 3), 'patients': len(G)}
 
 
 def times_rule(t):
@@ -58,8 +68,21 @@ def ecg_beats(name):
     return np.asarray(q) / fs
 
 
+def ages():
+    D = pd.read_csv(ROOT / 'raw' / 'cinc2016' / 'annotations' / 'Online_Appendix_training_set.csv'); D.columns = [c.strip() for c in D.columns]
+    return dict(zip(D['Challenge record name'], pd.to_numeric(D['Age (year)'], errors='coerce')))
+
+
+def age_auc(S, y, AGE):
+    """How well age alone separates the groups, where every age is on record: near 1 means the comparison cannot tell disease from age."""
+    a = np.array([AGE.get(r['name'], np.nan) for r in S], float); ok = ~np.isnan(a)
+    if ok.sum() < 20 or not 0 < y[ok].sum() < ok.sum(): return None
+    q = lambda v: round(float(np.median(v)), 0); return {'auc': round(float(roc_auc_score(y[ok], a[ok])), 3), 'medianAbnormal': q(a[ok & (y == 1)]), 'medianNormal': q(a[ok & (y == 0)]), 'n': int(ok.sum())}
+
+
 def main():
-    R = [json.loads(l) for l in open(FEATURES / 'cinc2016.jsonl')]
+    from beats_validate import subjects         # patient numbers and ages from PhysioNet's Online_Appendix_training_set.csv (added 2026-12-26)
+    R = [json.loads(l) for l in open(FEATURES / 'cinc2016.jsonl')]; SUB = subjects(); AGE = ages()
     thr = json.loads((WEB_DATA / 'cnn_murmur.json').read_text())['threshold']
     out = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'source': 'PhysioNet/CinC Challenge 2016 training sets a–f (Liu et al., Physiol Meas 2016, doi 10.1088/0967-3334/37/12/2181), ODC-By 1.0',
            'zipSha256': 'ffb9135b4d5e943863c351f3477e9b3b721e4ae592b3202e9b098ce44edbfa88', 'threshold': thr, 'murmur': {}, 'n': len(R)}
@@ -70,7 +93,7 @@ def main():
             y = np.array([r['y'] == 1 for r in S], int); p = np.array([r['cnnP'] for r in S])
             if len(S) < 10 or y.sum() < 5 or (1 - y).sum() < 5: continue
             fl = p >= thr
-            res.append({'db': db, 'what': DB[db], 'recordings': len(S), 'abnormal': int(y.sum()), 'auc': auc_ci(y, p),
+            res.append({'db': db, 'what': DB[db], 'recordings': len(S), 'abnormal': int(y.sum()), 'auc': patient_ci(y, p, [SUB[r['name']] for r in S]) if db in 'ab' else auc_ci(y, p), 'ageOnly': age_auc(S, y, AGE),
                         'sens': prop(int((fl & (y == 1)).sum()), int(y.sum())), 'spec': prop(int((~fl & (y == 0)).sum()), int((1 - y).sum()))})
         out['murmur'][key] = res
     prim = {r['db']: r for r in out['murmur']['all'] if r['db'] in 'ac'}

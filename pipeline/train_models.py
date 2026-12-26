@@ -61,6 +61,12 @@ def prop(k, n):
 
 def auc_ci(y, s):
     if len(set(y)) < 2: return None
+    v = float(roc_auc_score(y, s))
+    if v in (0.0, 1.0):                         # perfect separation: Hanley–McNeil gives zero width; use Newcombe's score interval (Stat Med 2006;25:559, method 5)
+        m, n = int(np.sum(np.asarray(y) == 1)), int(np.sum(np.asarray(y) == 0)); k = (m + n) / 2 - 1
+        var = lambda t: t * (1 - t) * (1 + k * (1 - t) / (2 - t) + k * t / (1 + t)) / (m * n); lo, hi = 0.5, 1 - 1e-9
+        for _ in range(60): t = (lo + hi) / 2; lo, hi = (t, hi) if 1 - t > 1.959964 * math.sqrt(var(t)) else (lo, t)
+        b = round(lo, 3); return {'value': v, 'lo': b, 'hi': 1.0} if v == 1 else {'value': v, 'lo': 0.0, 'hi': round(1 - b, 3)}
     a = hanley_mcneill_confidence(ROCConfidenceParam(0.95), np.asarray(y, float), np.clip(np.asarray(s, float), 0, 1))
     return {'value': round(float(roc_auc_score(y, s)), 3), 'lo': round(float(a.lower), 3), 'hi': round(float(min(1, a.upper)), 3)}
 

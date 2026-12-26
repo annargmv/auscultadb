@@ -4,7 +4,7 @@ The question: "I have a batch of 10 (or more) patients. I want to know which dis
 up to date, on all the open respiratory-sound databases, with adults and children kept apart."
 
 This note records what was tried, the result, and what would have to exist for the answer to become "yes". Numbers are from
-the run of 2026-11-23 (`meta/disease_model.json`, `pipeline/disease_train.py`). `pipeline/daily_train.py` reruns it every day
+the run of 2026-12-26 (`meta/disease_model.json`, `pipeline/disease_train.py`). `pipeline/daily_train.py` reruns it every day
 and writes `meta/daily/<date>.json`; the lite app's **Which disease?** page always shows the latest run.
 
 ## What was built
@@ -28,9 +28,13 @@ and writes `meta/daily/<date>.json`; the lite app's **Which disease?** page alwa
 | | Patients | Macro AUC | Database only | Age only | Leave-one-database-out above chance |
 |---|---|---|---|---|---|
 | Children | 789 | 0.63 | 0.55 | 0.59 | 0 of 7 class tests |
-| Adults | 458 | 0.82 | **0.87** | **0.85** | 2 of 7 |
+| Adults | 456 | 0.84 | **0.87** | 0.63 (186 patients with a recorded age; the sound scores 0.70 on the same patients) | 1 of 7 |
 
-- **Adults.** The pooled AUC of 0.82 looks good, but knowing only which database a recording came from scores higher (0.87). Each
+*Corrected 2026-12-26.* The earlier table gave 0.85 for age alone in adults. That was an artefact: two databases contain only
+COPD and record no age, so "age missing" worked as a label. Age is now scored only on patients whose age is recorded. Two KAUH
+subjects under 18 were also counted as adults; they are left out. The verdict did not change: both models fail.
+
+- **Adults.** The pooled AUC of 0.84 looks good, but knowing only which database a recording came from scores higher (0.87). Each
   database holds a different mix of diagnoses:
   - healthy adults come from KAUH only;
   - two databases contain only COPD.
@@ -39,7 +43,7 @@ and writes `meta/daily/<date>.json`; the lite app's **Which disease?** page alwa
 - **Children.** It beats both baselines (0.63 vs 0.55 and 0.59) but stays below 0.70. On ICBHI children, or on SPRSound when
   trained without it, every class is at chance.
 - **The batch.** Each lung recording in the batch was scored by a fold that did not contain that patient. The top class
-  matched the recorded diagnosis in 2 of 5. Both matches are COPD, which the model can get from the collection alone.
+  matched the recorded diagnosis in 2 of 5 (run of 2026-11-23, before the 12-year-old was left out of the adult model). Both matches are COPD, which the model can get from the collection alone.
 
 ## Why — and what the literature says (published November 2025 – November 2026, checked on PubMed 2026-11-23)
 

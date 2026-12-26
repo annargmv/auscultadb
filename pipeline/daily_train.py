@@ -20,6 +20,7 @@ from paths import ROOT, META, FEATURES
 
 INPUTS = [FEATURES / f for f in ('spr.0.jsonl', 'spr.1.jsonl', 'icbhi.jsonl', 'kauh.jsonl', 'cbemph.jsonl', 'respdbtr.jsonl')] + \
          [META / 'icbhi_index.json', META / 'respdbtr_validation.json', META / 'nhanes_cohort.csv']
+INPUTS += [ROOT / 'pipeline' / n for n in ('disease_train.py', 'longevity_train.py')]   # a changed training script also explains changed metrics
 DAILY = META / 'daily'
 
 

@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-21T23:31:09.748375+00:00",
+ "generated": "2026-12-26T21:39:10.272896+00:00",
  "source": "PhysioNet/CinC Challenge 2016 training sets a\u2013f (Liu et al., Physiol Meas 2016, doi 10.1088/0967-3334/37/12/2181), ODC-By 1.0",
  "zipSha256": "ffb9135b4d5e943863c351f3477e9b3b721e4ae592b3202e9b098ce44edbfa88",
  "threshold": 0.5927,
@@ -12,9 +12,11 @@
     "abnormal": 292,
     "auc": {
      "value": 0.687,
-     "lo": 0.634,
-     "hi": 0.741
+     "lo": 0.62,
+     "hi": 0.764,
+     "patients": 60
     },
+    "ageOnly": null,
     "sens": {
      "k": 60,
      "n": 292,
@@ -37,9 +39,11 @@
     "abnormal": 104,
     "auc": {
      "value": 0.75,
-     "lo": 0.692,
-     "hi": 0.807
+     "lo": 0.682,
+     "hi": 0.816,
+     "patients": 106
     },
+    "ageOnly": null,
     "sens": {
      "k": 89,
      "n": 104,
@@ -62,8 +66,14 @@
     "abnormal": 24,
     "auc": {
      "value": 1.0,
-     "lo": 1.0,
+     "lo": 0.818,
      "hi": 1.0
+    },
+    "ageOnly": {
+     "auc": 1.0,
+     "medianAbnormal": 78.0,
+     "medianNormal": 31.0,
+     "n": 31
     },
     "sens": {
      "k": 19,
@@ -90,6 +100,7 @@
      "lo": 0.4,
      "hi": 0.706
     },
+    "ageOnly": null,
     "sens": {
      "k": 12,
      "n": 28,
@@ -114,6 +125,12 @@
      "value": 0.743,
      "lo": 0.7,
      "hi": 0.785
+    },
+    "ageOnly": {
+     "auc": 0.984,
+     "medianAbnormal": 62.0,
+     "medianNormal": 25.0,
+     "n": 2054
     },
     "sens": {
      "k": 97,
@@ -140,6 +157,12 @@
      "lo": 0.414,
      "hi": 0.648
     },
+    "ageOnly": {
+     "auc": 0.503,
+     "medianAbnormal": 60.0,
+     "medianNormal": 58.0,
+     "n": 114
+    },
     "sens": {
      "k": 34,
      "n": 34,
@@ -164,9 +187,11 @@
     "abnormal": 276,
     "auc": {
      "value": 0.682,
-     "lo": 0.627,
-     "hi": 0.736
+     "lo": 0.62,
+     "hi": 0.754,
+     "patients": 59
     },
+    "ageOnly": null,
     "sens": {
      "k": 55,
      "n": 276,
@@ -189,9 +214,11 @@
     "abnormal": 73,
     "auc": {
      "value": 0.769,
-     "lo": 0.702,
-     "hi": 0.836
+     "lo": 0.699,
+     "hi": 0.835,
+     "patients": 98
     },
+    "ageOnly": null,
     "sens": {
      "k": 62,
      "n": 73,
@@ -214,8 +241,14 @@
     "abnormal": 20,
     "auc": {
      "value": 1.0,
-     "lo": 1.0,
+     "lo": 0.809,
      "hi": 1.0
+    },
+    "ageOnly": {
+     "auc": 1.0,
+     "medianAbnormal": 78.0,
+     "medianNormal": 31.0,
+     "n": 27
     },
     "sens": {
      "k": 18,
@@ -242,6 +275,7 @@
      "lo": 0.427,
      "hi": 0.739
     },
+    "ageOnly": null,
     "sens": {
      "k": 12,
      "n": 26,
@@ -267,6 +301,12 @@
      "lo": 0.694,
      "hi": 0.789
     },
+    "ageOnly": {
+     "auc": 0.986,
+     "medianAbnormal": 62.0,
+     "medianNormal": 25.0,
+     "n": 1926
+    },
     "sens": {
      "k": 70,
      "n": 146,
@@ -291,6 +331,12 @@
      "value": 0.548,
      "lo": 0.427,
      "hi": 0.67
+    },
+    "ageOnly": {
+     "auc": 0.477,
+     "medianAbnormal": 55.0,
+     "medianNormal": 58.0,
+     "n": 109
     },
     "sens": {
      "k": 31,
