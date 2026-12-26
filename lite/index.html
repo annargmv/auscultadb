@@ -83,7 +83,7 @@ ol.concl{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:10p
 ul.plain{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:6px}
 .chart{position:relative;height:250px}
 .formrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-.formrow label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.formrow label{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;font-size:12.5px;color:var(--muted)}
 .formrow select,.formrow input{font:500 13.5px var(--f);padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%}
 .crumb{font-size:13px;color:var(--muted);text-decoration:none}
 .pager{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
@@ -118,9 +118,15 @@ ul.plain{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:6px
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 let BR=null, LS=null, WS=null, charts=[], FILTER='all';
-const EVID={'Murmur network':c=>c.adult?'external adults':'held-out children','Heart rate':c=>c.adult?'research-grade ECG':'held-out children','HRV (RMSSD)':()=>'held-out children','Wheeze / rhonchi':()=>'external adults','COPD severity':()=>'tested · not reported'};
+const EVID={'Murmur network':c=>c.adult?'external adults':'held-out children','Heart rate':c=>c.adult?'external adults, beat marks and ECG':'held-out children','HRV (RMSSD)':c=>c.adult?'adults, against ECG':'held-out children','Wheeze / rhonchi':()=>'external adults','COPD severity':()=>'tested · not reported'};
 const getJSON=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
-async function ensureModels(kind){ if(kind==='heart'){ if(!CNN)CNN=await getJSON('data/cnn_murmur.json'); if(!SEG)SEG=await getJSON('data/segmenter.json') } else if(!LS){ LS=await getJSON('data/lung_sound.json') } }
+let CNNA=null,CNNC=null,CALIB=null; try{CALIB=JSON.parse(localStorage.getItem('auscultadb-lite-calib'))}catch(e){}
+// the network that applies to this person: adults get the adult network if it passed its test (pipeline/train_adult.py), otherwise the children's
+const adultNetOn=()=>!!(BR.adultNet&&BR.adultNet.summary.adopted);
+function murmurOf(x,adult){const keep=CNN;CNN=adult&&CNNA?CNNA:CNNC;try{return cnnMurmur(x)}finally{CNN=keep}}
+// split-conformal flag level: with N recordings of normal hearts, the ceil(0.9·(N+1))-th smallest score; at most 10 % of new normal hearts exceed it on average
+const calibLevel=P=>{const s=P.slice().sort((a,b)=>a-b),k=Math.ceil(0.9*(s.length+1));return k<=s.length?s[k-1]:null};
+async function ensureModels(kind){ if(kind==='heart'){ if(!CNN)CNN=CNNC=await getJSON('data/cnn_murmur.json'); if(!CNNA&&adultNetOn())CNNA=await getJSON('data/cnn_adult.json'); if(!SEG)SEG=await getJSON('data/segmenter.json') } else if(!LS){ LS=await getJSON('data/lung_sound.json') } }
 async function caseBlob(c){const j=await getJSON(`audio/${c.id}.json`),bin=atob(j[c.file]),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:'audio/mpeg'})}
 function killPlayer(){if(WS){try{WS.destroy()}catch(e){}WS=null}charts.forEach(c=>c.destroy());charts=[]}
 function makePlayer(el,url,marks){
@@ -142,10 +148,10 @@ function drawMarks(regions,marks){if(!regions)return;regions.clearRegions();(mar
 function runsOf(path,state,t0,hop){const R=[];let a=-1;for(let f=0;f<=path.length;f++){const inS=f<path.length&&path[f]===state;if(inS&&a<0)a=f;if(!inS&&a>=0){R.push([t0+a*hop,t0+f*hop]);a=-1}}return R}
 async function annotate(c,blob){
   const {x}=await decodeToSR(blob,60),M=[];let note='';
-  if(c.kind==='heart'){await ensureModels('heart');const s=segmentHeartSounds(x),m=cnnMurmur(x);
+  if(c.kind==='heart'){await ensureModels('heart');const s=segmentHeartSounds(x),m=murmurOf(x,false);
     if(s){runsOf(s.path,0,s.t0,s.hop).forEach(([a,b])=>M.push({layer:'s1',t0:a,t1:Math.max(b,a+0.03)}));runsOf(s.path,2,s.t0,s.hop).forEach(([a,b])=>M.push({layer:'s2',t0:a,t1:Math.max(b,a+0.03)}))}
     if(m){mergeRuns(m.windows.map((p,i)=>p>=CNN.threshold?[i*CNN_HOP*0.01,i*CNN_HOP*0.01+CNN_WIN*0.01]:null).filter(Boolean),0).forEach(([a,b])=>M.push({layer:'mur',t0:a,t1:Math.min(b,x.length/SR),text:'murmur-like'}))}
-    const h=s?hrvFromTimes(s.s1):null;note=`${s?s.s1.length:0} beats found (S1 red, S2 blue)${h&&h.hr?`, ${Math.round(h.hr)} bpm`:''}; ${m?m.windows.filter(p=>p>=CNN.threshold).length:0} of ${m?m.windows.length:0} three-second windows above the murmur network's flag level (light red).`}
+    const h=s?hrvFromTimes(s.s1):null;note=`${s?s.s1.length:0} beats found (S1 red, S2 blue)${reliableHr(h)?`, ${Math.round(h.hr)} bpm`:h?', heart rate withheld (beat intervals too irregular)':''}; ${m?m.windows.filter(p=>p>=CNN.threshold).length:0} of ${m?m.windows.length:0} three-second windows above the murmur network's flag level (light red).`}
   else{const A=analyzeSignal(x);(A.cycles||[]).filter(q=>!q.single).forEach(q=>{M.push({layer:'insp',t0:q.start,t1:q.split,text:'In'});M.push({layer:'exp',t0:q.split,t1:q.expEnd||q.end,text:'Ex'})});
     const T=(A.tonal||[]).map(t=>[t.t0,Math.max(t.t1,t.t0+0.05),t.freq]);mergeRuns(T,0.3).forEach(([a,b])=>{const f=T.filter(t=>t[0]<b&&t[1]>a).map(t=>t[2]).sort((u,v)=>u-v);M.push({layer:'wz',t0:a,t1:b,text:`wheeze ~${Math.round(f[f.length>>1])} Hz`})});
     note=`${(A.cycles||[]).filter(q=>!q.single).length} breath cycles (inspiration teal, expiration amber${(A.cycles||[]).some(q=>q.estimated)?', phases estimated from sound activity':''}); ${M.filter(q=>q.layer==='wz').length} wheeze segments (parts under 0.3 s apart joined), labelled with their median pitch.`}
@@ -154,6 +160,9 @@ async function annotate(c,blob){
 function mergeRuns(R,gap){const S=R.slice().sort((a,b)=>a[0]-b[0]),O=[];S.forEach(r=>{const l=O[O.length-1];if(l&&r[0]<=l[1]+gap)l[1]=Math.max(l[1],r[1]);else O.push([r[0],r[1]])});return O}
 function legendHTML(kind){const ks=kind==='heart'?['s1','s2','mur']:['insp','exp','wz'];return `<div class="legend">${ks.map(k=>`<label><input type="checkbox" data-layer="${k}" ${LAYERS[k].on?'checked':''}><i style="background:${LAYERS[k].color}"></i>${esc(LAYERS[k].label)}</label>`).join('')}</div>`}
 // ---------------- pages
+const hrF=v=>`${v.hr.toFixed(2)} (${v.lo.toFixed(2)}–${v.hi.toFixed(2)})`;
+function hrLine(){const E=BR.evidence.hrAdult,e=E.ecgChecked;return `Heart rate from a heart-sound recording agrees with the ECG in adults: 95 % of the differences lie within ${Math.max(...e.loa.map(Math.abs))} bpm (${e.n} recordings). ${Math.round(E.withheldPct)} % of recordings are withheld because their beats are too irregular to trust.`}
+function replLine(){const R=BR.replication;return `Each 10 beats/min of resting heart rate goes with a hazard ratio for death of ${hrF(R.per10Nhanes)} in ${R.per10Nhanes.n.toLocaleString()} US adults${R.replicates?`, and the finding holds in another country: ${hrF(R.per10)} in ${R.per10.n.toLocaleString()} patients in Brazil`:`; in ${R.per10.n.toLocaleString()} patients in Brazil it is ${hrF(R.per10)}, and the test for replication was not met`} (both adjusted for age and sex).`}
 function renderHome(){
   const B=BR,E=B.evidence,ad=B.cases.filter(c=>c.adult).length;
   $('#view').innerHTML=`<h1>What a stethoscope recording can measure today</h1>
@@ -165,7 +174,7 @@ function renderHome(){
   <div class="card" style="margin-bottom:16px"><h2>Measurements that held up</h2><div class="tbl"><table><thead><tr><th>Measurement</th><th>Tested on</th><th>Result</th><th>Status</th></tr></thead><tbody>
     ${B.skills.map(s=>`<tr><td>${esc(s.skill)}</td><td>${esc(s.evidence)}</td><td class="num">${esc(s.result)}</td><td><span class="pill ${s.status}">${s.status==='works'?'validated':'moderate'}</span></td></tr>`).join('')}</tbody></table></div>
     <p class="sub" style="margin:10px 0 0;font-size:13px">AUC: 0.5 is chance, 0.7–0.8 moderate, 0.8–0.9 good, above 0.9 excellent. ICC: agreement between two measurements, 1 = identical.</p></div>
-  <div class="card"><h2>Main conclusion</h2><p>Heart rate measured from a heart-sound recording matches a research-grade ECG within ${Math.max(...E.hrAdult.session.loa.map(Math.abs))} bpm over a session in adults. Each 10 beats/min of resting heart rate carries a hazard ratio of ${BR.longevity.hazardRatios.hr10.hr.toFixed(2)} (${BR.longevity.hazardRatios.hr10.lo.toFixed(2)}–${BR.longevity.hazardRatios.hr10.hi.toFixed(2)}) for all-cause death in this app's NHANES model, the same size as reported in 2026 (Chen et al., Open Heart 2026: 1.17). Murmur screening works in children (AUC ${E.murmurChild.auc.value}); in adults it needs calibration per stethoscope.</p>
+  <div class="card"><h2>Main conclusion</h2><p>${hrLine()} ${replLine()} Murmur screening works in children (AUC ${E.murmurChild.auc.value}); in adults it needs calibration per stethoscope.</p>
     <div class="ctrl"><a class="btn primary" href="#patients">Open the batch of 10</a><a class="btn" href="#conclusions">All conclusions</a></div></div>`;
 }
 function keyResult(c){const o=c.outputs[0];return `${esc(o.skill)} <span class="num">${esc(o.value)}</span>${o.flagText?` <span class="pill ${o.flag?'flag':''}">${esc(o.flagText)}</span>`:''}`}
@@ -178,7 +187,7 @@ function renderPatients(){
   document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{FILTER=b.dataset.f;renderPatients()});
   document.querySelectorAll('tr.click').forEach(r=>{r.onclick=()=>location.hash='#patient-'+r.dataset.i;r.onkeydown=e=>{if(e.key==='Enter')location.hash='#patient-'+r.dataset.i}});
 }
-function findingsHTML(c,outs){return outs.map(o=>`<div class="find"><div class="row"><span class="name">${esc(o.skill)}</span><span class="val">${esc(o.value)}</span>${o.flagText?`<span class="pill ${o.flag?'flag':''}">${esc(o.flagText)}</span>`:''}${o.ref?`<span class="vs">${esc(o.ref)}</span>`:''}</div>
+function findingsHTML(c,outs){return outs.map(o=>`<div class="find"><div class="row"><span class="name">${esc(o.skill)}</span><span class="val">${esc(o.value)}</span>${o.flagText?`<span class="pill ${o.flag?'flag':''}">${esc(o.flagText)}</span>`:''}${o.level!=null?`<span class="vs">flag level ${Math.round(100*o.level)} %</span>`:''}${o.ref?`<span class="vs">${esc(o.ref)}</span>`:''}</div>
   <div class="val-line"><b>Validation (${esc((EVID[o.skill]||(()=>''))(c))}):</b> ${esc(o.validation)}</div></div>`).join('')}
 async function renderPatient(i){
   const B=BR,c=B.cases[i]; if(!c){location.hash='#patients';return}
@@ -201,6 +210,8 @@ async function renderPatient(i){
     $('#prate').onchange=e=>WS.setPlaybackRate(+e.target.value,true);window.__annot={n:an.M.length,layers:[...new Set(an.M.map(m=>m.layer))]}}
   catch(e){$('#pw').innerHTML=`<p class="err" style="padding:10px">Audio not loaded: ${esc(e.message)}</p>`}
 }
+function calibEvidence(){const N=BR.adultNet;if(!N)return '';const k=adultNetOn()?'flag':'flagChild',R=N.byDb.map(d=>({d,q:d[k].find(z=>z.n===20)})).filter(r=>r.q);if(!R.length)return '';const mm=f=>{const v=R.map(f);return `${Math.round(Math.min(...v))}–${Math.round(Math.max(...v))} %`};
+  return `Tested on ${R.length} adult databases with 20 normal recordings each: ${mm(r=>r.q.spec.mean)} of other normal hearts stayed unflagged (${mm(r=>r.d.childFlag.spec.value)} with the fixed level), but only ${mm(r=>r.q.sens.mean)} of abnormal ones were flagged. The level limits false alarms; a recording that is not flagged does not rule out heart disease.`}
 function renderAnalyze(){
   const B=BR;
   $('#view').innerHTML=`<h1>Analyze a recording</h1><p class="sub">The browser runs the same validated models used above; nothing is uploaded. Heart recordings: murmur network, heart rate, and HRV for children and adolescents. Lung recordings: wheeze / rhonchi. Results that failed validation are not offered.</p>
@@ -210,7 +221,20 @@ function renderAnalyze(){
     <label for="aKind">Recording of<select id="aKind"><option value="heart">heart sounds</option><option value="lung">lung sounds</option></select></label>
     <label for="aAge">Age group<select id="aAge"><option value="adult">adult</option><option value="Adolescent">adolescent</option><option value="Child">child</option><option value="Infant">infant</option></select></label>
     <button class="btn primary" id="aGo" type="button">Analyze</button></div></div>
+  <details class="card" id="calCard" style="margin-bottom:16px"><summary><b>Set the murmur flag level for your stethoscope</b> <span class="sub" id="calState" style="font-size:13px"></span></summary>
+    <p style="margin:10px 0">The network's probability depends on the stethoscope, so one fixed flag level does not work for adults. Choose at least 9 recordings (20 or more is better) of people with a normal heart, one per person, made with your stethoscope. The level is set so that at most 1 in 10 normal hearts is flagged on average.</p>
+    <p class="sub" style="font-size:13px">${esc(calibEvidence())}</p>
+    <div class="formrow"><label for="calFiles">Recordings of normal hearts<input type="file" id="calFiles" accept="audio/*" multiple></label><button class="btn" id="calGo" type="button">Set flag level</button><button class="btn" id="calClear" type="button">Clear</button></div>
+    <p id="calOut" class="sub" style="margin:10px 0 0" aria-live="polite"></p></details>
   <div id="aOut"></div>`;
+  const st=()=>{$('#calState').textContent=CALIB?`set: ${Math.round(100*CALIB.level)} %, from ${CALIB.n} recordings`:'not set'};st();
+  $('#calClear').onclick=()=>{CALIB=null;try{localStorage.removeItem('auscultadb-lite-calib')}catch(e){}$('#calOut').textContent='';st()};
+  $('#calGo').onclick=async()=>{const F=[...$('#calFiles').files],o=$('#calOut');if(F.length<9){o.textContent=`${F.length} recording${F.length===1?'':'s'} chosen; at least 9 are needed.`;return}
+    try{await ensureModels('heart');const P=[],bad=[];for(const f of F){o.textContent=`Analysing ${P.length+bad.length+1} of ${F.length}…`;try{const {x}=await decodeToSR(f,120),m=murmurOf(x,true);m?P.push(m.p):bad.push(f.name)}catch(e){bad.push(f.name)}}
+      const lv=calibLevel(P);if(lv==null){o.textContent=`Only ${P.length} recordings could be used (${bad.length} unreadable or shorter than 3 s); at least 9 are needed.`;return}
+      CALIB={level:lv,n:P.length,adultNet:!!CNNA};try{localStorage.setItem('auscultadb-lite-calib',JSON.stringify(CALIB))}catch(e){}st();
+      o.textContent=`Flag level ${Math.round(100*lv)} % from ${P.length} recordings (their probabilities: ${P.slice().sort((a,b)=>a-b).map(v=>Math.round(100*v)).join(', ')} %).${bad.length?` Not used: ${bad.join(', ')}.`:''}`}
+    catch(e){o.textContent='Could not set the level: '+e.message}};
   $('#aCase').onchange=e=>{const c=B.cases[+e.target.value];if(c){$('#aKind').value=c.kind;$('#aAge').value=c.adult?'adult':(c.ageBand||'Child')}};
   $('#aGo').onclick=runAnalyze;
 }
@@ -222,13 +246,15 @@ async function runAnalyze(){
   out.innerHTML='<div class="card">Analysing…</div>';const t0=performance.now();
   try{await ensureModels(kind);const {x,srcDur}=await decodeToSR(blob,120);if(x.length<5*SR)throw new Error('the recording is shorter than 5 s');
     const adult=age==='adult',outs=[],mk={heart:o=>o,lung:o=>o};
-    if(kind==='heart'){const m=cnnMurmur(x),s=segmentHeartSounds(x),h=s?hrvFromTimes(s.s1):null;
-      if(m)outs.push({skill:'Murmur network',value:`${Math.round(100*m.p)} %`,flag:m.p>=CNN.threshold,flagText:m.p>=CNN.threshold?'flagged':'not flagged',validation:adult?(V.murmur_adult_a+' Its flag level was set on children and needs calibration per stethoscope.'):V.murmur_child});
-      if(h&&h.hr)outs.push({skill:'Heart rate',value:`${Math.round(h.hr)} bpm`,validation:adult?V.hr_adult:V.hr_child});
+    if(kind==='heart'){const m=murmurOf(x,adult),s=segmentHeartSounds(x),h=s?hrvFromTimes(s.s1):null;
+      if(m&&!adult)outs.push({skill:'Murmur network',value:`${Math.round(100*m.p)} %`,level:CNN.threshold,flag:m.p>=CNN.threshold,flagText:m.p>=CNN.threshold?'flagged':'not flagged',validation:V.murmur_child});
+      else if(m&&CALIB&&CALIB.adultNet===!!CNNA)outs.push({skill:'Murmur network',value:`${Math.round(100*m.p)} %`,level:CALIB.level,flag:m.p>CALIB.level,flagText:m.p>CALIB.level?'flagged':'not flagged',validation:`${V.murmur_adult} Flag level set from ${CALIB.n} normal recordings of your stethoscope.`});
+      else if(m)outs.push({skill:'Murmur network',value:`${Math.round(100*m.p)} %`,flag:false,flagText:'no flag level set',validation:`${V.murmur_adult} In adults the probability is only comparable within one stethoscope: set the flag level above first.`});
+      if(h)outs.push(reliableHr(h)?{skill:'Heart rate',value:`${Math.round(h.hr)} bpm`,validation:adult?V.hr_adult:V.hr_child}:{skill:'Heart rate',value:'withheld',validation:`Only ${Math.round(100*h.cleanFrac)} % of the beat intervals are regular; ${Math.round(100*HR_CLEAN_MIN)} % are needed. Noise or an irregular rhythm can cause this. Record again at rest.`});
       if(h&&h.rmssd!=null&&(age==='Child'||age==='Adolescent'))outs.push({skill:'HRV (RMSSD)',value:`${h.rmssd} ms`,validation:V.hrv_child});
       else outs.push({skill:'HRV (RMSSD)',value:'not reported',validation:adult?V.hrv_adult:'Valid in children and adolescents only; not in infants.'})}
-    else{const A=analyzeSignal(x),lf=recordingFeatures(A),p=modelProba(LS,LS.features.map(k=>lf[k]==null?null:+lf[k])),pc=p[1]+p[3];
-      outs.push({skill:'Wheeze / rhonchi',value:`${Math.round(100*pc)} %`,flag:p[1]>=LS.thresholds[1],flagText:p[1]>=LS.thresholds[1]?'flagged':'not flagged',validation:V.wheeze_adult+(adult?'':' Tested on adults; children were not part of this test.')})}
+    else{const A=analyzeSignal(x),lf=recordingFeatures(A),p=modelProba(LS,LS.features.map(k=>lf[k]==null?null:+lf[k]));
+      outs.push({skill:'Wheeze / rhonchi',value:`${Math.round(100*p[1])} %`,level:LS.thresholds[1],flag:p[1]>=LS.thresholds[1],flagText:p[1]>=LS.thresholds[1]?'flagged':'not flagged',validation:V.wheeze_adult+(adult?'':' Tested on adults; children were not part of this test.')})}
     const c={adult};
     out.innerHTML=`<div class="card"><h2>${esc(name)} · ${srcDur.toFixed(1)} s · analysed in ${Math.round(performance.now()-t0)} ms</h2>${findingsHTML(c,outs)}<p class="sub" style="margin:10px 0 0;font-size:12.5px">Research output, not a diagnosis.${ci!==''&&!f?' Batch recordings here are the 32 kbps playback copies; the batch page shows the results from the original files.':''}</p></div>`;
     window.__analyze={outs}}
@@ -237,23 +263,24 @@ async function runAnalyze(){
 function renderConclusions(){
   const B=BR,E=B.evidence,sk=n=>B.skills.find(s=>s.skill.startsWith(n));
   const mur=B.cases.flatMap(c=>c.outputs.filter(o=>o.skill==='Murmur network').map(o=>({c,o}))),mp=mur.filter(x=>x.c.positive),mn=mur.filter(x=>x.c.positive===false);
-  const wz=B.cases.flatMap(c=>c.outputs.filter(o=>o.skill.startsWith('Wheeze')).map(o=>({c,o}))),hrRows=B.cases.flatMap(c=>c.outputs.filter(o=>o.skill==='Heart rate'&&o.ref));
-  const ses=Math.max(...E.hrAdult.session.loa.map(Math.abs)),hv=sk('Heart-rate variability, RMSSD (adults)');
+  const wz=B.cases.flatMap(c=>c.outputs.filter(o=>o.skill.startsWith('Wheeze')).map(o=>({c,o}))),hrRows=B.cases.flatMap(c=>c.outputs.filter(o=>o.skill==='Heart rate'&&o.ref&&!o.withheld));
+  const hv=sk('Heart-rate variability, RMSSD (adults)');
   const C=[`In the batch the murmur network flagged ${mp.filter(x=>x.o.flag).length} of ${mp.length} recordings with a murmur or valve disease and ${mn.filter(x=>x.o.flag).length} of ${mn.length} without; ${wz.filter(x=>x.o.flag&&x.c.positive).length} of ${wz.filter(x=>x.c.positive).length} lung recordings with expert-labelled wheeze were flagged and ${wz.filter(x=>x.o.flag&&x.c.positive===false).length} of ${wz.filter(x=>x.c.positive===false).length} without. Ten recordings illustrate; accuracy comes from the validations.`,
-    `Heart rate: over a recording session the stethoscope matches a research-grade ECG within ${ses} bpm in adults${hrRows.length?` (batch: ${hrRows.map(o=>o.value+' vs '+o.ref).join(', ')})`:''}. Each 10 beats/min of resting heart rate carries a hazard ratio of ${BR.longevity.hazardRatios.hr10.hr.toFixed(2)} (${BR.longevity.hazardRatios.hr10.lo.toFixed(2)}–${BR.longevity.hazardRatios.hr10.hi.toFixed(2)}) for all-cause death in this app's NHANES model, the same size as reported in 2026 (Chen et al., Open Heart 2026: 1.17).`,
-    `Murmurs: excellent in children (AUC ${E.murmurChild.auc.value}). In adults the network ranks loud valve disease well but soft murmurs weakly (${sk('Murmur in adults')?sk('Murmur in adults').result:''}), and its flag level must be calibrated for each stethoscope.`,
-    hv?`HRV also agrees with the ECG in adults (${hv.result}).`:`HRV (RMSSD) is validated in children and adolescents; in adults it just missed its pre-set rule against the ECG, so it is not reported for adults.`,
+    `${hrLine()} Against hand-corrected beat marks it meets the pre-set rule in ${B.beatsAdult.databasesPassed} of ${B.beatsAdult.byDb.length} adult databases${hrRows.length?` (batch: ${hrRows.map(o=>o.value+' vs '+o.ref).join('; ')})`:''}.`,
+    replLine(),
+    `Murmurs: excellent in children (AUC ${E.murmurChild.auc.value}). In adults the network ranks loud valve disease well but soft murmurs weakly: ${sk('Murmur in adults')?sk('Murmur in adults').result:''}. In the second group age alone does as well. The network's flag level must be set for each stethoscope.`,
+    hv?`HRV also agrees with the ECG in adults (${hv.result}).`:`HRV (RMSSD) is validated in children and adolescents; in adults it does not meet its pre-set rule against the ECG, so it is not reported for adults.`,
     `Lungs: wheeze is detected with moderate accuracy in adults (AUC ${E.wheezeAdult.auc.value}); COPD severity cannot be read from breath sounds (ρ ${B.copd.rho}, ${B.copd.n} patients).`,
     'Next: one stethoscope model, recordings paired with an ECG, and follow-up — so that sound-derived heart rate and HRV can be tested as risk markers, not only as measurements.'];
   $('#view').innerHTML=`<h1>Conclusions</h1><p class="sub">Written from the validation results and the batch; nothing here is typed in by hand.</p>
   <div class="card" style="margin-bottom:16px"><ol class="concl">${C.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h2>Heart rate from the sound against the ECG</h2><div class="chart"><canvas id="cHr" aria-label="Heart rate from heart sounds against ECG"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">${esc(B.ecgSource)} · dashed line: perfect agreement.</p></div>
+    <div class="card"><h2>Heart rate from the sound, six adult databases</h2><div class="chart"><canvas id="cHr" aria-label="Heart rate from heart sounds against hand-corrected beat marks, reported and withheld recordings"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">${B.beatsAdult.points.length} of ${B.beatsAdult.overall.recordings.toLocaleString()} recordings, drawn at random. The quality check, set on children, withholds the grey ones: with it, ${B.beatsAdult.overall.checked.heartRate.within5} % of rates are within 5 bpm of the hand-corrected beats; without it, ${B.beatsAdult.overall.heartRate.within5} %.</p></div>
     <div class="card"><h2>Murmur network on six adult databases</h2><div class="chart"><canvas id="cAuc" aria-label="AUC with 95 % interval per adult database"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Bar: 95 % interval; dot: AUC; dashed line: the 0.70 level set before the test. Trained on children only.</p></div></div>
   <div class="card"><h2>Not ready, and not shown</h2><ul class="plain">${B.notReady.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
   if(!window.Chart)return;const mut=css('--muted'),line=css('--line'),acc=css('--accent'),ink=css('--ink'),warn=css('--mid');Chart.defaults.color=mut;Chart.defaults.borderColor=line;Chart.defaults.font.family="'Inter',system-ui,sans-serif";
-  const pts=B.ecgPoints.map(([e,p])=>({x:e,y:p})),lo=Math.floor((Math.min(...pts.map(p=>Math.min(p.x,p.y)))-5)/10)*10,hi=Math.ceil((Math.max(...pts.map(p=>Math.max(p.x,p.y)))+5)/10)*10;
-  charts.push(new Chart($('#cHr'),{type:'scatter',data:{datasets:[{data:pts,pointRadius:2.4,backgroundColor:acc},{type:'line',data:[{x:lo,y:lo},{x:hi,y:hi}],borderColor:mut,borderDash:[4,4],pointRadius:0}]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:lo,max:hi,title:{display:true,text:'ECG (bpm)'}},y:{min:lo,max:hi,title:{display:true,text:'heart sounds (bpm)'}}}}}));
+  const pts=B.beatsAdult.points.map(([e,p,d,ok])=>({x:e,y:p,ok})),lo=Math.floor((Math.min(...pts.map(p=>Math.min(p.x,p.y)))-5)/10)*10,hi=Math.ceil((Math.max(...pts.map(p=>Math.max(p.x,p.y)))+5)/10)*10;
+  charts.push(new Chart($('#cHr'),{type:'scatter',data:{datasets:[{label:'reported',order:1,data:pts.filter(p=>p.ok),pointRadius:2.6,backgroundColor:acc,borderWidth:0},{label:'withheld',order:2,data:pts.filter(p=>!p.ok),pointRadius:2.6,backgroundColor:mut+'88',borderWidth:0},{type:'line',label:'perfect agreement',order:3,pointStyle:'line',data:[{x:lo,y:lo},{x:hi,y:hi}],borderColor:mut,borderWidth:1,borderDash:[4,4],pointRadius:0}]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxHeight:6}}},scales:{x:{min:lo,max:hi,title:{display:true,text:'hand-corrected beats (bpm)'}},y:{min:lo,max:hi,title:{display:true,text:'heart sounds (bpm)'}}}}}));
   const A=B.adultMurmur,lab=A.map(a=>`set ${a.db} · n ${a.n}`);
   charts.push(new Chart($('#cAuc'),{type:'bar',data:{labels:lab,datasets:[{data:A.map(a=>[a.auc.lo,a.auc.hi]),backgroundColor:A.map(a=>'ac'.includes(a.db)?acc+'55':mut+'44'),borderColor:A.map(a=>'ac'.includes(a.db)?acc:mut),borderWidth:1,barPercentage:.5},{type:'scatter',data:A.map((a,i)=>({x:a.auc.value,y:i})),backgroundColor:ink,pointRadius:4,clip:false}]},
     options:{indexAxis:'y',animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const a=A[c.dataIndex];return `${a.what}: AUC ${a.auc.value} (${a.auc.lo}–${a.auc.hi})`}}}},scales:{x:{min:0.4,max:1.02,ticks:{callback:v=>v<=1?v.toFixed(1):''},title:{display:true,text:'AUC, abnormal vs normal'}},y:{type:'category',labels:lab}}},
@@ -277,7 +304,7 @@ function refList(R){return `<ul class="plain refs">${R.map(r=>`<li>${esc(r.cite)
 function renderDisease(){
   const D=BR.disease,P=D.populations,pops=[['children','Children'],['adults','Adults']];
   const lung=BR.cases.map((c,i)=>({c,i})).filter(x=>x.c.diseaseOof),top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0],hit=lung.filter(x=>top(x.c.diseaseOof)[0]===x.c.diagnosisClass).length;
-  const why=p=>{const r=[];if(p.macroAuc<0.70)r.push(`macro AUC ${p.macroAuc} is below 0.70`);if(p.macroAuc<=p.baselines.databaseOnly)r.push(`knowing only which database a recording came from does as well (${p.baselines.databaseOnly})`);if(p.macroAuc<=p.baselines.ageOnly)r.push(`age alone does as well (${p.baselines.ageOnly})`);
+  const why=p=>{const r=[];if(p.macroAuc<0.70)r.push(`macro AUC ${p.macroAuc} is below 0.70`);if(p.macroAuc<=p.baselines.databaseOnly)r.push(`knowing only which database a recording came from does as well (${p.baselines.databaseOnly})`);if(p.baselines.knownAge.sound<=p.baselines.ageOnly)r.push(`age alone does as well (${p.baselines.ageOnly} against ${p.baselines.knownAge.sound} in the ${p.baselines.knownAge.patients} patients whose age is recorded)`);
     const bad=p.leaveOneDatabaseOut.filter(l=>l.auc.lo<=0.5);if(bad.length)r.push(`on a database it was not trained on, ${bad.length} of ${p.leaveOneDatabaseOut.length} class tests include chance (AUC 0.5)`);return r};
   const one=(p,k)=>p.classByDatabase.filter(c=>c.largestShare>=0.9).map(c=>`${c.class} (${pct(c.largestShare)} from ${c.largest})`);
   $('#view').innerHTML=`<h1>Which disease? Training across the open databases</h1>
@@ -289,7 +316,7 @@ function renderDisease(){
     ${lung.map(({c,i})=>{const t=top(c.diseaseOof);return `<tr><td><a href="#patient-${i}">${esc(c.title)}</a></td><td>${esc(c.diagnosisClass)}</td><td>${esc(t[0])} <span class="num">${pct(t[1])}</span></td><td>${t[0]===c.diagnosisClass?'yes':'no'}</td></tr>`}).join('')}</tbody></table></div>
     <p class="sub" style="margin:10px 0 0;font-size:13px">Each answer comes from a model that did not see this patient (patient-grouped 5-fold cross-validation). Top class matched in ${hit} of ${lung.length}. A COPD answer for a RespiratoryDatabase@TR or chronic-bronchitis/emphysema recording can come from the collection alone, because those databases hold only COPD.</p></div>
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="card"><h2>Disease or collection?</h2><div class="chart"><canvas id="dBase" aria-label="Macro AUC of the model against database-only and age-only baselines"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Macro AUC, patient-grouped 5-fold CV. A model that only knows the database, or only the age, is the baseline it must beat. Dashed: 0.70, the level set before training.</p></div>
+    <div class="card"><h2>Disease or collection?</h2><div class="chart"><canvas id="dBase" aria-label="Macro AUC of the model against database-only and age-only baselines"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Macro AUC, patient-grouped 5-fold CV. A model that only knows the database, or only the age, is the baseline it must beat. Dashed: 0.70, the level set before training. Age is compared on the patients who have one on record: ${pops.map(([k,n])=>`${n.toLowerCase()} ${P[k].baselines.ageOnly} for age against ${P[k].baselines.knownAge.sound} for the sound (${P[k].baselines.knownAge.patients} patients)`).join('; ')}.</p></div>
     <div class="card"><h2>Tested on a database it never saw</h2><div class="chart" style="height:${Math.max(250,22*(P.children.leaveOneDatabaseOut.length+P.adults.leaveOneDatabaseOut.length)+60)}px"><canvas id="dLodo" aria-label="Leave-one-database-out AUC with 95 % intervals"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Trained on the other databases, tested on the one named. Bar: 95 % interval; dot: AUC; dashed: chance.</p></div></div>
   <div class="card" style="margin-bottom:16px"><h2>Training data</h2><div class="tbl"><table><thead><tr><th>Population</th><th>Database</th><th>Stethoscope</th><th class="num">Patients</th><th class="num">Recordings</th><th>Diagnoses (patients)</th></tr></thead><tbody>
     ${pops.flatMap(([k,n])=>P[k].inventory.map(v=>`<tr><td>${n}</td><td>${esc(v.db)}</td><td>${esc(v.device)}</td><td class="num">${v.patients}</td><td class="num">${v.recordings.toLocaleString()}</td><td>${esc(Object.entries(v.classes).sort((a,b)=>b[1]-a[1]).map(([c,m])=>c+' '+m).join(', '))}</td></tr>`)).join('')}</tbody></table></div>
@@ -315,10 +342,11 @@ function coxRisk(M,x){const c=M.cox;let lp=0;c.vars.forEach((v,k)=>lp+=c.coef[k]
 function renderLongevity(){
   const M=BR.longevity,H=M.hazardRatios,T=M.test,co=M.cohort,sc=M.scenarios;
   const isAdult=c=>c.adult&&!c.ageBand&&!(c.ageYears!=null&&c.ageYears<18),kids=BR.cases.filter(c=>!isAdult(c));   // longevity is for adults only (owner, 2026-12-10)
-  const hrCases=BR.cases.map((c,i)=>({c,i,o:c.outputs.find(o=>o.skill==='Heart rate')})).filter(x=>x.o&&isAdult(x.c));
+  const hrCases=BR.cases.map((c,i)=>({c,i,o:c.outputs.find(o=>o.skill==='Heart rate')})).filter(x=>x.o&&!x.o.withheld&&isAdult(x.c));
   const wz=BR.cases.filter(isAdult).flatMap(c=>c.outputs.filter(o=>o.skill.startsWith('Wheeze'))),wzF=wz.filter(o=>o.flag).length;
   const D=BR.disease.populations.adults.inventory,inv=n=>D.find(x=>x.db===n)||{},E=BR.evidence,cinc=BR.adultMurmur.reduce((a,b)=>a+b.n,0);
-  const adultRows=[['NHANES 1999–2012 + linked mortality',`${(co.train+co.test).toLocaleString()} adults ${co.ages[0]}–${co.ages[1]} y, ${(co.deathsTrain+co.deathsTest).toLocaleString()} deaths`,'pulse count, self-reported wheeze, BMI, smoking','yes, to 2019'],
+  const RP=BR.replication,adultRows=[['NHANES 1999–2012 + linked mortality',`${(co.train+co.test).toLocaleString()} adults ${co.ages[0]}–${co.ages[1]} y, ${(co.deathsTrain+co.deathsTest).toLocaleString()} deaths`,'pulse count, self-reported wheeze, BMI, smoking','yes, to 2019'],
+    ['CODE-15 %, Brazil 2010–2016',`${RP.cohort.analysed.toLocaleString()} patients 40–79 y, ${RP.cohort.deaths.toLocaleString()} deaths`,'resting ECG (heart rate)',`yes, median ${RP.cohort.medianFollowUpYears} years`],
     ['EPHNOGRAM',`${E.hrAdult.men} men, ${E.hrAdult.session.n} recordings`,'heart sounds with a research-grade ECG','no'],
     ['PhysioNet/CinC 2016',`${cinc.toLocaleString()} recordings, ${BR.adultMurmur.length} databases`,'heart sounds, normal vs abnormal','no'],
     ['KAUH',`${BR.adultCounts.kauh} adults 18 or older (of ${BR.adultCounts.kauhAll} subjects aged ${BR.adultCounts.kauhAges.join('–')})`,'lung sounds with diagnosis','no'],
@@ -329,13 +357,13 @@ function renderLongevity(){
   $('#view').innerHTML=`<h1>Longevity: what the recording found, and what could change it</h1>
   <p class="sub">A survival model trained on public data, applied to the two findings a stethoscope recording gives here and that also carry prognostic information. Associations, not proven treatment effects. Retrained daily; this run ${esc(M.generated.slice(0,10))}.</p>
   <div class="grid g3" style="margin-bottom:16px">
-    <div class="card"><h2>1 · Problem found</h2><p><b>Resting heart rate</b> from the heart sounds${hrCases.length?` (batch adults: ${hrCases.map(x=>esc(x.o.value)).join(', ')})`:''}; it matches a research-grade ECG within about 1 bpm over a session.</p><p><b>Wheeze</b> in the breath sounds: ${wzF} of ${wz.length} adult lung recordings in the batch flagged.</p>${kids.length?`<p class="sub" style="font-size:12.5px">Adults only: ${kids.length} batch recordings from patients under 18 are left out of this page.</p>`:''}</div>
+    <div class="card"><h2>1 · Problem found</h2><p><b>Resting heart rate</b> from the heart sounds${hrCases.length?` (batch adults: ${hrCases.map(x=>esc(x.o.value)).join(', ')})`:''}; in adults it agrees with the ECG within ${Math.max(...E.hrAdult.ecgChecked.loa.map(Math.abs))} bpm in 95 % of recordings that pass the quality check.</p><p><b>Wheeze</b> in the breath sounds: ${wzF} of ${wz.length} adult lung recordings in the batch flagged.</p>${kids.length?`<p class="sub" style="font-size:12.5px">Adults only: ${kids.length} batch recordings from patients under 18 are left out of this page.</p>`:''}</div>
     <div class="card"><h2>2 · What it means</h2><p>In ${(co.train+co.test).toLocaleString()} US adults aged ${co.ages[0]}–${co.ages[1]} followed for up to 20 years, adjusted for age, sex, BMI and smoking:</p><p>each 10 beats/min higher: hazard ratio <b>${hrTxt(H.hr10)}</b><br>wheeze in the past year: <b>${hrTxt(H.wheeze)}</b></p></div>
     <div class="card"><h2>3 · Solution with evidence</h2><p><b>Exercise</b> lowered resting heart rate by ${-sc[0].deltaHr} beats/min against controls across 191 trials, and endurance training by up to ${-sc[1].deltaHr} (Reimers 2018, the meta-analysis that reports beats/min). Trials published in 2026 show the same direction (Wei 2026, 17 trials; Mir 2026).</p><p><b>Wheeze</b> calls for a clinical work-up (asthma, COPD). No trial gives a survival effect of treating it, so no change is predicted for it.</p></div></div>
   <div class="card" style="margin-bottom:16px"><h2>Predicted 5-year risk of death, and the change exercise could bring</h2>
     <div class="formrow" style="flex-wrap:wrap">
       <label>Batch recording <select id="lgCase"><option value="">— set by hand —</option>${hrCases.map(x=>`<option value="${x.i}">${esc(x.c.title)} · ${esc(x.o.value)}</option>`).join('')}</select></label>
-      <label>Heart rate <input id="lgHr" type="number" min="45" max="120" value="${hrCases.length?parseFloat(hrCases[0].o.value):72}" style="width:70px"> bpm</label>
+      <label>Heart rate (bpm) <input id="lgHr" type="number" min="45" max="120" value="${hrCases.length?parseFloat(hrCases[0].o.value):72}" style="width:100px"></label>
       <label>Age <input id="lgAge" type="number" min="${co.ages[0]}" max="${co.ages[1]}" value="60" style="width:64px"></label>
       <label>Sex <select id="lgSex"><option value="0">male</option><option value="1">female</option></select></label>
       <label>BMI <input id="lgBmi" type="number" min="15" max="60" step="0.5" value="27" style="width:64px"></label>
@@ -344,16 +372,24 @@ function renderLongevity(){
     <div class="chart" style="height:290px"><canvas id="lgChart" aria-label="Predicted 5-year risk against resting heart rate"></canvas></div>
     <p id="lgOut" style="margin:10px 0 0"></p>
     <p class="sub" style="margin:6px 0 0;font-size:12.5px">Curve: the model's 5-year risk across resting heart rates for this profile; dashed: the same profile with the other wheeze status. Points: now, and after the two published exercise effects. Age and the other inputs are not in the recording; set them for the person.</p></div>
+  <div class="card" style="margin-bottom:16px"><h2>${RP.replicates?'The heart-rate finding holds in another country':'The heart-rate finding was not confirmed in another country'}</h2>
+    <div class="grid g2"><div class="chart" style="height:280px"><canvas id="lgRep" aria-label="Hazard ratio for death by band of resting heart rate, United States and Brazil"></canvas></div>
+    <div><p style="margin-top:0">The part of the model that uses heart rate was fitted on US adults, frozen, and applied to ${RP.cohort.analysed.toLocaleString()} patients aged 40–79 of a public telehealth network in Brazil (${RP.cohort.deaths.toLocaleString()} deaths, heart rate measured on the ECG).</p>
+    <ul class="plain"><li>Adding heart rate to age and sex raised the C-index from ${RP.frozen.cAgeSex.toFixed(3)} to ${RP.frozen.cWithHr.toFixed(3)} (difference ${RP.frozen.delta.value}, 95 % CI ${RP.frozen.delta.ci.join(' to ')}).</li>
+    <li>Per 10 beats/min, adjusted for age and sex: ${hrF(RP.per10)} in Brazil, ${hrF(RP.per10Nhanes)} in the US.</li>
+    <li>It remains when the first year of follow-up is left out (${hrF(RP.sensitivity.afterFirstYear)}), so it is not only acute illness, and in patients with a normal ECG (${hrF(RP.sensitivity.normalEcg)}).</li>
+    <li>The level of risk does not transfer: in the highest tenth the US model predicts ${pct(RP.frozen.calibration.at(-1).pred)} at 3 years and ${pct(RP.frozen.calibration.at(-1).obs)} was observed.</li></ul></div></div>
+    <p class="sub" style="margin:10px 0 0;font-size:12.5px">Dots: hazard ratio against 60–69 beats/min; bars: 95 % interval. Observational data: an association in two countries does not show that lowering the heart rate prolongs life. Smoking, BMI and lung disease are not recorded in CODE-15 %. The rules were written before the result.</p></div>
   <div class="card" style="margin-bottom:16px"><h2>Adult data available for longevity</h2><div class="tbl"><table><thead><tr><th>Source</th><th>Adults</th><th>What was measured</th><th>Survival follow-up</th></tr></thead><tbody>
     ${adultRows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
-    <p style="margin:10px 0 0">Only ${adultRows.filter(r=>r[3]!=='no').length} source links a measurement to survival, and it is a pulse count and a questionnaire, not a stethoscope recording. None of the ${adultRows.filter(r=>r[3]==='no').length} open adult recording sets has follow-up, so a longevity model trained on the sound itself is not possible yet. The model on this page uses the survey data and applies it to what a recording measures.</p></div>
+    <p style="margin:10px 0 0">${adultRows.filter(r=>r[3]!=='no').length} of the ${adultRows.length} sources link a measurement to survival, and they hold a pulse count, a questionnaire and an ECG, not a stethoscope recording. None of the ${adultRows.filter(r=>r[3]==='no').length} open adult recording sets has follow-up, so a longevity model trained on the sound itself is not possible yet. The model on this page uses the survey data and applies it to what a recording measures.</p></div>
   <div class="grid g2" style="margin-bottom:16px">
     <div class="card"><h2>How well the model predicts</h2><div class="tbl"><table><thead><tr><th>Model (trained ${esc(co.trainCycles)}, tested ${esc(co.testCycles)})</th><th class="num">C-index</th><th class="num">5-year AUC</th></tr></thead><tbody>
       ${[['A','age and sex'],['B','+ resting heart rate'],['C','+ wheeze, BMI, smoking (used here)'],['G','gradient boosting, same inputs']].map(([k,n])=>`<tr><td>${n}</td><td class="num">${T.cIndex[k]}</td><td class="num">${T.auc5y[k]}</td></tr>`).join('')}</tbody></table></div>
       <p class="sub" style="margin:10px 0 0;font-size:13px">Tested on ${co.test.toLocaleString()} people from later survey years (${co.deathsTest.toLocaleString()} deaths). Heart rate and wheeze with the other inputs add ${T.deltaC_vs_ageSex.value} to the C-index over age and sex (95 % CI ${T.deltaC_vs_ageSex.ci.join(' to ')}). The machine-learning comparator did ${T.deltaC_gb_vs_cox.value<0?'worse':'better'} (${T.deltaC_gb_vs_cox.value}, CI ${T.deltaC_gb_vs_cox.ci.join(' to ')}), so the ${T.deployed==='C'?'Cox model':'gradient-boosting model'} is used, as fixed before training.</p></div>
     <div class="card"><h2>Calibration on the test years</h2><div class="chart"><canvas id="lgCal" aria-label="Predicted against observed 5-year risk by tenth of predicted risk"></canvas></div><p class="sub" style="margin:8px 0 0;font-size:12.5px">Each dot: one tenth of the test cohort, predicted against observed (Kaplan–Meier) 5-year risk; dashed: perfect calibration.</p></div></div>
   <div class="grid g2"><div class="card"><h2>Limits</h2><ul class="plain">
-    <li>NHANES heart rate is a 60-s pulse count after rest; a stethoscope rate from a short clip agrees with the ECG over a session, less well per 30-s window.</li>
+    <li>NHANES heart rate is a 60-s pulse count after rest; a stethoscope rate comes from a short clip, and is withheld in ${Math.round(E.hrAdult.withheldPct)} % of adult recordings because the beats are too irregular to trust.</li>
     <li>NHANES wheeze is self-reported over 12 months, not heard on a recording. A 2026 NHANES analysis found the asthma–wheeze group no longer linked with mortality once lung function and other conditions were adjusted for (Yu 2026), so wheeze may mark underlying disease rather than add risk by itself.</li>
     <li>The predicted change carries an association through the model. Lowering heart rate by exercise has not been shown in a trial to lower mortality by this amount.</li>
     <li>US adults ${co.ages[0]}–${co.ages[1]}; survey weights not used; ${T.calibration.length?`the highest-risk tenth is over-predicted (${pct(T.calibration.at(-1).pred)} vs ${pct(T.calibration.at(-1).obs)} observed)`:''}.</li></ul>
@@ -374,6 +410,10 @@ function renderLongevity(){
     ch=new Chart($('#lgChart'),{type:'line',data:{datasets:ds},options:{animation:false,responsive:true,maintainAspectRatio:false,parsing:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.x} bpm → ${c.parsed.y.toFixed(1)} %`}}},scales:{x:{type:'linear',min:45,max:115,title:{display:true,text:'resting heart rate (beats/min)'}},y:{beginAtZero:true,title:{display:true,text:'predicted 5-year risk of death (%)'}}}}});charts.push(ch)};
   ['#lgHr','#lgAge','#lgSex','#lgBmi','#lgSmk','#lgWz'].forEach(s=>$(s).addEventListener('input',()=>{$('#lgCase').value='';draw()}));
   $('#lgCase').onchange=e=>{const x=hrCases.find(q=>String(q.i)===e.target.value);if(x)$('#lgHr').value=parseFloat(x.o.value);draw()};
+  if(window.Chart){Chart.defaults.color=mut;Chart.defaults.borderColor=line;Chart.defaults.font.family="'Inter',system-ui,sans-serif";const Bz=RP.bands.brazil,Us=RP.bands.us,lb=Us.map(b=>b.band),off=(k,d)=>k+d;
+    const set=(A,name,col,d)=>[{type:'scatter',label:name,data:A.map((b,k)=>({x:off(k,d),y:b.hr})),backgroundColor:col,borderColor:col,pointRadius:4.5},{type:'line',label:name+' 95 %',data:A.flatMap((b,k)=>b.lo==null?[]:[{x:off(k,d),y:b.lo},{x:off(k,d),y:b.hi},{x:NaN,y:NaN}]),borderColor:col,borderWidth:2,pointRadius:0,spanGaps:false}];
+    charts.push(new Chart($('#lgRep'),{type:'scatter',data:{datasets:[...set(Us,'United States (NHANES)',mut,-0.1),...set(Bz,'Brazil (CODE-15 %)',acc,0.1),{type:'line',label:'reference',data:[{x:-0.5,y:1},{x:lb.length-0.5,y:1}],borderColor:mut,borderDash:[4,4],borderWidth:1,pointRadius:0}]},
+      options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{filter:i=>!/95 %|reference/.test(i.text),usePointStyle:true,boxHeight:7}},tooltip:{filter:i=>i.dataset.type==='scatter',callbacks:{label:c=>{const b=(c.datasetIndex<2?Us:Bz)[c.dataIndex];return `${c.dataset.label}, ${b.band}: ${b.hr}${b.lo?` (${b.lo}–${b.hi})`:' (reference)'}, ${b.deaths.toLocaleString()} deaths of ${b.n.toLocaleString()}`}}}},scales:{x:{type:'linear',min:-0.5,max:lb.length-0.5,grid:{display:false},afterBuildTicks:a=>a.ticks=lb.map((_,k)=>({value:k})),ticks:{callback:v=>lb[v]},title:{display:true,text:'resting heart rate (beats/min)'}},y:{type:'logarithmic',min:0.6,max:3,afterBuildTicks:a=>a.ticks=[0.6,0.8,1,1.5,2,3].map(value=>({value})),ticks:{callback:v=>v},title:{display:true,text:'hazard ratio for death'}}}}}))}
   draw();window.__longevity={risk:coxRisk(M,X(get(),get().hr,get().wz))};
   if(window.Chart&&T.calibration.length){const C=T.calibration,mx=Math.ceil(100*Math.max(...C.map(c=>Math.max(c.pred,c.obs)))/5)*5;
     charts.push(new Chart($('#lgCal'),{type:'scatter',data:{datasets:[{data:C.map(c=>({x:100*c.pred,y:100*c.obs})),backgroundColor:acc,pointRadius:4},{type:'line',data:[{x:0,y:0},{x:mx,y:mx}],borderColor:mut,borderDash:[4,4],pointRadius:0}]},

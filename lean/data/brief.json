@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-22T20:55:59.042509+00:00",
+ "generated": "2026-12-26T21:53:39.980494+00:00",
  "seed": 20261121,
  "threshold": 0.5927,
  "skills": [
@@ -11,7 +11,7 @@
   },
   {
    "skill": "Murmur in adults with valve disease",
-   "evidence": "409 + 31 adult recordings (external)",
+   "evidence": "409 + 31 adult recordings (external; in the 31, age alone separates the groups as well)",
    "result": "AUC 0.69 (prolapse, benign murmurs) to 1.00 (aortic stenosis / mitral regurgitation)",
    "status": "partly"
   },
@@ -23,9 +23,9 @@
   },
   {
    "skill": "Heart rate from heart sounds (adults)",
-   "evidence": "12 men at rest vs research-grade ECG (367 30-s windows)",
-   "result": "bias -0.5 bpm, ±10.3 bpm per window; session ICC 0.999",
-   "status": "partly"
+   "evidence": "2,228 recordings vs hand-corrected beats; 161 vs ECG",
+   "result": "ICC 0.993; 1.00 vs ECG",
+   "status": "works"
   },
   {
    "skill": "Heart-rate variability, RMSSD (children, adolescents)",
@@ -35,14 +35,15 @@
   },
   {
    "skill": "Wheeze / rhonchi (adults)",
-   "evidence": "111 KAUH adults (external)",
+   "evidence": "111 KAUH patients, 12–90 y (external)",
    "result": "AUC 0.761",
    "status": "partly"
   }
  ],
  "notReady": [
-  "Adult RMSSD against a research-grade ECG: ICC 0.734, bias 8.8 ms — just misses the rule set beforehand (ICC ≥ 0.75), so it is not shown for adults.",
-  "A murmur flag for adults: the flag level was set on children's recordings; on adult sets it flagged 20 % of abnormal recordings in one database (set a) and 100 % of normal ones in another (set f). Each stethoscope needs its own calibration before a flag is used in adults.",
+  "Adult RMSSD against an ECG: ICC 0.734 (EPHNOGRAM, bias 8.8 ms) and 0.64 (CinC set a, bias 13.0 ms). Does not meet the rule set beforehand (ICC ≥ 0.75, bias ≤ 10 ms), so it is not shown for adults.",
+  "A murmur flag for adults: the flag level was set on children's recordings; on adult sets it flagged 20 % of abnormal recordings in one database (set a) and 100 % of normal ones in another (set f). Each stethoscope needs its own flag level. With a level set from 20 normal recordings, normal hearts were left alone in 91–92 % of cases, but only 18–38 % of abnormal hearts were flagged.",
+  "A network trained on the adult databases as well: tested on each database left out in turn, its mean AUC was 0.705 against 0.711 for the children's network (difference -0.006, 95 % CI -0.034 to 0.023). It is not used.",
   "Crackles: the rule finds few crackles in adults, and the breath-sound model's crackle AUC on KAUH adults is 0.555.",
   "COPD severity from breath sounds: no relation to GOLD stage in 42 patients (ρ 0.105, p 0.51).",
   "Naming a disease from breath sounds: the adults' model reached AUC 0.679 on held-out patients and failed its gate.",
@@ -65,6 +66,7 @@
     {
      "skill": "Murmur network",
      "value": "34 %",
+     "level": 0.5927,
      "flag": false,
      "flagText": "not flagged",
      "validation": "Adults in this database (409 recordings, never trained on): AUC 0.687 (weak); at the children's flag it finds 20 % of abnormal and leaves 99 % of normal unflagged."
@@ -72,8 +74,8 @@
     {
      "skill": "Heart rate",
      "value": "63 bpm",
-     "ref": "ECG 63 bpm",
-     "validation": "Against a research-grade ECG (12 men at rest): bias -0.5 bpm, ±10.3 bpm per 30-s clip, within 1.2 bpm per session."
+     "ref": "hand-marked beats 63 · ECG 63 bpm",
+     "validation": "2,228 adult recordings against hand-corrected beat marks: ICC 0.993, 99.6 % within 5 bpm; 161 against an ECG: 95 % of differences between -0.7 and 0.8 bpm. Withheld when the beats are too irregular to trust (19 % of recordings)."
     }
    ]
   },
@@ -93,15 +95,17 @@
     {
      "skill": "Murmur network",
      "value": "75 %",
+     "level": 0.5927,
      "flag": true,
      "flagText": "flagged",
      "validation": "Adults in this database (409 recordings, never trained on): AUC 0.687 (weak); at the children's flag it finds 20 % of abnormal and leaves 99 % of normal unflagged."
     },
     {
      "skill": "Heart rate",
-     "value": "79 bpm",
+     "value": "withheld",
      "ref": "ECG 77 bpm",
-     "validation": "Against a research-grade ECG (12 men at rest): bias -0.5 bpm, ±10.3 bpm per 30-s clip, within 1.2 bpm per session."
+     "validation": "2,228 adult recordings against hand-corrected beat marks: ICC 0.993, 99.6 % within 5 bpm; 161 against an ECG: 95 % of differences between -0.7 and 0.8 bpm. Withheld when the beats are too irregular to trust (19 % of recordings).",
+     "withheld": true
     }
    ]
   },
@@ -121,9 +125,16 @@
     {
      "skill": "Murmur network",
      "value": "85 %",
+     "level": 0.5927,
      "flag": true,
      "flagText": "flagged",
-     "validation": "Adults in this database (31 recordings, never trained on): AUC 1.0 (excellent); at the children's flag it finds 79 % of abnormal and leaves 100 % of normal unflagged."
+     "validation": "Adults in this database (31 recordings, never trained on): AUC 1.0 (excellent); at the children's flag it finds 79 % of abnormal and leaves 100 % of normal unflagged. Age alone separates its groups just as well (median 78 against 31 years), so part of this may be age."
+    },
+    {
+     "skill": "Heart rate",
+     "value": "82 bpm",
+     "ref": "hand-marked beats 82 bpm",
+     "validation": "2,228 adult recordings against hand-corrected beat marks: ICC 0.993, 99.6 % within 5 bpm; 161 against an ECG: 95 % of differences between -0.7 and 0.8 bpm. Withheld when the beats are too irregular to trust (19 % of recordings)."
     }
    ]
   },
@@ -134,7 +145,7 @@
    "positive": true,
    "title": "Child heart — murmur",
    "who": "Child, 6 y band, male · Aortic valve · 2nd right intercostal space",
-   "reference": "Murmur at this valve (expert):",
+   "reference": "Murmur at this valve (expert): early-diastolic, grade I/IV, blowing",
    "source": "CirCor DigiScope (PhysioNet)",
    "licence": "ODC-By 1.0",
    "file": "85119_AV.mp3",
@@ -143,6 +154,7 @@
     {
      "skill": "Murmur network",
      "value": "61 %",
+     "level": 0.5927,
      "flag": true,
      "flagText": "flagged",
      "validation": "349 children never seen in training: AUC 0.91 (excellent); at this flag it finds 70 % of murmurs and leaves 94 % of normal valves unflagged."
@@ -175,6 +187,7 @@
     {
      "skill": "Murmur network",
      "value": "46 %",
+     "level": 0.5927,
      "flag": false,
      "flagText": "not flagged",
      "validation": "349 children never seen in training: AUC 0.91 (excellent); at this flag it finds 70 % of murmurs and leaves 94 % of normal valves unflagged."
@@ -206,20 +219,21 @@
    "outputs": [
     {
      "skill": "Wheeze / rhonchi",
-     "value": "6 %",
+     "value": "5 %",
+     "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
-     "validation": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
+     "validation": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
     }
    ]
   },
   {
    "id": "kauh-KAUH_D101",
    "group": "lung",
-   "adult": true,
+   "adult": false,
    "positive": true,
-   "title": "Adult lungs — asthma",
-   "who": "Adult, 12 y, female · Posterior left middle chest",
+   "title": "Child's lungs — asthma",
+   "who": "Child, 12 y, female · Posterior left middle chest",
    "reference": "Expert label: continuous sound (wheeze / rhonchi) · diagnosis asthma",
    "source": "KAUH (Fraiwan et al., Mendeley)",
    "licence": "CC BY 4.0",
@@ -228,10 +242,11 @@
    "outputs": [
     {
      "skill": "Wheeze / rhonchi",
-     "value": "18 %",
+     "value": "16 %",
+     "level": 0.14,
      "flag": true,
      "flagText": "flagged",
-     "validation": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
+     "validation": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
     }
    ]
   },
@@ -242,7 +257,7 @@
    "positive": true,
    "title": "Adult lungs — COPD",
    "who": "Adult, 51 y, male · Posterior right lower chest",
-   "reference": "Expert label: continuous sound (wheeze / rhonchi) · diagnosis copd",
+   "reference": "Expert label: continuous sound (wheeze / rhonchi) · diagnosis COPD",
    "source": "KAUH (Fraiwan et al., Mendeley)",
    "licence": "CC BY 4.0",
    "file": "KAUH_D111.mp3",
@@ -250,10 +265,11 @@
    "outputs": [
     {
      "skill": "Wheeze / rhonchi",
-     "value": "15 %",
+     "value": "14 %",
+     "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
-     "validation": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
+     "validation": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
     }
    ]
   },
@@ -273,9 +289,10 @@
     {
      "skill": "Wheeze / rhonchi",
      "value": "5 %",
+     "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
-     "validation": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
+     "validation": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
     }
    ]
   },
@@ -295,9 +312,10 @@
     {
      "skill": "Wheeze / rhonchi",
      "value": "14 %",
+     "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
-     "validation": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
+     "validation": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged."
     },
     {
      "skill": "COPD severity",
@@ -1778,6 +1796,4956 @@
   ]
  ],
  "ecgSource": "EPHNOGRAM, 12 healthy men at rest, 367 30-s windows",
+ "beatsAdult": {
+  "cleanMin": 0.8,
+  "overall": {
+   "recordings": 2754,
+   "s1Sens": 95.0,
+   "s1Ppv": 94.5,
+   "heartRate": {
+    "n": 2750,
+    "units": 2168,
+    "icc": 0.902,
+    "iccCI": [
+     0.875,
+     0.927
+    ],
+    "bias": 1.8,
+    "loa": [
+     -13.8,
+     17.5
+    ],
+    "medianAbs": 0.13,
+    "within5": 93.9,
+    "pass": true
+   },
+   "rmssd": {
+    "n": 2328,
+    "units": 1988,
+    "icc": 0.804,
+    "iccCI": [
+     0.771,
+     0.831
+    ],
+    "bias": 1.1,
+    "loa": [
+     -25.2,
+     27.4
+    ],
+    "medianAbs": 5.4,
+    "within5": 47.0,
+    "pass": true
+   },
+   "checked": {
+    "reportedPct": 80.9,
+    "heartRate": {
+     "n": 2228,
+     "units": 1909,
+     "icc": 0.993,
+     "iccCI": [
+      0.985,
+      0.999
+     ],
+     "bias": 0.1,
+     "loa": [
+      -4.0,
+      4.3
+     ],
+     "medianAbs": 0.1,
+     "within5": 99.6,
+     "pass": true
+    },
+    "rmssd": {
+     "n": 2107,
+     "units": 1840,
+     "icc": 0.815,
+     "iccCI": [
+      0.783,
+      0.843
+     ],
+     "bias": 0.8,
+     "loa": [
+      -22.0,
+      23.6
+     ],
+     "medianAbs": 5.1,
+     "within5": 49.4,
+     "pass": true
+    }
+   }
+  },
+  "byDb": [
+   {
+    "db": "a",
+    "what": "MITHSDB — valve prolapse, benign murmurs, aortic disease",
+    "recordings": 380,
+    "heartRate": {
+     "n": 380,
+     "units": 59,
+     "icc": 0.897,
+     "iccCI": [
+      0.825,
+      0.952
+     ],
+     "bias": 1.2,
+     "loa": [
+      -9.5,
+      12.0
+     ],
+     "medianAbs": 0.13,
+     "within5": 95.8,
+     "pass": false
+    },
+    "checked": {
+     "reportedPct": 76.3,
+     "heartRate": {
+      "n": 290,
+      "units": 55,
+      "icc": 0.999,
+      "iccCI": [
+       0.999,
+       1.0
+      ],
+      "bias": 0.1,
+      "loa": [
+       -0.8,
+       0.9
+      ],
+      "medianAbs": 0.08,
+      "within5": 100.0,
+      "pass": true
+     },
+     "rmssd": {
+      "n": 290,
+      "units": 55,
+      "icc": 0.859,
+      "iccCI": [
+       0.802,
+       0.898
+      ],
+      "bias": 3.0,
+      "loa": [
+       -18.5,
+       24.5
+      ],
+      "medianAbs": 4.9,
+      "within5": 51.0,
+      "pass": true
+     }
+    }
+   },
+   {
+    "db": "b",
+    "what": "AADHSDB — coronary artery disease",
+    "recordings": 360,
+    "heartRate": {
+     "n": 358,
+     "units": 97,
+     "icc": 0.366,
+     "iccCI": [
+      0.158,
+      0.559
+     ],
+     "bias": 7.9,
+     "loa": [
+      -21.0,
+      36.8
+     ],
+     "medianAbs": 1.49,
+     "within5": 71.8,
+     "pass": false
+    },
+    "checked": {
+     "reportedPct": 40.3,
+     "heartRate": {
+      "n": 145,
+      "units": 61,
+      "icc": 0.961,
+      "iccCI": [
+       0.9,
+       0.995
+      ],
+      "bias": 0.5,
+      "loa": [
+       -6.6,
+       7.6
+      ],
+      "medianAbs": 0.43,
+      "within5": 95.9,
+      "pass": true
+     },
+     "rmssd": {
+      "n": 51,
+      "units": 19,
+      "icc": 0.269,
+      "iccCI": [
+       0.107,
+       0.495
+      ],
+      "bias": 18.0,
+      "loa": [
+       -34.2,
+       70.3
+      ],
+      "medianAbs": 13.8,
+      "within5": 23.5,
+      "pass": false
+     }
+    }
+   },
+   {
+    "db": "c",
+    "what": "AUTHHSDB — aortic stenosis, mitral regurgitation (echo-confirmed, ~75 y)",
+    "recordings": 27,
+    "heartRate": {
+     "n": 27,
+     "units": 27,
+     "icc": 0.794,
+     "iccCI": [
+      0.356,
+      0.999
+     ],
+     "bias": 2.2,
+     "loa": [
+      -17.1,
+      21.5
+     ],
+     "medianAbs": 0.29,
+     "within5": 96.3,
+     "pass": false
+    },
+    "checked": {
+     "reportedPct": 81.5,
+     "heartRate": {
+      "n": 22,
+      "units": 22,
+      "icc": 0.999,
+      "iccCI": [
+       0.998,
+       1.0
+      ],
+      "bias": 0.1,
+      "loa": [
+       -0.9,
+       1.1
+      ],
+      "medianAbs": 0.18,
+      "within5": 100.0,
+      "pass": true
+     },
+     "rmssd": {
+      "n": 22,
+      "units": 22,
+      "icc": 0.801,
+      "iccCI": [
+       0.664,
+       0.867
+      ],
+      "bias": 6.2,
+      "loa": [
+       -15.3,
+       27.6
+      ],
+      "medianAbs": 6.6,
+      "within5": 40.9,
+      "pass": true
+     }
+    }
+   },
+   {
+    "db": "d",
+    "what": "UHAHSDB — mixed pathology, 44–90 y",
+    "recordings": 34,
+    "heartRate": {
+     "n": 33,
+     "units": 33,
+     "icc": 0.48,
+     "iccCI": [
+      0.057,
+      0.998
+     ],
+     "bias": 6.0,
+     "loa": [
+      -32.1,
+      44.2
+     ],
+     "medianAbs": 0.34,
+     "within5": 90.9,
+     "pass": false
+    },
+    "checked": {
+     "reportedPct": 64.7,
+     "heartRate": {
+      "n": 22,
+      "units": 22,
+      "icc": 0.999,
+      "iccCI": [
+       0.999,
+       1.0
+      ],
+      "bias": 0.2,
+      "loa": [
+       -0.9,
+       1.3
+      ],
+      "medianAbs": 0.28,
+      "within5": 100.0,
+      "pass": true
+     },
+     "rmssd": {
+      "n": 15,
+      "units": 15,
+      "icc": 0.883,
+      "iccCI": [
+       0.623,
+       0.967
+      ],
+      "bias": 1.3,
+      "loa": [
+       -17.8,
+       20.4
+      ],
+      "medianAbs": 5.6,
+      "within5": 40.0,
+      "pass": true
+     }
+    }
+   },
+   {
+    "db": "e",
+    "what": "DLUTHSDB — coronary artery disease, ~60 y",
+    "recordings": 1868,
+    "heartRate": {
+     "n": 1867,
+     "units": 1867,
+     "icc": 0.979,
+     "iccCI": [
+      0.969,
+      0.988
+     ],
+     "bias": 0.4,
+     "loa": [
+      -7.3,
+      8.2
+     ],
+     "medianAbs": 0.1,
+     "within5": 98.3,
+     "pass": true
+    },
+    "checked": {
+     "reportedPct": 91.9,
+     "heartRate": {
+      "n": 1717,
+      "units": 1717,
+      "icc": 0.997,
+      "iccCI": [
+       0.99,
+       1.0
+      ],
+      "bias": 0.1,
+      "loa": [
+       -2.9,
+       3.1
+      ],
+      "medianAbs": 0.08,
+      "within5": 99.9,
+      "pass": true
+     },
+     "rmssd": {
+      "n": 1697,
+      "units": 1697,
+      "icc": 0.837,
+      "iccCI": [
+       0.811,
+       0.859
+      ],
+      "bias": -0.2,
+      "loa": [
+       -20.2,
+       19.9
+      ],
+      "medianAbs": 5.0,
+      "within5": 50.6,
+      "pass": true
+     }
+    }
+   },
+   {
+    "db": "f",
+    "what": "SUAHSDB — mixed pathology, 16–88 y",
+    "recordings": 85,
+    "heartRate": {
+     "n": 85,
+     "units": 85,
+     "icc": 0.379,
+     "iccCI": [
+      0.113,
+      0.645
+     ],
+     "bias": 7.9,
+     "loa": [
+      -24.2,
+      40.0
+     ],
+     "medianAbs": 0.51,
+     "within5": 81.2,
+     "pass": false
+    },
+    "checked": {
+     "reportedPct": 37.6,
+     "heartRate": {
+      "n": 32,
+      "units": 32,
+      "icc": 0.743,
+      "iccCI": [
+       0.28,
+       1.0
+      ],
+      "bias": 2.2,
+      "loa": [
+       -19.2,
+       23.6
+      ],
+      "medianAbs": 0.23,
+      "within5": 96.9,
+      "pass": false
+     },
+     "rmssd": {
+      "n": 32,
+      "units": 32,
+      "icc": 0.534,
+      "iccCI": [
+       0.156,
+       0.801
+      ],
+      "bias": 1.4,
+      "loa": [
+       -41.2,
+       44.0
+      ],
+      "medianAbs": 8.45,
+      "within5": 21.9,
+      "pass": false
+     }
+    }
+   }
+  ],
+  "databasesPassed": 5,
+  "ecg": {
+   "records": 405,
+   "usable": 215,
+   "rule": "two R-peak detectors agree on ≥ 90 % of beats within 150 ms",
+   "heartRate": {
+    "n": 215,
+    "units": 44,
+    "icc": 0.862,
+    "iccCI": [
+     0.702,
+     0.957
+    ],
+    "bias": 1.6,
+    "loa": [
+     -11.4,
+     14.5
+    ],
+    "medianAbs": 0.14,
+    "within5": 95.3,
+    "pass": false
+   },
+   "rmssd": {
+    "n": 206,
+    "units": 44,
+    "icc": 0.664,
+    "iccCI": [
+     0.469,
+     0.783
+    ],
+    "bias": 14.2,
+    "loa": [
+     -24.8,
+     53.3
+    ],
+    "medianAbs": 9.3,
+    "within5": 31.1,
+    "pass": false
+   },
+   "checked": {
+    "reportedPct": 74.9,
+    "heartRate": {
+     "n": 161,
+     "units": 38,
+     "icc": 1.0,
+     "iccCI": [
+      0.999,
+      1.0
+     ],
+     "bias": 0.0,
+     "loa": [
+      -0.7,
+      0.8
+     ],
+     "medianAbs": 0.07,
+     "within5": 100.0,
+     "pass": true
+    },
+    "rmssd": {
+     "n": 161,
+     "units": 38,
+     "icc": 0.64,
+     "iccCI": [
+      0.436,
+      0.747
+     ],
+     "bias": 13.0,
+     "loa": [
+      -19.9,
+      46.0
+     ],
+     "medianAbs": 8.7,
+     "within5": 34.2,
+     "pass": false
+    }
+   }
+  },
+  "points": [
+   [
+    78.0,
+    77.9,
+    "a",
+    1
+   ],
+   [
+    49.4,
+    49.4,
+    "a",
+    1
+   ],
+   [
+    53.6,
+    54.7,
+    "a",
+    1
+   ],
+   [
+    49.9,
+    49.9,
+    "a",
+    1
+   ],
+   [
+    71.9,
+    71.9,
+    "a",
+    1
+   ],
+   [
+    67.6,
+    68.8,
+    "a",
+    0
+   ],
+   [
+    53.5,
+    59.3,
+    "a",
+    0
+   ],
+   [
+    65.6,
+    68.9,
+    "a",
+    0
+   ],
+   [
+    53.3,
+    53.3,
+    "a",
+    0
+   ],
+   [
+    70.4,
+    70.4,
+    "a",
+    1
+   ],
+   [
+    66.0,
+    65.9,
+    "a",
+    1
+   ],
+   [
+    74.4,
+    74.4,
+    "a",
+    1
+   ],
+   [
+    54.9,
+    54.8,
+    "a",
+    0
+   ],
+   [
+    62.5,
+    63.1,
+    "a",
+    1
+   ],
+   [
+    72.7,
+    73.3,
+    "a",
+    1
+   ],
+   [
+    64.4,
+    64.4,
+    "a",
+    1
+   ],
+   [
+    70.6,
+    71.1,
+    "a",
+    1
+   ],
+   [
+    64.7,
+    64.9,
+    "a",
+    1
+   ],
+   [
+    63.9,
+    81.1,
+    "a",
+    0
+   ],
+   [
+    69.0,
+    69.1,
+    "a",
+    1
+   ],
+   [
+    66.9,
+    70.2,
+    "a",
+    0
+   ],
+   [
+    81.4,
+    80.9,
+    "a",
+    1
+   ],
+   [
+    67.2,
+    66.9,
+    "a",
+    1
+   ],
+   [
+    77.7,
+    77.6,
+    "a",
+    1
+   ],
+   [
+    109.9,
+    110.8,
+    "a",
+    1
+   ],
+   [
+    68.0,
+    68.0,
+    "a",
+    1
+   ],
+   [
+    61.4,
+    61.1,
+    "a",
+    0
+   ],
+   [
+    71.6,
+    71.6,
+    "a",
+    1
+   ],
+   [
+    57.3,
+    59.4,
+    "a",
+    0
+   ],
+   [
+    56.1,
+    57.7,
+    "a",
+    0
+   ],
+   [
+    66.4,
+    66.5,
+    "a",
+    1
+   ],
+   [
+    71.0,
+    71.5,
+    "a",
+    1
+   ],
+   [
+    70.0,
+    70.0,
+    "a",
+    1
+   ],
+   [
+    70.0,
+    70.1,
+    "a",
+    1
+   ],
+   [
+    72.0,
+    72.1,
+    "a",
+    1
+   ],
+   [
+    97.9,
+    97.9,
+    "a",
+    1
+   ],
+   [
+    74.3,
+    74.8,
+    "a",
+    1
+   ],
+   [
+    64.2,
+    63.5,
+    "a",
+    1
+   ],
+   [
+    53.4,
+    53.4,
+    "a",
+    1
+   ],
+   [
+    75.3,
+    75.3,
+    "a",
+    1
+   ],
+   [
+    60.0,
+    60.4,
+    "a",
+    0
+   ],
+   [
+    59.4,
+    59.4,
+    "a",
+    1
+   ],
+   [
+    74.7,
+    74.8,
+    "a",
+    1
+   ],
+   [
+    52.5,
+    88.4,
+    "a",
+    0
+   ],
+   [
+    63.4,
+    63.4,
+    "a",
+    1
+   ],
+   [
+    70.9,
+    70.9,
+    "a",
+    1
+   ],
+   [
+    53.4,
+    57.5,
+    "a",
+    0
+   ],
+   [
+    49.9,
+    76.8,
+    "a",
+    0
+   ],
+   [
+    70.9,
+    71.3,
+    "a",
+    1
+   ],
+   [
+    58.8,
+    58.5,
+    "a",
+    1
+   ],
+   [
+    55.7,
+    56.1,
+    "a",
+    1
+   ],
+   [
+    58.1,
+    58.0,
+    "a",
+    1
+   ],
+   [
+    76.6,
+    76.7,
+    "a",
+    1
+   ],
+   [
+    54.6,
+    55.1,
+    "a",
+    1
+   ],
+   [
+    53.9,
+    54.0,
+    "a",
+    1
+   ],
+   [
+    55.9,
+    57.0,
+    "a",
+    1
+   ],
+   [
+    54.7,
+    55.3,
+    "a",
+    1
+   ],
+   [
+    92.6,
+    93.7,
+    "a",
+    0
+   ],
+   [
+    72.3,
+    72.3,
+    "a",
+    1
+   ],
+   [
+    62.8,
+    62.8,
+    "a",
+    1
+   ],
+   [
+    50.3,
+    50.2,
+    "a",
+    1
+   ],
+   [
+    62.7,
+    62.6,
+    "a",
+    1
+   ],
+   [
+    82.8,
+    84.2,
+    "a",
+    0
+   ],
+   [
+    71.8,
+    71.8,
+    "a",
+    1
+   ],
+   [
+    46.8,
+    46.9,
+    "a",
+    0
+   ],
+   [
+    70.4,
+    71.9,
+    "a",
+    1
+   ],
+   [
+    68.7,
+    67.7,
+    "a",
+    1
+   ],
+   [
+    65.3,
+    65.8,
+    "a",
+    1
+   ],
+   [
+    60.7,
+    60.7,
+    "a",
+    1
+   ],
+   [
+    42.7,
+    42.9,
+    "a",
+    0
+   ],
+   [
+    52.6,
+    52.9,
+    "a",
+    1
+   ],
+   [
+    75.2,
+    75.2,
+    "a",
+    1
+   ],
+   [
+    51.7,
+    52.3,
+    "a",
+    0
+   ],
+   [
+    44.5,
+    44.4,
+    "a",
+    0
+   ],
+   [
+    51.9,
+    52.0,
+    "a",
+    0
+   ],
+   [
+    72.2,
+    72.2,
+    "a",
+    1
+   ],
+   [
+    58.7,
+    58.8,
+    "a",
+    0
+   ],
+   [
+    79.9,
+    79.2,
+    "a",
+    1
+   ],
+   [
+    83.6,
+    83.8,
+    "a",
+    1
+   ],
+   [
+    59.1,
+    59.1,
+    "a",
+    1
+   ],
+   [
+    93.1,
+    93.3,
+    "a",
+    0
+   ],
+   [
+    81.8,
+    82.1,
+    "a",
+    1
+   ],
+   [
+    65.9,
+    84.2,
+    "b",
+    0
+   ],
+   [
+    70.6,
+    73.3,
+    "b",
+    0
+   ],
+   [
+    68.2,
+    92.8,
+    "b",
+    0
+   ],
+   [
+    65.2,
+    66.4,
+    "b",
+    1
+   ],
+   [
+    45.8,
+    44.8,
+    "b",
+    0
+   ],
+   [
+    75.2,
+    75.3,
+    "b",
+    0
+   ],
+   [
+    75.6,
+    79.6,
+    "b",
+    0
+   ],
+   [
+    70.9,
+    75.9,
+    "b",
+    1
+   ],
+   [
+    69.4,
+    87.3,
+    "b",
+    0
+   ],
+   [
+    76.3,
+    76.4,
+    "b",
+    1
+   ],
+   [
+    86.0,
+    86.1,
+    "b",
+    1
+   ],
+   [
+    68.4,
+    70.1,
+    "b",
+    1
+   ],
+   [
+    60.6,
+    57.1,
+    "b",
+    1
+   ],
+   [
+    67.0,
+    67.3,
+    "b",
+    1
+   ],
+   [
+    72.4,
+    71.6,
+    "b",
+    0
+   ],
+   [
+    67.0,
+    67.0,
+    "b",
+    1
+   ],
+   [
+    82.2,
+    82.0,
+    "b",
+    1
+   ],
+   [
+    46.9,
+    46.8,
+    "b",
+    0
+   ],
+   [
+    76.1,
+    76.8,
+    "b",
+    0
+   ],
+   [
+    100.5,
+    102.4,
+    "b",
+    0
+   ],
+   [
+    71.2,
+    71.9,
+    "b",
+    1
+   ],
+   [
+    76.5,
+    75.7,
+    "b",
+    0
+   ],
+   [
+    52.9,
+    58.5,
+    "b",
+    0
+   ],
+   [
+    60.3,
+    58.3,
+    "b",
+    1
+   ],
+   [
+    69.8,
+    74.2,
+    "b",
+    0
+   ],
+   [
+    45.6,
+    90.9,
+    "b",
+    0
+   ],
+   [
+    58.5,
+    58.3,
+    "b",
+    1
+   ],
+   [
+    54.7,
+    54.7,
+    "b",
+    0
+   ],
+   [
+    76.3,
+    75.7,
+    "b",
+    0
+   ],
+   [
+    109.9,
+    107.7,
+    "b",
+    1
+   ],
+   [
+    65.2,
+    66.8,
+    "b",
+    1
+   ],
+   [
+    88.0,
+    87.3,
+    "b",
+    1
+   ],
+   [
+    83.3,
+    84.7,
+    "b",
+    1
+   ],
+   [
+    66.9,
+    66.7,
+    "b",
+    0
+   ],
+   [
+    94.6,
+    92.2,
+    "b",
+    1
+   ],
+   [
+    73.8,
+    74.3,
+    "b",
+    1
+   ],
+   [
+    43.9,
+    86.0,
+    "b",
+    0
+   ],
+   [
+    43.2,
+    93.5,
+    "b",
+    0
+   ],
+   [
+    60.8,
+    108.1,
+    "b",
+    0
+   ],
+   [
+    81.4,
+    82.3,
+    "b",
+    1
+   ],
+   [
+    51.3,
+    53.6,
+    "b",
+    0
+   ],
+   [
+    58.8,
+    110.3,
+    "b",
+    0
+   ],
+   [
+    89.7,
+    89.6,
+    "b",
+    1
+   ],
+   [
+    72.6,
+    72.4,
+    "b",
+    1
+   ],
+   [
+    70.7,
+    73.5,
+    "b",
+    0
+   ],
+   [
+    69.1,
+    69.0,
+    "b",
+    0
+   ],
+   [
+    62.5,
+    62.5,
+    "b",
+    0
+   ],
+   [
+    64.4,
+    71.1,
+    "b",
+    0
+   ],
+   [
+    61.0,
+    76.3,
+    "b",
+    0
+   ],
+   [
+    69.6,
+    69.8,
+    "b",
+    0
+   ],
+   [
+    70.2,
+    70.0,
+    "b",
+    0
+   ],
+   [
+    40.0,
+    88.5,
+    "b",
+    0
+   ],
+   [
+    70.3,
+    70.1,
+    "b",
+    0
+   ],
+   [
+    69.6,
+    69.5,
+    "b",
+    1
+   ],
+   [
+    97.3,
+    98.6,
+    "b",
+    1
+   ],
+   [
+    55.3,
+    83.9,
+    "b",
+    0
+   ],
+   [
+    81.1,
+    80.1,
+    "b",
+    1
+   ],
+   [
+    63.3,
+    63.2,
+    "b",
+    1
+   ],
+   [
+    59.8,
+    89.8,
+    "b",
+    0
+   ],
+   [
+    71.1,
+    70.0,
+    "b",
+    0
+   ],
+   [
+    70.7,
+    70.6,
+    "b",
+    1
+   ],
+   [
+    56.8,
+    56.9,
+    "b",
+    0
+   ],
+   [
+    82.0,
+    82.1,
+    "b",
+    1
+   ],
+   [
+    51.3,
+    73.6,
+    "b",
+    0
+   ],
+   [
+    64.0,
+    60.5,
+    "b",
+    0
+   ],
+   [
+    55.0,
+    90.0,
+    "b",
+    0
+   ],
+   [
+    66.7,
+    66.5,
+    "b",
+    0
+   ],
+   [
+    76.5,
+    76.3,
+    "b",
+    1
+   ],
+   [
+    66.7,
+    66.1,
+    "b",
+    0
+   ],
+   [
+    58.3,
+    58.3,
+    "b",
+    1
+   ],
+   [
+    74.2,
+    75.6,
+    "b",
+    1
+   ],
+   [
+    70.0,
+    73.4,
+    "b",
+    0
+   ],
+   [
+    65.2,
+    66.7,
+    "b",
+    0
+   ],
+   [
+    57.9,
+    58.5,
+    "b",
+    0
+   ],
+   [
+    87.5,
+    87.7,
+    "b",
+    1
+   ],
+   [
+    79.8,
+    92.8,
+    "b",
+    0
+   ],
+   [
+    65.0,
+    63.5,
+    "b",
+    1
+   ],
+   [
+    41.6,
+    68.8,
+    "b",
+    0
+   ],
+   [
+    71.6,
+    71.5,
+    "b",
+    1
+   ],
+   [
+    79.2,
+    78.3,
+    "b",
+    1
+   ],
+   [
+    58.0,
+    58.5,
+    "b",
+    0
+   ],
+   [
+    50.2,
+    50.3,
+    "b",
+    0
+   ],
+   [
+    60.2,
+    59.7,
+    "b",
+    1
+   ],
+   [
+    92.4,
+    92.7,
+    "c",
+    1
+   ],
+   [
+    105.3,
+    105.4,
+    "c",
+    1
+   ],
+   [
+    77.8,
+    77.8,
+    "c",
+    1
+   ],
+   [
+    114.0,
+    113.0,
+    "c",
+    0
+   ],
+   [
+    60.6,
+    60.7,
+    "c",
+    1
+   ],
+   [
+    53.6,
+    53.6,
+    "d",
+    1
+   ],
+   [
+    47.8,
+    124.1,
+    "d",
+    0
+   ],
+   [
+    101.1,
+    101.4,
+    "d",
+    1
+   ],
+   [
+    55.4,
+    55.4,
+    "d",
+    1
+   ],
+   [
+    57.7,
+    57.3,
+    "d",
+    1
+   ],
+   [
+    58.5,
+    92.3,
+    "d",
+    0
+   ],
+   [
+    77.3,
+    77.5,
+    "d",
+    0
+   ],
+   [
+    82.6,
+    82.6,
+    "d",
+    1
+   ],
+   [
+    59.0,
+    59.4,
+    "d",
+    1
+   ],
+   [
+    55.3,
+    55.6,
+    "d",
+    1
+   ],
+   [
+    91.7,
+    92.2,
+    "e",
+    1
+   ],
+   [
+    84.2,
+    84.3,
+    "e",
+    1
+   ],
+   [
+    116.0,
+    115.9,
+    "e",
+    1
+   ],
+   [
+    59.1,
+    59.6,
+    "e",
+    1
+   ],
+   [
+    63.8,
+    63.9,
+    "e",
+    1
+   ],
+   [
+    65.4,
+    64.8,
+    "e",
+    1
+   ],
+   [
+    113.8,
+    113.9,
+    "e",
+    1
+   ],
+   [
+    100.2,
+    100.0,
+    "e",
+    1
+   ],
+   [
+    81.1,
+    81.1,
+    "e",
+    1
+   ],
+   [
+    69.6,
+    69.6,
+    "e",
+    1
+   ],
+   [
+    103.0,
+    103.2,
+    "e",
+    1
+   ],
+   [
+    61.9,
+    62.0,
+    "e",
+    1
+   ],
+   [
+    82.5,
+    81.0,
+    "e",
+    0
+   ],
+   [
+    60.5,
+    60.5,
+    "e",
+    1
+   ],
+   [
+    98.3,
+    98.3,
+    "e",
+    1
+   ],
+   [
+    85.8,
+    85.8,
+    "e",
+    1
+   ],
+   [
+    64.2,
+    64.0,
+    "e",
+    1
+   ],
+   [
+    65.1,
+    65.2,
+    "e",
+    1
+   ],
+   [
+    79.4,
+    79.4,
+    "e",
+    1
+   ],
+   [
+    61.7,
+    61.8,
+    "e",
+    1
+   ],
+   [
+    108.7,
+    108.2,
+    "e",
+    1
+   ],
+   [
+    68.4,
+    68.5,
+    "e",
+    1
+   ],
+   [
+    59.1,
+    58.8,
+    "e",
+    1
+   ],
+   [
+    60.9,
+    62.5,
+    "e",
+    0
+   ],
+   [
+    119.1,
+    119.1,
+    "e",
+    1
+   ],
+   [
+    60.6,
+    61.0,
+    "e",
+    0
+   ],
+   [
+    82.3,
+    82.6,
+    "e",
+    0
+   ],
+   [
+    77.0,
+    76.4,
+    "e",
+    0
+   ],
+   [
+    67.6,
+    67.6,
+    "e",
+    1
+   ],
+   [
+    56.9,
+    57.1,
+    "e",
+    1
+   ],
+   [
+    62.0,
+    62.2,
+    "e",
+    1
+   ],
+   [
+    58.0,
+    58.0,
+    "e",
+    1
+   ],
+   [
+    123.5,
+    123.6,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    66.0,
+    "e",
+    1
+   ],
+   [
+    98.2,
+    98.2,
+    "e",
+    1
+   ],
+   [
+    99.8,
+    99.8,
+    "e",
+    1
+   ],
+   [
+    48.8,
+    48.8,
+    "e",
+    0
+   ],
+   [
+    64.7,
+    64.6,
+    "e",
+    1
+   ],
+   [
+    105.6,
+    105.7,
+    "e",
+    1
+   ],
+   [
+    62.5,
+    62.5,
+    "e",
+    1
+   ],
+   [
+    64.4,
+    64.4,
+    "e",
+    1
+   ],
+   [
+    68.6,
+    69.2,
+    "e",
+    0
+   ],
+   [
+    95.9,
+    96.2,
+    "e",
+    1
+   ],
+   [
+    72.8,
+    73.1,
+    "e",
+    0
+   ],
+   [
+    82.7,
+    82.1,
+    "e",
+    1
+   ],
+   [
+    107.1,
+    107.1,
+    "e",
+    1
+   ],
+   [
+    65.3,
+    65.5,
+    "e",
+    1
+   ],
+   [
+    66.2,
+    66.4,
+    "e",
+    1
+   ],
+   [
+    73.2,
+    73.3,
+    "e",
+    1
+   ],
+   [
+    114.7,
+    114.4,
+    "e",
+    1
+   ],
+   [
+    61.4,
+    61.5,
+    "e",
+    1
+   ],
+   [
+    112.9,
+    113.3,
+    "e",
+    1
+   ],
+   [
+    80.2,
+    80.2,
+    "e",
+    1
+   ],
+   [
+    61.3,
+    62.0,
+    "e",
+    0
+   ],
+   [
+    135.3,
+    135.4,
+    "e",
+    1
+   ],
+   [
+    63.6,
+    63.7,
+    "e",
+    1
+   ],
+   [
+    55.9,
+    56.1,
+    "e",
+    1
+   ],
+   [
+    80.6,
+    79.3,
+    "e",
+    0
+   ],
+   [
+    75.7,
+    76.4,
+    "e",
+    1
+   ],
+   [
+    97.7,
+    98.2,
+    "e",
+    1
+   ],
+   [
+    67.9,
+    68.0,
+    "e",
+    1
+   ],
+   [
+    99.9,
+    99.9,
+    "e",
+    1
+   ],
+   [
+    77.6,
+    77.7,
+    "e",
+    1
+   ],
+   [
+    67.2,
+    67.0,
+    "e",
+    0
+   ],
+   [
+    58.4,
+    58.5,
+    "e",
+    0
+   ],
+   [
+    60.6,
+    60.6,
+    "e",
+    1
+   ],
+   [
+    72.9,
+    72.8,
+    "e",
+    1
+   ],
+   [
+    64.3,
+    64.4,
+    "e",
+    1
+   ],
+   [
+    79.4,
+    79.7,
+    "e",
+    1
+   ],
+   [
+    62.3,
+    61.2,
+    "e",
+    1
+   ],
+   [
+    81.8,
+    81.3,
+    "e",
+    1
+   ],
+   [
+    55.0,
+    54.9,
+    "e",
+    1
+   ],
+   [
+    98.8,
+    98.8,
+    "e",
+    1
+   ],
+   [
+    70.8,
+    70.9,
+    "e",
+    1
+   ],
+   [
+    66.9,
+    66.8,
+    "e",
+    1
+   ],
+   [
+    67.5,
+    67.5,
+    "e",
+    1
+   ],
+   [
+    59.9,
+    59.9,
+    "e",
+    1
+   ],
+   [
+    79.8,
+    80.0,
+    "e",
+    1
+   ],
+   [
+    80.4,
+    80.4,
+    "e",
+    1
+   ],
+   [
+    114.1,
+    115.1,
+    "e",
+    1
+   ],
+   [
+    69.9,
+    69.9,
+    "e",
+    1
+   ],
+   [
+    72.8,
+    72.7,
+    "e",
+    1
+   ],
+   [
+    76.5,
+    76.5,
+    "e",
+    1
+   ],
+   [
+    81.4,
+    81.4,
+    "e",
+    1
+   ],
+   [
+    83.9,
+    84.4,
+    "e",
+    1
+   ],
+   [
+    62.3,
+    62.4,
+    "e",
+    1
+   ],
+   [
+    74.2,
+    74.2,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    66.1,
+    "e",
+    1
+   ],
+   [
+    60.7,
+    60.7,
+    "e",
+    1
+   ],
+   [
+    75.6,
+    75.6,
+    "e",
+    1
+   ],
+   [
+    103.5,
+    103.2,
+    "e",
+    1
+   ],
+   [
+    88.0,
+    86.8,
+    "e",
+    1
+   ],
+   [
+    98.1,
+    98.0,
+    "e",
+    1
+   ],
+   [
+    114.8,
+    114.4,
+    "e",
+    1
+   ],
+   [
+    57.6,
+    58.1,
+    "e",
+    0
+   ],
+   [
+    60.0,
+    60.2,
+    "e",
+    0
+   ],
+   [
+    78.3,
+    78.0,
+    "e",
+    1
+   ],
+   [
+    64.5,
+    65.0,
+    "e",
+    1
+   ],
+   [
+    115.9,
+    115.9,
+    "e",
+    1
+   ],
+   [
+    64.5,
+    64.6,
+    "e",
+    1
+   ],
+   [
+    82.4,
+    82.4,
+    "e",
+    1
+   ],
+   [
+    62.2,
+    62.3,
+    "e",
+    1
+   ],
+   [
+    58.1,
+    58.3,
+    "e",
+    1
+   ],
+   [
+    70.0,
+    70.0,
+    "e",
+    1
+   ],
+   [
+    108.3,
+    108.3,
+    "e",
+    1
+   ],
+   [
+    58.7,
+    58.5,
+    "e",
+    1
+   ],
+   [
+    57.9,
+    58.0,
+    "e",
+    1
+   ],
+   [
+    106.4,
+    106.5,
+    "e",
+    1
+   ],
+   [
+    60.2,
+    60.6,
+    "e",
+    1
+   ],
+   [
+    105.7,
+    105.7,
+    "e",
+    0
+   ],
+   [
+    109.1,
+    108.9,
+    "e",
+    1
+   ],
+   [
+    54.2,
+    55.2,
+    "e",
+    0
+   ],
+   [
+    82.8,
+    83.0,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    65.3,
+    "e",
+    1
+   ],
+   [
+    76.1,
+    76.1,
+    "e",
+    1
+   ],
+   [
+    135.3,
+    135.4,
+    "e",
+    1
+   ],
+   [
+    59.3,
+    59.1,
+    "e",
+    1
+   ],
+   [
+    76.1,
+    77.5,
+    "e",
+    0
+   ],
+   [
+    120.6,
+    120.6,
+    "e",
+    1
+   ],
+   [
+    92.2,
+    93.0,
+    "e",
+    1
+   ],
+   [
+    86.5,
+    86.6,
+    "e",
+    1
+   ],
+   [
+    73.6,
+    73.7,
+    "e",
+    1
+   ],
+   [
+    71.3,
+    71.3,
+    "e",
+    1
+   ],
+   [
+    64.2,
+    64.3,
+    "e",
+    1
+   ],
+   [
+    80.3,
+    80.4,
+    "e",
+    1
+   ],
+   [
+    65.8,
+    65.4,
+    "e",
+    1
+   ],
+   [
+    74.1,
+    74.1,
+    "e",
+    1
+   ],
+   [
+    73.4,
+    75.0,
+    "e",
+    1
+   ],
+   [
+    47.0,
+    69.8,
+    "e",
+    0
+   ],
+   [
+    58.9,
+    58.9,
+    "e",
+    1
+   ],
+   [
+    86.4,
+    86.5,
+    "e",
+    1
+   ],
+   [
+    57.9,
+    58.8,
+    "e",
+    1
+   ],
+   [
+    90.7,
+    90.8,
+    "e",
+    1
+   ],
+   [
+    83.8,
+    83.8,
+    "e",
+    1
+   ],
+   [
+    76.6,
+    76.7,
+    "e",
+    1
+   ],
+   [
+    63.0,
+    62.7,
+    "e",
+    1
+   ],
+   [
+    96.6,
+    97.3,
+    "e",
+    1
+   ],
+   [
+    92.7,
+    92.8,
+    "e",
+    1
+   ],
+   [
+    83.4,
+    83.5,
+    "e",
+    1
+   ],
+   [
+    103.0,
+    103.0,
+    "e",
+    1
+   ],
+   [
+    112.0,
+    111.9,
+    "e",
+    1
+   ],
+   [
+    127.9,
+    128.1,
+    "e",
+    1
+   ],
+   [
+    73.1,
+    73.7,
+    "e",
+    1
+   ],
+   [
+    67.2,
+    67.3,
+    "e",
+    1
+   ],
+   [
+    62.8,
+    62.9,
+    "e",
+    1
+   ],
+   [
+    100.1,
+    100.2,
+    "e",
+    1
+   ],
+   [
+    103.3,
+    103.4,
+    "e",
+    1
+   ],
+   [
+    84.8,
+    84.8,
+    "e",
+    1
+   ],
+   [
+    75.2,
+    75.2,
+    "e",
+    1
+   ],
+   [
+    84.0,
+    83.9,
+    "e",
+    1
+   ],
+   [
+    85.6,
+    85.6,
+    "e",
+    1
+   ],
+   [
+    61.3,
+    61.3,
+    "e",
+    1
+   ],
+   [
+    66.3,
+    66.2,
+    "e",
+    1
+   ],
+   [
+    112.4,
+    112.4,
+    "e",
+    1
+   ],
+   [
+    90.6,
+    90.7,
+    "e",
+    1
+   ],
+   [
+    85.3,
+    84.6,
+    "e",
+    0
+   ],
+   [
+    64.4,
+    64.5,
+    "e",
+    1
+   ],
+   [
+    105.6,
+    105.2,
+    "e",
+    1
+   ],
+   [
+    66.4,
+    66.3,
+    "e",
+    1
+   ],
+   [
+    67.6,
+    67.6,
+    "e",
+    1
+   ],
+   [
+    69.9,
+    69.8,
+    "e",
+    1
+   ],
+   [
+    147.8,
+    146.7,
+    "e",
+    1
+   ],
+   [
+    60.0,
+    60.3,
+    "e",
+    1
+   ],
+   [
+    65.3,
+    65.3,
+    "e",
+    1
+   ],
+   [
+    83.4,
+    83.0,
+    "e",
+    1
+   ],
+   [
+    89.0,
+    89.2,
+    "e",
+    1
+   ],
+   [
+    89.8,
+    89.8,
+    "e",
+    1
+   ],
+   [
+    110.8,
+    111.0,
+    "e",
+    1
+   ],
+   [
+    51.3,
+    51.9,
+    "e",
+    0
+   ],
+   [
+    67.7,
+    66.2,
+    "e",
+    1
+   ],
+   [
+    60.5,
+    60.4,
+    "e",
+    1
+   ],
+   [
+    66.5,
+    66.9,
+    "e",
+    1
+   ],
+   [
+    81.0,
+    81.3,
+    "e",
+    1
+   ],
+   [
+    84.3,
+    84.3,
+    "e",
+    1
+   ],
+   [
+    61.0,
+    61.1,
+    "e",
+    1
+   ],
+   [
+    123.9,
+    122.3,
+    "e",
+    0
+   ],
+   [
+    60.2,
+    60.4,
+    "e",
+    1
+   ],
+   [
+    54.4,
+    67.0,
+    "e",
+    0
+   ],
+   [
+    63.2,
+    63.2,
+    "e",
+    1
+   ],
+   [
+    104.1,
+    104.1,
+    "e",
+    1
+   ],
+   [
+    69.1,
+    69.1,
+    "e",
+    1
+   ],
+   [
+    68.2,
+    68.1,
+    "e",
+    1
+   ],
+   [
+    58.8,
+    58.8,
+    "e",
+    1
+   ],
+   [
+    92.1,
+    92.1,
+    "e",
+    1
+   ],
+   [
+    62.3,
+    62.3,
+    "e",
+    1
+   ],
+   [
+    101.8,
+    101.9,
+    "e",
+    1
+   ],
+   [
+    88.3,
+    87.7,
+    "e",
+    1
+   ],
+   [
+    58.4,
+    58.3,
+    "e",
+    1
+   ],
+   [
+    96.6,
+    96.8,
+    "e",
+    1
+   ],
+   [
+    112.9,
+    112.9,
+    "e",
+    1
+   ],
+   [
+    85.4,
+    86.9,
+    "e",
+    1
+   ],
+   [
+    78.3,
+    78.3,
+    "e",
+    1
+   ],
+   [
+    132.1,
+    132.1,
+    "e",
+    1
+   ],
+   [
+    60.2,
+    60.0,
+    "e",
+    1
+   ],
+   [
+    116.5,
+    67.6,
+    "e",
+    0
+   ],
+   [
+    68.7,
+    68.7,
+    "e",
+    1
+   ],
+   [
+    73.7,
+    73.7,
+    "e",
+    1
+   ],
+   [
+    117.3,
+    118.4,
+    "e",
+    1
+   ],
+   [
+    93.5,
+    93.5,
+    "e",
+    1
+   ],
+   [
+    124.5,
+    124.2,
+    "e",
+    1
+   ],
+   [
+    93.6,
+    91.7,
+    "e",
+    0
+   ],
+   [
+    101.1,
+    101.0,
+    "e",
+    1
+   ],
+   [
+    89.6,
+    89.6,
+    "e",
+    1
+   ],
+   [
+    60.1,
+    60.1,
+    "e",
+    1
+   ],
+   [
+    81.2,
+    81.5,
+    "e",
+    1
+   ],
+   [
+    103.0,
+    102.9,
+    "e",
+    1
+   ],
+   [
+    89.7,
+    89.9,
+    "e",
+    1
+   ],
+   [
+    128.5,
+    131.3,
+    "e",
+    1
+   ],
+   [
+    80.7,
+    80.6,
+    "e",
+    1
+   ],
+   [
+    146.9,
+    145.9,
+    "e",
+    1
+   ],
+   [
+    103.4,
+    103.4,
+    "e",
+    1
+   ],
+   [
+    56.9,
+    56.1,
+    "e",
+    1
+   ],
+   [
+    72.0,
+    71.9,
+    "e",
+    1
+   ],
+   [
+    80.9,
+    80.9,
+    "e",
+    1
+   ],
+   [
+    85.4,
+    85.4,
+    "e",
+    1
+   ],
+   [
+    71.4,
+    71.5,
+    "e",
+    1
+   ],
+   [
+    81.1,
+    81.5,
+    "e",
+    1
+   ],
+   [
+    95.2,
+    95.2,
+    "e",
+    1
+   ],
+   [
+    110.2,
+    110.4,
+    "e",
+    1
+   ],
+   [
+    123.0,
+    122.9,
+    "e",
+    1
+   ],
+   [
+    57.1,
+    57.3,
+    "e",
+    0
+   ],
+   [
+    76.3,
+    76.3,
+    "e",
+    1
+   ],
+   [
+    59.5,
+    59.5,
+    "e",
+    1
+   ],
+   [
+    71.1,
+    71.2,
+    "e",
+    1
+   ],
+   [
+    79.0,
+    79.0,
+    "e",
+    1
+   ],
+   [
+    69.4,
+    69.4,
+    "e",
+    1
+   ],
+   [
+    60.9,
+    61.0,
+    "e",
+    1
+   ],
+   [
+    59.7,
+    59.7,
+    "e",
+    1
+   ],
+   [
+    59.0,
+    58.9,
+    "e",
+    0
+   ],
+   [
+    62.5,
+    62.9,
+    "e",
+    1
+   ],
+   [
+    75.5,
+    75.6,
+    "e",
+    1
+   ],
+   [
+    140.1,
+    140.4,
+    "e",
+    0
+   ],
+   [
+    67.1,
+    70.4,
+    "e",
+    0
+   ],
+   [
+    53.0,
+    53.5,
+    "e",
+    0
+   ],
+   [
+    89.4,
+    89.4,
+    "e",
+    1
+   ],
+   [
+    72.7,
+    70.1,
+    "e",
+    1
+   ],
+   [
+    91.2,
+    91.2,
+    "e",
+    1
+   ],
+   [
+    60.5,
+    60.5,
+    "e",
+    1
+   ],
+   [
+    57.1,
+    57.1,
+    "e",
+    1
+   ],
+   [
+    89.5,
+    89.5,
+    "e",
+    1
+   ],
+   [
+    70.5,
+    70.6,
+    "e",
+    1
+   ],
+   [
+    55.9,
+    56.5,
+    "e",
+    0
+   ],
+   [
+    83.8,
+    83.7,
+    "e",
+    1
+   ],
+   [
+    69.3,
+    69.7,
+    "e",
+    1
+   ],
+   [
+    70.1,
+    71.9,
+    "e",
+    1
+   ],
+   [
+    71.6,
+    71.7,
+    "e",
+    1
+   ],
+   [
+    82.2,
+    82.6,
+    "e",
+    1
+   ],
+   [
+    71.9,
+    72.0,
+    "e",
+    1
+   ],
+   [
+    89.6,
+    89.3,
+    "e",
+    1
+   ],
+   [
+    67.1,
+    67.2,
+    "e",
+    1
+   ],
+   [
+    68.8,
+    68.8,
+    "e",
+    1
+   ],
+   [
+    119.6,
+    121.8,
+    "e",
+    1
+   ],
+   [
+    96.1,
+    96.7,
+    "e",
+    1
+   ],
+   [
+    61.5,
+    61.5,
+    "e",
+    1
+   ],
+   [
+    69.4,
+    69.6,
+    "e",
+    1
+   ],
+   [
+    84.5,
+    84.5,
+    "e",
+    1
+   ],
+   [
+    95.8,
+    95.8,
+    "e",
+    1
+   ],
+   [
+    107.9,
+    108.1,
+    "e",
+    1
+   ],
+   [
+    103.5,
+    103.5,
+    "e",
+    0
+   ],
+   [
+    69.2,
+    69.2,
+    "e",
+    1
+   ],
+   [
+    112.4,
+    112.4,
+    "e",
+    1
+   ],
+   [
+    102.9,
+    103.0,
+    "e",
+    1
+   ],
+   [
+    75.0,
+    75.0,
+    "e",
+    1
+   ],
+   [
+    113.1,
+    113.1,
+    "e",
+    1
+   ],
+   [
+    110.4,
+    110.6,
+    "e",
+    1
+   ],
+   [
+    71.7,
+    71.7,
+    "e",
+    1
+   ],
+   [
+    61.2,
+    62.2,
+    "e",
+    1
+   ],
+   [
+    114.7,
+    114.8,
+    "e",
+    1
+   ],
+   [
+    59.1,
+    59.1,
+    "e",
+    1
+   ],
+   [
+    70.0,
+    70.3,
+    "e",
+    1
+   ],
+   [
+    67.6,
+    67.6,
+    "e",
+    1
+   ],
+   [
+    90.0,
+    90.2,
+    "e",
+    1
+   ],
+   [
+    64.2,
+    64.7,
+    "e",
+    1
+   ],
+   [
+    121.9,
+    122.5,
+    "e",
+    1
+   ],
+   [
+    103.4,
+    103.4,
+    "e",
+    1
+   ],
+   [
+    68.2,
+    68.4,
+    "e",
+    1
+   ],
+   [
+    69.9,
+    70.0,
+    "e",
+    1
+   ],
+   [
+    95.2,
+    95.2,
+    "e",
+    1
+   ],
+   [
+    98.9,
+    98.8,
+    "e",
+    1
+   ],
+   [
+    92.0,
+    91.6,
+    "e",
+    1
+   ],
+   [
+    70.6,
+    70.6,
+    "e",
+    1
+   ],
+   [
+    67.4,
+    67.5,
+    "e",
+    1
+   ],
+   [
+    96.6,
+    96.7,
+    "e",
+    1
+   ],
+   [
+    67.0,
+    67.1,
+    "e",
+    0
+   ],
+   [
+    59.6,
+    59.5,
+    "e",
+    1
+   ],
+   [
+    83.5,
+    83.5,
+    "e",
+    1
+   ],
+   [
+    87.3,
+    86.3,
+    "e",
+    1
+   ],
+   [
+    65.5,
+    65.6,
+    "e",
+    1
+   ],
+   [
+    100.1,
+    100.2,
+    "e",
+    1
+   ],
+   [
+    77.3,
+    77.3,
+    "e",
+    1
+   ],
+   [
+    78.8,
+    78.8,
+    "e",
+    1
+   ],
+   [
+    95.0,
+    95.0,
+    "e",
+    1
+   ],
+   [
+    78.9,
+    79.3,
+    "e",
+    1
+   ],
+   [
+    95.9,
+    95.8,
+    "e",
+    1
+   ],
+   [
+    104.6,
+    105.0,
+    "e",
+    1
+   ],
+   [
+    75.3,
+    75.3,
+    "e",
+    1
+   ],
+   [
+    73.3,
+    74.3,
+    "e",
+    1
+   ],
+   [
+    92.8,
+    92.8,
+    "e",
+    1
+   ],
+   [
+    72.6,
+    72.9,
+    "e",
+    1
+   ],
+   [
+    77.7,
+    77.5,
+    "e",
+    1
+   ],
+   [
+    103.2,
+    103.2,
+    "e",
+    1
+   ],
+   [
+    64.1,
+    64.1,
+    "e",
+    1
+   ],
+   [
+    67.2,
+    67.3,
+    "e",
+    1
+   ],
+   [
+    89.3,
+    89.4,
+    "e",
+    1
+   ],
+   [
+    69.0,
+    68.9,
+    "e",
+    1
+   ],
+   [
+    60.4,
+    60.6,
+    "e",
+    1
+   ],
+   [
+    52.2,
+    82.3,
+    "e",
+    0
+   ],
+   [
+    96.7,
+    96.8,
+    "e",
+    1
+   ],
+   [
+    66.4,
+    66.5,
+    "e",
+    1
+   ],
+   [
+    72.8,
+    81.0,
+    "e",
+    0
+   ],
+   [
+    62.0,
+    61.9,
+    "e",
+    1
+   ],
+   [
+    81.7,
+    81.6,
+    "e",
+    1
+   ],
+   [
+    65.5,
+    65.4,
+    "e",
+    1
+   ],
+   [
+    61.6,
+    61.7,
+    "e",
+    1
+   ],
+   [
+    68.8,
+    68.7,
+    "e",
+    1
+   ],
+   [
+    114.0,
+    114.2,
+    "e",
+    1
+   ],
+   [
+    107.6,
+    107.9,
+    "e",
+    1
+   ],
+   [
+    57.1,
+    57.1,
+    "e",
+    1
+   ],
+   [
+    62.7,
+    62.7,
+    "e",
+    1
+   ],
+   [
+    95.5,
+    95.3,
+    "e",
+    1
+   ],
+   [
+    62.8,
+    63.0,
+    "e",
+    1
+   ],
+   [
+    62.1,
+    62.2,
+    "e",
+    1
+   ],
+   [
+    84.5,
+    84.5,
+    "e",
+    1
+   ],
+   [
+    61.1,
+    61.1,
+    "e",
+    1
+   ],
+   [
+    112.8,
+    106.1,
+    "e",
+    0
+   ],
+   [
+    82.8,
+    82.9,
+    "e",
+    1
+   ],
+   [
+    68.4,
+    68.5,
+    "e",
+    1
+   ],
+   [
+    85.7,
+    85.7,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    66.1,
+    "e",
+    1
+   ],
+   [
+    133.3,
+    133.2,
+    "e",
+    1
+   ],
+   [
+    113.4,
+    113.0,
+    "e",
+    1
+   ],
+   [
+    97.1,
+    97.1,
+    "e",
+    1
+   ],
+   [
+    58.1,
+    58.0,
+    "e",
+    1
+   ],
+   [
+    59.7,
+    59.7,
+    "e",
+    1
+   ],
+   [
+    58.4,
+    58.4,
+    "e",
+    1
+   ],
+   [
+    106.6,
+    106.6,
+    "e",
+    1
+   ],
+   [
+    59.7,
+    59.7,
+    "e",
+    1
+   ],
+   [
+    66.9,
+    66.9,
+    "e",
+    1
+   ],
+   [
+    64.5,
+    64.5,
+    "e",
+    1
+   ],
+   [
+    89.9,
+    90.1,
+    "e",
+    1
+   ],
+   [
+    113.1,
+    113.1,
+    "e",
+    1
+   ],
+   [
+    70.3,
+    70.7,
+    "e",
+    0
+   ],
+   [
+    103.9,
+    104.0,
+    "e",
+    1
+   ],
+   [
+    83.8,
+    84.7,
+    "e",
+    1
+   ],
+   [
+    97.5,
+    97.4,
+    "e",
+    1
+   ],
+   [
+    60.0,
+    59.3,
+    "e",
+    0
+   ],
+   [
+    61.2,
+    61.3,
+    "e",
+    1
+   ],
+   [
+    87.9,
+    90.5,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    66.0,
+    "e",
+    1
+   ],
+   [
+    71.0,
+    71.2,
+    "e",
+    1
+   ],
+   [
+    75.7,
+    76.6,
+    "e",
+    1
+   ],
+   [
+    60.8,
+    61.1,
+    "e",
+    1
+   ],
+   [
+    66.3,
+    66.8,
+    "e",
+    1
+   ],
+   [
+    64.6,
+    65.6,
+    "e",
+    1
+   ],
+   [
+    64.8,
+    64.7,
+    "e",
+    1
+   ],
+   [
+    109.5,
+    109.5,
+    "e",
+    1
+   ],
+   [
+    87.2,
+    87.2,
+    "e",
+    1
+   ],
+   [
+    69.8,
+    69.8,
+    "e",
+    1
+   ],
+   [
+    116.4,
+    116.4,
+    "e",
+    1
+   ],
+   [
+    68.2,
+    68.3,
+    "e",
+    1
+   ],
+   [
+    57.1,
+    57.1,
+    "e",
+    1
+   ],
+   [
+    75.6,
+    75.5,
+    "e",
+    1
+   ],
+   [
+    104.2,
+    104.3,
+    "e",
+    1
+   ],
+   [
+    93.9,
+    93.9,
+    "e",
+    1
+   ],
+   [
+    71.0,
+    71.1,
+    "e",
+    1
+   ],
+   [
+    71.3,
+    71.2,
+    "e",
+    1
+   ],
+   [
+    73.4,
+    73.5,
+    "e",
+    1
+   ],
+   [
+    71.7,
+    72.1,
+    "e",
+    1
+   ],
+   [
+    76.8,
+    77.1,
+    "e",
+    1
+   ],
+   [
+    57.2,
+    57.1,
+    "e",
+    1
+   ],
+   [
+    70.1,
+    69.5,
+    "e",
+    1
+   ],
+   [
+    105.9,
+    105.4,
+    "e",
+    1
+   ],
+   [
+    77.6,
+    77.6,
+    "e",
+    1
+   ],
+   [
+    62.6,
+    62.6,
+    "e",
+    1
+   ],
+   [
+    66.1,
+    66.1,
+    "e",
+    1
+   ],
+   [
+    89.2,
+    89.0,
+    "e",
+    1
+   ],
+   [
+    96.4,
+    96.4,
+    "e",
+    1
+   ],
+   [
+    58.3,
+    58.3,
+    "e",
+    1
+   ],
+   [
+    95.6,
+    95.6,
+    "e",
+    1
+   ],
+   [
+    133.1,
+    132.7,
+    "e",
+    1
+   ],
+   [
+    62.3,
+    62.4,
+    "e",
+    1
+   ],
+   [
+    107.8,
+    108.7,
+    "e",
+    1
+   ],
+   [
+    81.3,
+    81.4,
+    "e",
+    1
+   ],
+   [
+    95.0,
+    95.1,
+    "e",
+    1
+   ],
+   [
+    87.8,
+    88.0,
+    "e",
+    1
+   ],
+   [
+    68.5,
+    68.4,
+    "e",
+    1
+   ],
+   [
+    85.5,
+    85.5,
+    "e",
+    1
+   ],
+   [
+    74.3,
+    73.8,
+    "e",
+    1
+   ],
+   [
+    61.2,
+    61.1,
+    "e",
+    1
+   ],
+   [
+    66.7,
+    66.1,
+    "e",
+    1
+   ],
+   [
+    98.0,
+    97.8,
+    "e",
+    1
+   ],
+   [
+    60.4,
+    60.4,
+    "e",
+    1
+   ],
+   [
+    60.0,
+    59.9,
+    "e",
+    1
+   ],
+   [
+    96.5,
+    96.4,
+    "e",
+    1
+   ],
+   [
+    56.2,
+    56.2,
+    "e",
+    1
+   ],
+   [
+    59.3,
+    59.4,
+    "e",
+    1
+   ],
+   [
+    83.8,
+    83.7,
+    "e",
+    1
+   ],
+   [
+    106.8,
+    108.4,
+    "e",
+    0
+   ],
+   [
+    60.1,
+    59.9,
+    "e",
+    1
+   ],
+   [
+    121.6,
+    124.1,
+    "e",
+    0
+   ],
+   [
+    60.8,
+    61.3,
+    "e",
+    0
+   ],
+   [
+    78.5,
+    78.6,
+    "f",
+    1
+   ],
+   [
+    78.7,
+    78.6,
+    "f",
+    1
+   ],
+   [
+    94.0,
+    94.5,
+    "f",
+    0
+   ],
+   [
+    72.2,
+    72.8,
+    "f",
+    0
+   ],
+   [
+    64.8,
+    112.9,
+    "f",
+    0
+   ],
+   [
+    67.8,
+    120.7,
+    "f",
+    0
+   ],
+   [
+    77.7,
+    78.0,
+    "f",
+    1
+   ],
+   [
+    65.6,
+    65.5,
+    "f",
+    0
+   ],
+   [
+    79.2,
+    79.3,
+    "f",
+    1
+   ],
+   [
+    74.0,
+    74.6,
+    "f",
+    0
+   ],
+   [
+    75.2,
+    76.4,
+    "f",
+    1
+   ],
+   [
+    40.6,
+    99.8,
+    "f",
+    0
+   ],
+   [
+    123.8,
+    124.4,
+    "f",
+    1
+   ],
+   [
+    54.9,
+    87.0,
+    "f",
+    0
+   ],
+   [
+    88.3,
+    88.4,
+    "f",
+    1
+   ],
+   [
+    69.4,
+    69.5,
+    "f",
+    0
+   ],
+   [
+    56.4,
+    89.3,
+    "f",
+    0
+   ],
+   [
+    101.2,
+    101.2,
+    "f",
+    1
+   ],
+   [
+    83.4,
+    83.2,
+    "f",
+    0
+   ]
+  ]
+ },
+ "replication": {
+  "generated": "2026-12-26T21:37:56.407452+00:00",
+  "source": "CODE-15% (Ribeiro et al., Zenodo doi 10.5281/zenodo.4916206), CC BY 4.0; read from the Hugging Face mirror dronefreak/CODE-15",
+  "cohort": {
+   "patients": 233228,
+   "aged40to79": 135899,
+   "analysed": 134528,
+   "deaths": 5169,
+   "medianFollowUpYears": 3.5,
+   "medianHr": 70.8,
+   "medianAge": 59.0,
+   "femalePct": 59.5
+  },
+  "frozen": {
+   "trainedOn": "NHANES 1999–2006",
+   "cAgeSex": 0.7068,
+   "cWithHr": 0.7266,
+   "delta": {
+    "value": 0.0197,
+    "ci": [
+     0.0176,
+     0.022
+    ]
+   },
+   "calibration": [
+    {
+     "pred": 0.0048,
+     "obs": 0.0064,
+     "n": 13453
+    },
+    {
+     "pred": 0.0075,
+     "obs": 0.0086,
+     "n": 13455
+    },
+    {
+     "pred": 0.0107,
+     "obs": 0.0104,
+     "n": 13462
+    },
+    {
+     "pred": 0.0152,
+     "obs": 0.0142,
+     "n": 13443
+    },
+    {
+     "pred": 0.0216,
+     "obs": 0.0199,
+     "n": 13454
+    },
+    {
+     "pred": 0.0307,
+     "obs": 0.0273,
+     "n": 13456
+    },
+    {
+     "pred": 0.0436,
+     "obs": 0.0334,
+     "n": 13446
+    },
+    {
+     "pred": 0.0621,
+     "obs": 0.0422,
+     "n": 13458
+    },
+    {
+     "pred": 0.0884,
+     "obs": 0.0599,
+     "n": 13450
+    },
+    {
+     "pred": 0.1461,
+     "obs": 0.0946,
+     "n": 13451
+    }
+   ],
+   "horizonMonths": 36
+  },
+  "per10": {
+   "n": 134528,
+   "deaths": 5169,
+   "hr": 1.249,
+   "lo": 1.229,
+   "hi": 1.269
+  },
+  "per10Nhanes": {
+   "n": 19602,
+   "deaths": 4562,
+   "hr": 1.207,
+   "lo": 1.18,
+   "hi": 1.235
+  },
+  "sensitivity": {
+   "noAF": {
+    "n": 132516,
+    "deaths": 4864,
+    "hr": 1.255,
+    "lo": 1.233,
+    "hi": 1.277
+   },
+   "normalEcg": {
+    "n": 47399,
+    "deaths": 919,
+    "hr": 1.3,
+    "lo": 1.231,
+    "hi": 1.373
+   },
+   "afterFirstYear": {
+    "n": 128079,
+    "deaths": 3526,
+    "hr": 1.178,
+    "lo": 1.154,
+    "hi": 1.202
+   }
+  },
+  "bands": {
+   "brazil": [
+    {
+     "band": "<60",
+     "n": 24104,
+     "deaths": 676,
+     "hr": 0.8,
+     "lo": 0.73,
+     "hi": 0.88
+    },
+    {
+     "band": "60–69",
+     "n": 39404,
+     "deaths": 1215,
+     "hr": 1.0,
+     "lo": null,
+     "hi": null
+    },
+    {
+     "band": "70–79",
+     "n": 35439,
+     "deaths": 1239,
+     "hr": 1.2,
+     "lo": 1.11,
+     "hi": 1.3
+    },
+    {
+     "band": "80–89",
+     "n": 20841,
+     "deaths": 974,
+     "hr": 1.59,
+     "lo": 1.47,
+     "hi": 1.73
+    },
+    {
+     "band": "≥90",
+     "n": 14740,
+     "deaths": 1065,
+     "hr": 2.32,
+     "lo": 2.13,
+     "hi": 2.52
+    }
+   ],
+   "us": [
+    {
+     "band": "<60",
+     "n": 2675,
+     "deaths": 680,
+     "hr": 0.98,
+     "lo": 0.89,
+     "hi": 1.07
+    },
+    {
+     "band": "60–69",
+     "n": 6011,
+     "deaths": 1247,
+     "hr": 1.0,
+     "lo": null,
+     "hi": null
+    },
+    {
+     "band": "70–79",
+     "n": 5942,
+     "deaths": 1313,
+     "hr": 1.2,
+     "lo": 1.11,
+     "hi": 1.3
+    },
+    {
+     "band": "80–89",
+     "n": 3269,
+     "deaths": 772,
+     "hr": 1.45,
+     "lo": 1.32,
+     "hi": 1.58
+    },
+    {
+     "band": "≥90",
+     "n": 1705,
+     "deaths": 550,
+     "hr": 2.15,
+     "lo": 1.94,
+     "hi": 2.38
+    }
+   ]
+  },
+  "replicates": true
+ },
+ "adultNet": {
+  "generated": "2026-12-26T21:49:39.625574+00:00",
+  "seed": 20261227,
+  "steps": 900,
+  "source": "PhysioNet/CinC 2016 sets a–f + CirCor training patients (ODC-By 1.0)",
+  "rule": "adopted if the mean left-out AUC is ≥ 0.70 and the 95 % CI of the mean difference to the children’s network is above 0",
+  "summary": {
+   "auc": 0.705,
+   "aucCI": [
+    0.669,
+    0.74
+   ],
+   "aucChild": 0.711,
+   "aucChildCI": [
+    0.675,
+    0.749
+   ],
+   "delta": -0.006,
+   "deltaCI": [
+    -0.034,
+    0.023
+   ],
+   "adopted": false
+  },
+  "byDb": [
+   {
+    "db": "a",
+    "what": "MITHSDB — valve prolapse, benign murmurs, aortic disease",
+    "recordings": 409,
+    "patients": 60,
+    "abnormal": 292,
+    "auc": 0.737,
+    "aucCI": [
+     0.677,
+     0.821
+    ],
+    "aucChild": 0.687,
+    "aucChildCI": [
+     0.623,
+     0.761
+    ],
+    "delta": 0.05,
+    "deltaCI": [
+     0.014,
+     0.106
+    ],
+    "ageOnly": null,
+    "childFlag": {
+     "sens": {
+      "k": 60,
+      "n": 292,
+      "value": 20.5,
+      "lo": 16.3,
+      "hi": 25.6
+     },
+     "spec": {
+      "k": 116,
+      "n": 117,
+      "value": 99.1,
+      "lo": 94.8,
+      "hi": 100
+     }
+    },
+    "flag": [],
+    "flagChild": []
+   },
+   {
+    "db": "b",
+    "what": "AADHSDB — coronary artery disease",
+    "recordings": 490,
+    "patients": 106,
+    "abnormal": 104,
+    "auc": 0.709,
+    "aucCI": [
+     0.608,
+     0.797
+    ],
+    "aucChild": 0.75,
+    "aucChildCI": [
+     0.678,
+     0.816
+    ],
+    "delta": -0.041,
+    "deltaCI": [
+     -0.133,
+     0.042
+    ],
+    "ageOnly": null,
+    "childFlag": {
+     "sens": {
+      "k": 89,
+      "n": 104,
+      "value": 85.6,
+      "lo": 77.4,
+      "hi": 91.2
+     },
+     "spec": {
+      "k": 220,
+      "n": 386,
+      "value": 57.0,
+      "lo": 52.0,
+      "hi": 61.8
+     }
+    },
+    "flag": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 92.4,
+       "lo": 70.1,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 22.7,
+       "lo": 1.9,
+       "hi": 57.2
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 92.2,
+       "lo": 76.8,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 25.3,
+       "lo": 1.9,
+       "hi": 51.9
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 91.8,
+       "lo": 79.4,
+       "hi": 99.6
+      },
+      "sens": {
+       "mean": 27.4,
+       "lo": 8.7,
+       "hi": 46.7
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 91.7,
+       "lo": 81.7,
+       "hi": 99.4
+      },
+      "sens": {
+       "mean": 28.4,
+       "lo": 13.5,
+       "hi": 39.0
+      }
+     }
+    ],
+    "flagChild": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 92.5,
+       "lo": 72.8,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 17.7,
+       "lo": 0.9,
+       "hi": 60.6
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 92.5,
+       "lo": 76.8,
+       "hi": 99.7
+      },
+      "sens": {
+       "mean": 17.9,
+       "lo": 3.8,
+       "hi": 56.8
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 92.2,
+       "lo": 81.1,
+       "hi": 98.8
+      },
+      "sens": {
+       "mean": 17.8,
+       "lo": 5.8,
+       "hi": 42.3
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 92.1,
+       "lo": 80.9,
+       "hi": 98.2
+      },
+      "sens": {
+       "mean": 17.5,
+       "lo": 10.1,
+       "hi": 41.3
+      }
+     }
+    ],
+    "murmurHeard": {
+     "n": 100,
+     "heard": 74,
+     "auc": {
+      "value": 0.718,
+      "lo": 0.613,
+      "hi": 0.824
+     },
+     "aucChild": {
+      "value": 0.691,
+      "lo": 0.581,
+      "hi": 0.801
+     }
+    }
+   },
+   {
+    "db": "c",
+    "what": "AUTHHSDB — aortic stenosis, mitral regurgitation (echo-confirmed, ~75 y)",
+    "recordings": 31,
+    "patients": null,
+    "abnormal": 24,
+    "auc": 0.982,
+    "aucCI": [
+     0.929,
+     1.0
+    ],
+    "aucChild": 1.0,
+    "aucChildCI": [
+     1.0,
+     1.0
+    ],
+    "delta": -0.018,
+    "deltaCI": [
+     -0.071,
+     0.0
+    ],
+    "ageOnly": 1.0,
+    "childFlag": {
+     "sens": {
+      "k": 19,
+      "n": 24,
+      "value": 79.2,
+      "lo": 59.1,
+      "hi": 91.2
+     },
+     "spec": {
+      "k": 7,
+      "n": 7,
+      "value": 100.0,
+      "lo": 59.6,
+      "hi": 100
+     }
+    },
+    "flag": [],
+    "flagChild": []
+   },
+   {
+    "db": "d",
+    "what": "UHAHSDB — mixed pathology, 44–90 y",
+    "recordings": 55,
+    "patients": null,
+    "abnormal": 28,
+    "auc": 0.676,
+    "aucCI": [
+     0.528,
+     0.816
+    ],
+    "aucChild": 0.553,
+    "aucChildCI": [
+     0.398,
+     0.71
+    ],
+    "delta": 0.123,
+    "deltaCI": [
+     0.015,
+     0.224
+    ],
+    "ageOnly": null,
+    "childFlag": {
+     "sens": {
+      "k": 12,
+      "n": 28,
+      "value": 42.9,
+      "lo": 26.5,
+      "hi": 60.9
+     },
+     "spec": {
+      "k": 17,
+      "n": 27,
+      "value": 63.0,
+      "lo": 44.2,
+      "hi": 78.5
+     }
+    },
+    "flag": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 91.2,
+       "lo": 64.7,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 41.0,
+       "lo": 35.7,
+       "hi": 50.0
+      }
+     }
+    ],
+    "flagChild": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 91.4,
+       "lo": 64.7,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 8.4,
+       "lo": 3.6,
+       "hi": 35.7
+      }
+     }
+    ]
+   },
+   {
+    "db": "e",
+    "what": "DLUTHSDB — coronary artery disease, ~60 y",
+    "recordings": 2141,
+    "patients": null,
+    "abnormal": 183,
+    "auc": 0.55,
+    "aucCI": [
+     0.51,
+     0.592
+    ],
+    "aucChild": 0.743,
+    "aucChildCI": [
+     0.703,
+     0.782
+    ],
+    "delta": -0.193,
+    "deltaCI": [
+     -0.216,
+     -0.17
+    ],
+    "ageOnly": 0.984,
+    "childFlag": {
+     "sens": {
+      "k": 97,
+      "n": 183,
+      "value": 53.0,
+      "lo": 45.8,
+      "hi": 60.1
+     },
+     "spec": {
+      "k": 1552,
+      "n": 1958,
+      "value": 79.3,
+      "lo": 77.4,
+      "hi": 81.0
+     }
+    },
+    "flag": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 91.5,
+       "lo": 66.5,
+       "hi": 99.8
+      },
+      "sens": {
+       "mean": 11.0,
+       "lo": 2.7,
+       "hi": 38.3
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 90.5,
+       "lo": 74.2,
+       "hi": 98.6
+      },
+      "sens": {
+       "mean": 12.4,
+       "lo": 3.3,
+       "hi": 29.0
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 90.1,
+       "lo": 79.4,
+       "hi": 98.2
+      },
+      "sens": {
+       "mean": 12.9,
+       "lo": 3.3,
+       "hi": 24.0
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 90.3,
+       "lo": 80.1,
+       "hi": 97.2
+      },
+      "sens": {
+       "mean": 12.8,
+       "lo": 4.4,
+       "hi": 23.2
+      }
+     }
+    ],
+    "flagChild": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 91.6,
+       "lo": 71.1,
+       "hi": 99.7
+      },
+      "sens": {
+       "mean": 34.9,
+       "lo": 16.9,
+       "hi": 61.5
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 90.6,
+       "lo": 76.1,
+       "hi": 98.9
+      },
+      "sens": {
+       "mean": 37.6,
+       "lo": 21.9,
+       "hi": 57.7
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 90.1,
+       "lo": 77.9,
+       "hi": 97.6
+      },
+      "sens": {
+       "mean": 38.6,
+       "lo": 26.2,
+       "hi": 53.6
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 90.2,
+       "lo": 80.7,
+       "hi": 96.4
+      },
+      "sens": {
+       "mean": 38.8,
+       "lo": 30.3,
+       "hi": 50.3
+      }
+     }
+    ]
+   },
+   {
+    "db": "f",
+    "what": "SUAHSDB — mixed pathology, 16–88 y",
+    "recordings": 114,
+    "patients": null,
+    "abnormal": 34,
+    "auc": 0.575,
+    "aucCI": [
+     0.454,
+     0.693
+    ],
+    "aucChild": 0.531,
+    "aucChildCI": [
+     0.401,
+     0.658
+    ],
+    "delta": 0.044,
+    "deltaCI": [
+     -0.04,
+     0.136
+    ],
+    "ageOnly": 0.503,
+    "childFlag": {
+     "sens": {
+      "k": 34,
+      "n": 34,
+      "value": 100.0,
+      "lo": 87.9,
+      "hi": 100
+     },
+     "spec": {
+      "k": 0,
+      "n": 80,
+      "value": 0.0,
+      "lo": 0,
+      "hi": 5.5
+     }
+    },
+    "flag": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 90.2,
+       "lo": 67.1,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 18.6,
+       "lo": 5.9,
+       "hi": 41.2
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 90.5,
+       "lo": 74.1,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 19.4,
+       "lo": 5.9,
+       "hi": 35.3
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 90.2,
+       "lo": 72.0,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 20.5,
+       "lo": 5.9,
+       "hi": 35.3
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 90.4,
+       "lo": 76.7,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 21.8,
+       "lo": 11.8,
+       "hi": 29.4
+      }
+     }
+    ],
+    "flagChild": [
+     {
+      "n": 10,
+      "spec": {
+       "mean": 90.1,
+       "lo": 68.6,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 26.6,
+       "lo": 2.9,
+       "hi": 38.2
+      }
+     },
+     {
+      "n": 20,
+      "spec": {
+       "mean": 90.6,
+       "lo": 70.0,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 28.7,
+       "lo": 20.6,
+       "hi": 38.2
+      }
+     },
+     {
+      "n": 30,
+      "spec": {
+       "mean": 90.5,
+       "lo": 76.0,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 29.3,
+       "lo": 23.5,
+       "hi": 35.3
+      }
+     },
+     {
+      "n": 50,
+      "spec": {
+       "mean": 90.6,
+       "lo": 76.7,
+       "hi": 100.0
+      },
+      "sens": {
+       "mean": 30.1,
+       "lo": 23.5,
+       "hi": 35.3
+      }
+     }
+    ]
+   }
+  ]
+ },
  "adultMurmur": [
   {
    "db": "a",
@@ -1786,9 +6754,11 @@
    "abnormal": 292,
    "auc": {
     "value": 0.687,
-    "lo": 0.634,
-    "hi": 0.741
-   }
+    "lo": 0.62,
+    "hi": 0.764,
+    "patients": 60
+   },
+   "ageOnly": null
   },
   {
    "db": "b",
@@ -1797,9 +6767,11 @@
    "abnormal": 104,
    "auc": {
     "value": 0.75,
-    "lo": 0.692,
-    "hi": 0.807
-   }
+    "lo": 0.682,
+    "hi": 0.816,
+    "patients": 106
+   },
+   "ageOnly": null
   },
   {
    "db": "c",
@@ -1808,8 +6780,14 @@
    "abnormal": 24,
    "auc": {
     "value": 1.0,
-    "lo": 1.0,
+    "lo": 0.818,
     "hi": 1.0
+   },
+   "ageOnly": {
+    "auc": 1.0,
+    "medianAbnormal": 78.0,
+    "medianNormal": 31.0,
+    "n": 31
    }
   },
   {
@@ -1821,7 +6799,8 @@
     "value": 0.553,
     "lo": 0.4,
     "hi": 0.706
-   }
+   },
+   "ageOnly": null
   },
   {
    "db": "e",
@@ -1832,6 +6811,12 @@
     "value": 0.743,
     "lo": 0.7,
     "hi": 0.785
+   },
+   "ageOnly": {
+    "auc": 0.984,
+    "medianAbnormal": 62.0,
+    "medianNormal": 25.0,
+    "n": 2054
    }
   },
   {
@@ -1843,6 +6828,12 @@
     "value": 0.531,
     "lo": 0.414,
     "hi": 0.648
+   },
+   "ageOnly": {
+    "auc": 0.503,
+    "medianAbnormal": 60.0,
+    "medianNormal": 58.0,
+    "n": 114
    }
   }
  ],
@@ -1863,17 +6854,19 @@
   "PhysioNet/CinC Challenge 2016 — Liu et al., Physiol Meas 2016;37:2181, doi 10.1088/0967-3334/37/12/2181; ODC-By 1.0",
   "KAUH lung sounds — Fraiwan et al., Mendeley Data jwyy9np4gv v3; CC BY 4.0",
   "RespiratoryDatabase@TR — Altan, Kutlu et al., Mendeley Data 10.17632/p9z4h98s6j.2; CC BY 4.0",
+  "CODE-15 % — Ribeiro et al., Zenodo, doi 10.5281/zenodo.4916206; CC BY 4.0 (heart rate and mortality only; no ECG in this brief)",
   "EPHNOGRAM 1.0.0 — Kazemnejad et al., PhysioNet, doi 10.13026/tjtq-5911; ODC-By 1.0 (analysis only; no EPHNOGRAM audio in this brief)"
  ],
  "validation": {
   "murmur_child": "349 children never seen in training: AUC 0.91 (excellent); at this flag it finds 70 % of murmurs and leaves 94 % of normal valves unflagged.",
   "hr_child": "Against experts' beat marks (1,166 recordings): ICC 0.95, 97 % within 5 bpm.",
   "hrv_child": "Against experts' beats: ICC 0.853 in children, bias -1.8 ms; not valid in infants.",
-  "hr_adult": "Against a research-grade ECG (12 men at rest): bias -0.5 bpm, ±10.3 bpm per 30-s clip, within 1.2 bpm per session.",
-  "hrv_adult": "Adult RMSSD against a research-grade ECG: ICC 0.734, bias 8.8 ms — just misses the rule set beforehand (ICC ≥ 0.75), so it is not shown for adults.",
-  "wheeze_adult": "111 KAUH adults, model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged.",
+  "hr_adult": "2,228 adult recordings against hand-corrected beat marks: ICC 0.993, 99.6 % within 5 bpm; 161 against an ECG: 95 % of differences between -0.7 and 0.8 bpm. Withheld when the beats are too irregular to trust (19 % of recordings).",
+  "hrv_adult": "Adult RMSSD against an ECG: ICC 0.734 (EPHNOGRAM, bias 8.8 ms) and 0.64 (CinC set a, bias 13.0 ms). Does not meet the rule set beforehand (ICC ≥ 0.75, bias ≤ 10 ms), so it is not shown for adults.",
+  "wheeze_adult": "111 KAUH patients (12–90 y), model frozen beforehand: AUC 0.761 (moderate); finds 78 % of wheeze or rhonchi, leaves 56 % of others unflagged.",
   "murmur_adult_a": "Adults in this database (409 recordings, never trained on): AUC 0.687 (weak); at the children's flag it finds 20 % of abnormal and leaves 99 % of normal unflagged.",
-  "murmur_adult_c": "Adults in this database (31 recordings, never trained on): AUC 1.0 (excellent); at the children's flag it finds 79 % of abnormal and leaves 100 % of normal unflagged."
+  "murmur_adult_c": "Adults in this database (31 recordings, never trained on): AUC 1.0 (excellent); at the children's flag it finds 79 % of abnormal and leaves 100 % of normal unflagged. Age alone separates its groups just as well (median 78 against 31 years), so part of this may be age.",
+  "murmur_adult": "Trained on children, tested unchanged on 6 adult databases: mean AUC 0.71 (moderate), from 0.53 to 1.00 depending on the stethoscope and the patients."
  },
  "evidence": {
   "murmurChild": {
@@ -1893,12 +6886,13 @@
    "valveAuc": {
     "a": {
      "value": 0.687,
-     "lo": 0.634,
-     "hi": 0.741
+     "lo": 0.62,
+     "hi": 0.764,
+     "patients": 60
     },
     "c": {
      "value": 1.0,
-     "lo": 1.0,
+     "lo": 0.818,
      "hi": 1.0
     }
    }
@@ -1918,7 +6912,42 @@
      -1.2,
      0.9
     ]
-   }
+   },
+   "checked": {
+    "n": 2228,
+    "units": 1909,
+    "icc": 0.993,
+    "iccCI": [
+     0.985,
+     0.999
+    ],
+    "bias": 0.1,
+    "loa": [
+     -4.0,
+     4.3
+    ],
+    "medianAbs": 0.1,
+    "within5": 99.6,
+    "pass": true
+   },
+   "ecgChecked": {
+    "n": 161,
+    "units": 38,
+    "icc": 1.0,
+    "iccCI": [
+     0.999,
+     1.0
+    ],
+    "bias": 0.0,
+    "loa": [
+     -0.7,
+     0.8
+    ],
+    "medianAbs": 0.07,
+    "within5": 100.0,
+    "pass": true
+   },
+   "withheldPct": 19.1
   },
   "hrChild": {
    "recordings": 1166,
