@@ -5,7 +5,7 @@ plus what the app needs to analyse a recording itself: the murmur network, the l
 run by lite/engine.js (the full app's own analysis code, copied by pipeline/lite_engine.js).
 For KAUH lung recordings the detected continuous-sound segments (full app's precomputed findings) are added for the player.
 
-  python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && npm run test:lite
+  python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && node pipeline/lite_strips.js && npm run test:lite
 """
 import json, shutil
 from paths import ROOT, FEATURES, WEB_DATA

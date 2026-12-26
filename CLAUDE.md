@@ -683,8 +683,16 @@ Which disease? (failed models, shown as such), Longevity, Data and methods. `lit
 (headless Chromium, Function.prototype.toString, transitive closure) — rerun it after any analysis change; `npm run test:lite`
 checks engine = full app on an original WAV (murmur probability identical) and Analyze vs stored results on the MP3 copies.
 Build: `npm run build:lite` (lean_build → lite_engine → lite_build → test). Published as its own artifact; web/ unchanged.
-**Theme (owner, 2026-11-23): bright, always light** — light sidebar, `data-theme="light"` set on load so a dark-mode device
-still gets the light page; spectrogram uses `SPEC_MAP` (white = quiet → deep teal = loud) instead of the dark 'roseus' map.
+**Design (owner asked for a new one, 2026-12-26): ECG paper, always light.** Top bar instead of the sidebar; full-width bands, no cards:
+pink paper = the recording and each page's title, white = evidence, one dark wine band closes a page. Barlow / Barlow Semi Condensed.
+Colour roles: ink = the sound, cobalt = measured and links, red = S1 and "flagged"; `--s2`/`--s3` are the other chart series (checked for
+colour vision with cobalt). `makePlayer` draws the strip: wavesurfer waveform on a grid that is a true time scale (`PAPER` = 150 px/s, so
+one 30-px box = 0.2 s as on ECG paper; "Whole recording" switches to 1-s lines and says so). Marks sit in lanes (`drawMarks`): bars above =
+murmur-like / wheeze, tints = S1/S2, bars below = breath phases. `pipeline/lite_strips.js` → `lite/data/strips.json` (outlines and marks of
+the ten recordings, from the page's own `annotate`) feeds the Home strip and the batch list; rerun it after an engine change — `test:lite`
+compares it with the live marks. Home opens its strip at the longest run of regular beats (`regularStart`) and says so.
+**Breath phases are hidden until ticked and labelled "not validated"**: no dataset here has expert phases, and the split gave a healthy
+adult 6.0 s of inspiration against 0.5 s of expiration.
 **Longevity page is adults only (owner, 2026-12-10)**: `isAdult(c)` drops CirCor age bands and anyone under 18 (KAUH D101, 12 y)
 from every count; the page says how many batch recordings were left out. "Adult data available for longevity" table, built from
 lite.json: only NHANES and CODE-15 % have survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity

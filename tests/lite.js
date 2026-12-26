@@ -8,26 +8,36 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
 (async () => {
   const { page: pg, errors, url, close } = await open({ port: 8786, root: path.join(ROOT, 'lite') });
   await pg.route('**/__wav/**', r => { const f = path.join(WAV, path.basename(r.request().url())); fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'audio/wav', body: fs.readFileSync(f) }) : r.fulfill({ status: 404 }) });
-  const go = async h => { await pg.goto(url(h)); await pg.waitForFunction(() => window.__lite, null, { timeout: 30000 }) };
+  const go = async h => { await pg.evaluate(() => { window.__ready = 0; window.__annot = null }).catch(() => {}); await pg.goto(url(h)); await pg.waitForFunction(() => window.__lite, null, { timeout: 30000 }) };
   try {
     await go('#home'); await pg.waitForSelector('table tbody tr');
     const home = await pg.evaluate(() => ({ rows: document.querySelectorAll('table tbody tr').length, notDx: /not a diagnostic device/i.test(document.body.innerText) }));
     check(home.rows >= 5 && home.notDx, `home: ${home.rows} validated measurements listed, "not a diagnostic device" shown`);
+    // the home strip: a real recording on a true ECG-paper scale, opened at its longest regular run
+    await pg.waitForFunction(() => (window.__ready || 0) >= 1, null, { timeout: 60000 }); await pg.waitForTimeout(400);
+    const hs = await pg.evaluate(() => { const W = WS.getWrapper(), g = W.firstElementChild, s1 = stripMarks(BR.cases[0].id).filter(m => m.layer === 's1').map(m => m.t0), t = WS.getCurrentTime(), k = s1.findIndex(v => Math.abs(v - t) < 0.01), d = s1.slice(k + 1, k + 8).map((v, i) => v - s1[k + i]);
+      return { box: parseFloat(g.style.backgroundSize), pps: W.clientWidth / WS.getDuration(), marks: W.querySelectorAll('[part~="region"]').length, k, rate: 60 / (d.reduce((a, b) => a + b, 0) / d.length), shown: parseFloat(document.querySelector('.read .fig').textContent) } });
+    check(Math.abs(hs.box / hs.pps - 0.2) < 0.002 && hs.marks > 10 && hs.k >= 0 && Math.abs(hs.rate - hs.shown) <= 5, `home strip: one large box = ${(hs.box / hs.pps).toFixed(3)} s; ${hs.marks} S1/S2 marks; rate from the boxes ${hs.rate.toFixed(0)} vs ${hs.shown} bpm shown`);
     await pg.screenshot({ path: path.join(OUT, 'lite-home.png'), fullPage: true });
-    await go('#patients'); const n0 = await pg.$$eval('tbody tr', r => r.length); await pg.click('.chip[data-f="heart"]'); const nh = await pg.$$eval('tbody tr', r => r.length);
-    check(n0 === 10 && nh === 5, `batch list: ${n0} recordings, heart filter ${nh}`);
+    await go('#patients'); const n0 = await pg.$$eval('tbody tr', r => r.length), minis = await pg.$$eval('.mini > div', r => r.length); await pg.click('.chip[data-f="heart"]'); const nh = await pg.$$eval('tbody tr', r => r.length);
+    check(n0 === 10 && nh === 5 && minis === 10, `batch list: ${n0} recordings with their waveforms, heart filter ${nh}`);
     // heart patient: beats marked, every output with its validation line
-    await go('#patient-1'); await pg.waitForFunction(() => (window.__ready || 0) >= 1, null, { timeout: 60000 });
+    await go('#patient-1'); await pg.waitForFunction(() => window.__annot && (window.__ready || 0) >= 1, null, { timeout: 60000 });
     const p1 = await pg.evaluate(() => ({ finds: document.querySelectorAll('.find').length, vals: document.querySelectorAll('.val-line').length, mark: document.querySelector('#pmark').textContent }));
     const an1 = await pg.evaluate(() => window.__annot);
     check(p1.finds >= 2 && p1.finds === p1.vals && /beats found/.test(p1.mark) && an1 && an1.layers.includes('s1') && an1.layers.includes('s2'), `heart patient: ${p1.finds} findings with validation; annotated ${an1 && an1.n} regions (${an1 && an1.layers.join(', ')})`);
+    const same = await pg.evaluate(() => { const c = window.__lite.cases[1], a = STR[c.id].marks, b = window.__annot.marks; return { n: a.length, ok: a.length === b.length && a.every((m, k) => m[0] === b[k][0] && Math.abs(m[1] - b[k][1]) < 0.002 && Math.abs(m[2] - b[k][2]) < 0.002) } });
+    check(same.ok, `stored strip marks (data/strips.json) = marks computed live (${same.n})`);
+    await pg.click('.chip[data-v="whole"]'); await pg.waitForTimeout(700); const wh = await pg.evaluate(() => ({ w: WS.getWrapper().clientWidth - document.querySelector('#pw').clientWidth, t: document.querySelector('#pgrid').textContent })); await pg.click('.chip[data-v="paper"]');
+    check(Math.abs(wh.w) <= 2 && /1 s apart/.test(wh.t), 'whole-recording view fits the strip and says that its lines are 1 s apart');
     await pg.waitForTimeout(2500); await pg.screenshot({ path: path.join(OUT, 'lite-patient-heart.png'), fullPage: true });
     const ia = await pg.evaluate(() => window.__lite.cases.findIndex(c => c.regions && c.regions.length));
     await pg.evaluate(() => { window.__annot = null; window.__ready = 0 }); await pg.evaluate(i => location.hash = '#patient-' + i, ia);
     await pg.waitForFunction(() => window.__annot && (window.__ready || 0) >= 1, null, { timeout: 60000 });
     const pl = await pg.evaluate(() => document.querySelector('#pmark').textContent);
     const anl = await pg.evaluate(() => window.__annot);
-    check(/breath cycles/.test(pl) && anl && anl.layers.includes('insp') && anl.layers.includes('wz'), `lung patient annotated: ${anl && anl.layers.join(', ')} — ${pl.slice(0, 60)}…`);
+    const ph = await pg.evaluate(() => ({ off: !LAYERS.insp.on && !LAYERS.exp.on, said: /inspiration \(not validated\)/.test(document.querySelector('#plegend').textContent) }));
+    check(/breath cycles/.test(pl) && anl && anl.layers.includes('wz') && ph.off && ph.said, `breath phases hidden and labelled not validated; lung patient annotated: ${anl && anl.layers.join(', ')} — ${pl.slice(0, 60)}…`);
     await pg.waitForTimeout(2500); await pg.screenshot({ path: path.join(OUT, 'lite-patient-lung.png'), fullPage: true });
     // Analyze on batch recordings (playback MP3) agrees with the stored results from the original files
     for (const i of [1, ia]) {
@@ -66,7 +76,7 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     // disease atlas: result stated as failed validation when it failed, batch answers out-of-fold, two charts from the training result
     await go('#disease'); await pg.waitForSelector('#dLodo');
     const d = await pg.evaluate(() => { const P = window.__lite.disease.populations; return { failedShown: /failed validation/.test(document.body.innerText), anyFail: !P.children.passed || !P.adults.passed,
-      rows: document.querySelectorAll('.card table')[0].querySelectorAll('tbody tr').length, nOof: window.__lite.cases.filter(c => c.diseaseOof).length, charts: [...document.querySelectorAll('canvas')].filter(x => x.width).length, refs: document.querySelectorAll('.refs a[href^="https://doi.org/"]').length } });
+      rows: document.querySelectorAll('#dBatch tbody tr').length, nOof: window.__lite.cases.filter(c => c.diseaseOof).length, charts: [...document.querySelectorAll('canvas')].filter(x => x.width).length, refs: document.querySelectorAll('.refs a[href^="https://doi.org/"]').length } });
     check((d.failedShown || !d.anyFail) && d.rows === d.nOof && d.nOof >= 4 && d.charts === 2 && d.refs >= 3, `disease page: ${d.rows} batch answers (out-of-fold), ${d.charts} charts, ${d.refs} DOI links, failed validation stated: ${d.failedShown}`);
     await pg.screenshot({ path: path.join(OUT, 'lite-disease.png'), fullPage: true });
     // longevity: the page's Cox formula reproduces lifelines' own prediction, and the exercise scenarios lower the risk
@@ -83,8 +93,8 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     await pg.screenshot({ path: path.join(OUT, 'lite-longevity.png'), fullPage: true });
     await pg.setViewportSize({ width: 400, height: 900 }); await go('#patient-1'); await pg.waitForTimeout(800);
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    const over = []; for (const h of ['home', 'patients', 'analyze', 'disease', 'longevity', 'conclusions', 'data']) { await go('#' + h); await pg.waitForTimeout(400); const w = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) over.push(`${h} ${w}`) }
-    check(wide <= 1 && !over.length, `phone width: no sideways scroll on any page${over.length ? ': ' + over.join(', ') : ''}`); await go('#patient-1'); await pg.waitForTimeout(800); await pg.screenshot({ path: path.join(OUT, 'lite-phone.png') });
+    let lbl = false; const over = []; for (const h of ['home', 'patients', 'analyze', 'disease', 'longevity', 'conclusions', 'data']) { await go('#' + h); await pg.waitForTimeout(400); const w = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) over.push(`${h} ${w}`); if (h === 'patients') lbl = await pg.$$eval('.stack td:not(.whole)', T => T.every(t => t.dataset.l)) }
+    check(wide <= 1 && !over.length && lbl, `phone width: table cells carry their column names; no sideways scroll on any page${over.length ? ': ' + over.join(', ') : ''}`); await go('#patient-1'); await pg.waitForTimeout(800); await pg.screenshot({ path: path.join(OUT, 'lite-phone.png') });
     check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
   } catch (e) { check(false, 'lite: ' + e.message) } finally { await close() }
 })();
