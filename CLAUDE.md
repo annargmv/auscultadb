@@ -583,7 +583,7 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifacts (both private to the owner, both updated 2026-12-27 to commit d57218c): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+- Current artifacts (both private to the owner, both updated 2026-12-27 to commit 1cb687f): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
   (26 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 486 files after the CirCor
   re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
