@@ -14,7 +14,7 @@ async function open({ port = 8770, offline = true, viewport = { width: 1360, hei
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const ctx = await browser.newContext({ viewport });
   if (offline) {
     await ctx.route('https://unpkg.com/**', r => { const m = r.request().url().match(/wavesurfer\.js@[^/]+\/(.+)$/); r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(NM, 'wavesurfer.js', m[1])) }) });
-    await ctx.route('https://cdn.jsdelivr.net/**', r => { const m = r.request().url().match(/npm\/([^@]+)@[^/]+\/(.+)$/); r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(path.join(NM, m[1], m[2])) }) });
+    await ctx.route('https://cdn.jsdelivr.net/**', r => { const m = r.request().url().match(/npm\/([^@]+)@[^/]+\/(.+)$/); r.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(NM, m[1], m[2])) }) });
     await ctx.route('https://fonts.googleapis.com/**', r => r.abort());
   }
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));

@@ -1,0 +1,30 @@
+// The 3D body on the chest maps: drawn from the real model, places in the right spots, clicking plays, and a fallback without the library.
+const { open, check } = require('./helpers'); const path = require('path'); const OUT = path.join(__dirname, 'out'); require('fs').mkdirSync(OUT, { recursive: true });
+const ready = pg => pg.waitForFunction(() => document.querySelector('#map3d canvas') && document.querySelector('#map3d .b3-m.on'), null, { timeout: 60000 });
+const at = (pg, loc) => pg.evaluate(l => { const b = document.querySelector(`#map3d .b3-m[data-loc="${l}"]`).getBoundingClientRect(), s = document.querySelector('.b3-stage').getBoundingClientRect(); return [(b.x + b.width / 2 - s.x) / s.width, (b.y + b.height / 2 - s.y) / s.height] }, loc);
+const go = async (pg, url, f) => { await pg.goto(url('#patients')); await pg.waitForSelector('tr.click'); const id = await pg.evaluate(f => __app.patients.find(new Function('return ' + f)()).id, f.toString()); await pg.goto(url('#patient-' + id)); return id };
+const parts = [
+  async () => { // desktop: a child's chest map, a heart map, an adult's place
+    const { page: pg, errors, url, close } = await open({ port: 8794 });
+    const id = await go(pg, url, p => p.source === 'sprsound' && p.sites.length === 4); await ready(pg);
+    const s = await pg.evaluate(() => { const g = document.querySelector('#map3d canvas'), c = document.createElement('canvas'); c.width = 60; c.height = 60; return { tri: __body3d.triangles, w: g.clientWidth, n: document.querySelectorAll('#map3d .b3-m').length, cr: document.querySelector('.b3-cr').innerText } });
+    check(s.tri > 60000 && s.w > 300, `3D body drawn by three.js: ${s.tri} triangles`); check(s.n === 4 && /BodyParts3D/.test(s.cr) && /CC BY-SA/.test(s.cr), 'four places on the back and sides, source and licence shown');
+    await pg.click('[data-view="Back"]'); await pg.waitForTimeout(900); const [l, r, ll, rl] = [await at(pg, 'p1'), await at(pg, 'p3'), await at(pg, 'p2'), await at(pg, 'p4')];
+    check(ll[0] < l[0] && l[0] < .5 && r[0] > .5 && rl[0] > r[0], 'seen from the back, the left places are on the left, the side places outermost');
+    await pg.screenshot({ path: path.join(OUT, 'body3d.png') });
+    const cur = await pg.evaluate(id => __app.patients.find(p => p.id === id).curLoc, id), next = cur === 'p1' ? 'p3' : 'p1'; await pg.click(`#map3d .b3-m[data-loc="${next}"]`);
+    await pg.waitForFunction(([id, l]) => __app.patients.find(p => p.id === id).curLoc === l && document.querySelector(`#map3d .b3-m[data-loc="${l}"][aria-pressed="true"].on`), [id, next], { timeout: 60000 }); check(/lower lobe/.test(await pg.innerText('.b3-cap')), 'clicking a place on the body plays that recording and names the lobe under it');
+    await pg.focus('.b3-stage'); const y0 = await pg.evaluate(() => __body3d.state.yaw); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); check(Math.abs(await pg.evaluate(() => __body3d.state.yaw) - y0) > .2, 'arrow keys turn the body');
+    await pg.click('[data-layer="Lungs"]'); await pg.click('[data-layer="Heart"]'); check(await pg.evaluate(() => document.querySelector('[data-layer="Heart"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-layer="Lungs"]').getAttribute('aria-pressed') === 'false'), 'organs can be shown and hidden');
+    await go(pg, url, p => p.source === 'circor' && p.sites.length === 4); await ready(pg); await pg.click('[data-view="Front"]'); await pg.waitForTimeout(900); const v = {}; for (const k of ['AV', 'PV', 'TV', 'MV']) v[k] = await at(pg, k);
+    check(v.AV[0] < .5 && v.PV[0] > .5 && Math.abs(v.AV[1] - v.PV[1]) < .03 && v.TV[1] > v.PV[1] && v.MV[1] > v.TV[1] && v.MV[0] > v.TV[0], 'valve places: aortic right and pulmonary left of the sternum, tricuspid below, mitral lowest and outermost');
+    check(/valve and the place on the chest/.test(await pg.innerText('.b3-cap')), 'the valve is joined to the place where it is listened to');
+    await go(pg, url, p => p.source === 'kauh' && p.sites[0].zone === 'ARM'); await ready(pg); check(/right middle lobe/.test(await pg.innerText('.b3-cap')), 'an adult recorded over the right middle chest: the right middle lobe is marked');
+    check(!errors.length, 'no page errors ' + errors.join(' | ')); await close() },
+  async () => { // phone, then the library blocked
+    const { page: pg, errors, url, close } = await open({ port: 8795, viewport: { width: 390, height: 844 } });
+    const id = await go(pg, url, p => p.source === 'circor' && p.sites.length === 4); await ready(pg); const q = await pg.evaluate(() => { const b = [...document.querySelectorAll('#map3d .b3-m')].map(x => x.getBoundingClientRect()); return { over: document.documentElement.scrollWidth - innerWidth, gap: Math.min(...b.flatMap((a, i) => b.slice(i + 1).map(c => Math.hypot(a.x - c.x, a.y - c.y)))) } });
+    check(q.over <= 0 && q.gap > 24, `phone: no sideways scroll, places at least ${Math.round(q.gap)} px apart`); await pg.addStyleTag({ content: 'header{position:static!important}' }); await pg.locator('#mapCard').screenshot({ path: path.join(OUT, 'body3d-phone.png') });
+    await pg.context().route('**/three@**', r => r.abort()); await pg.reload(); await pg.waitForSelector('.b3-off', { timeout: 60000 }); check(/did not load/.test(await pg.innerText('.b3-msg')) && await pg.locator('#mapCard .siteRow').count() === 4, 'without the library the card says so and lists the recordings');
+    const loc = await pg.evaluate(id => { const p = __app.patients.find(p => p.id === id); return p.sites.find(x => x.loc !== p.curLoc).loc }, id); await pg.click(`#mapCard .siteRow[data-loc="${loc}"]`); await pg.waitForFunction(([id, l]) => __app.patients.find(p => p.id === id).curLoc === l, [id, loc], { timeout: 60000 }); check(!errors.length, 'and the list still plays them ' + errors.join(' | ')); await close() }];
+Promise.all(parts.map(f => f())).then(() => process.exit(process.exitCode || 0)).catch(e => { console.error('FAIL', e.message); process.exit(1) });

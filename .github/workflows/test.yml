@@ -16,6 +16,7 @@ jobs:
           - { name: full app, script: test }
           - { name: lite app, script: 'test:lite' }
           - { name: clinical brief, script: 'test:lean' }
+          - { name: 3D chest maps, script: 'test:body3d' }
           - { name: apnea scoring on synthetic test audio, script: 'test:ahi' }
           - { name: CORSA crackle calibration, script: 'test:corsa' }
     name: ${{ matrix.suite.name }}

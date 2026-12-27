@@ -218,6 +218,7 @@ canvas.graph{width:100%;height:auto;display:block;background:#fff;cursor:crossha
 .phase-key{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px}
 /* patient page */
 .ptgrid{grid-template-columns:330px minmax(0,1fr);margin-top:var(--gap)}
+.mapgrid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px 52px;align-items:start}@media(max-width:980px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
 .ptgrid>.grid{gap:clamp(36px,4vw,56px)}
 @media(max-width:1080px){.ptgrid{grid-template-columns:minmax(0,1fr)}}
 .ptgrid>div:first-child .kv{grid-template-columns:1fr;gap:0}
@@ -290,6 +291,7 @@ summary{cursor:pointer;min-height:28px}
 <script src="https://cdn.jsdelivr.net/npm/meyda@5.6.3/dist/web/meyda.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 <script src="atlas.js"></script>
+<script src="body3d.js"></script>
 <script>
 /* =====================================================================
    0. Constants, utilities
@@ -1014,7 +1016,7 @@ function route(scroll=true){
   $('#nav-discover').classList.toggle('active',h==='discover');
   if(scroll===false&&h.startsWith('patient-')&&current&&current.p.id===h.slice(8))return; // do not interrupt an open patient
   stopPlayback(); destroyLive(); if(homeWS){try{homeWS.destroy()}catch(e){}homeWS=null} if(flowChart){try{flowChart.destroy()}catch(e){}flowChart=null;flowState=null}
-  destroyDiscoverCharts(); if(window.Atlas)Atlas.kill();
+  destroyDiscoverCharts(); if(window.Atlas)Atlas.kill(); if(window.Body3D)Body3D.kill();
   if(h==='home')renderHome();
   else if(h==='map'||h.startsWith('map-'))renderMap(h.slice(4));
   else if(h==='glossary')renderGlossary();
@@ -1191,10 +1193,10 @@ function renderPatient(id){
           ${isReal&&r.pathA.cycles.some(c=>c.estimated)?'<div class="hint">Breathing phases for this recording were estimated from breath-sound activity; phase labels are approximate.</div>':''}
         </div>
     </section>
+    ${p.sites&&isPre(p)?chestMapCard(p):''}
     <div class="grid ptgrid">
       <div class="grid" style="align-content:start">
         <div class="card"><h2>Profile</h2><dl class="kv"><dt>Recorded at</dt><dd><a href="#doctor-${d.id}">${esc(d.name)}</a><div class="hint">${esc(d.dept)}</div></dd><dt>Release</dt><dd class="mono">${esc(p.recorded)}</dd><dt>Source</dt><dd>${srcPill(p)}${isReal?'<div class="hint">'+SRC_META[p.source].credit+', <a href="'+SRC_META[p.source].licUrl+'" target="_blank" rel="noopener">'+SRC_META[p.source].lic+'</a> · <a href="#datasets">details</a></div>':''}</dd>${isReal?'':`<dt>Recorded</dt><dd class="mono">${esc(p.recorded)}</dd>`}<dt>Auscultation site</dt><dd>${esc(p.site)}${isReal&&p.baseSite!==p.site?`<div class="hint">baseline: ${esc(p.baseSite)}</div>`:''}</dd><dt>Notes</dt><dd>${esc(p.notes||'—')}</dd></dl></div>
-        ${p.sites&&isPre(p)?chestMapCard(p):''}
       </div>
       <div class="grid" style="align-content:start">
         <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Anomalies <span class="badge-n">${r.findings.length}</span></h2><span class="hint">click a finding to play that segment</span></div>
@@ -1235,10 +1237,11 @@ function renderPatient(id){
   $('#view').querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{const au=getAudio(p),w=b.dataset.restore;delete au.uploaded[w];au[w]=au.orig?au.orig[w]:synthRecording(p,w);analysisCache.delete(p.id);specCache.clear();renderPatient(p.id);toast((au.orig?'Original':'Synthetic')+' recording restored')});
   if($('#cmpT'))$('#cmpT').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const e=cmp[+tr.dataset.i];current.which='path';player.pos=e.start;play(p,'path',e.start,Math.min(a.path.length/SR,e.end))});
   $('#findings').querySelectorAll('.finding').forEach(el=>el.onclick=()=>{const f=r.findings[+el.dataset.i];current.which='path';const t0=Math.max(0,f.t0-0.25),t1=Math.min(a.path.length/SR,f.t1+0.25);player.pos=t0;play(p,'path',t0,t1)});
-  $('#view').querySelectorAll('g.site,.siteRow,.siteBtn').forEach(el=>el.onclick=e=>{e.stopPropagation();chooseSite(p,el.dataset.loc,true)});
+  $('#view').querySelectorAll('.site,.siteRow,.siteBtn').forEach(el=>el.onclick=e=>{e.stopPropagation();chooseSite(p,el.dataset.loc,true)});
   if($('#btnEdit'))$('#btnEdit').onclick=()=>openPatientForm(p);
   if($('#btnDelete'))$('#btnDelete').onclick=()=>confirmDialog(`Delete ${p.name} and both recordings?`,()=>{patients=patients.filter(x=>x.id!==p.id);invalidate(p);persist();location.hash='#patients';toast('Patient deleted')});
   if(p.source==='circor')fillHrAge(p,r);
+  if(isPre(p))mountMap(p);
   if($('#btnSum'))$('#btnSum').onclick=()=>navigator.clipboard?.writeText(writtenSummary(p)).then(()=>toast('Summary copied')).catch(()=>toast('Clipboard not available here'));
   $('#btnReport').onclick=()=>{const txt=reportText(p,r);navigator.clipboard?.writeText(txt).then(()=>toast('Report copied to clipboard')).catch(()=>toast('Clipboard not available here'))};
   const cv=$('#graph'); if(cv)cv.onclick=e=>{const rect=cv.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;const t=clamp((x-G.padL/rect.width)/(1-(G.padL+G.padR)/rect.width),0,1)*DUR;player.pos=t;if(live&&live.ok){live.seek(current.which,t);if(player.playing)live.play(current.which,t)}else if(player.playing)play(p,player.which,t);else drawGraph()};
@@ -1299,84 +1302,48 @@ async function fillHrAge(p,r){
     options:{indexAxis:'y',animation:false,responsive:true,maintainAspectRatio:false,scales:{x:{suggestedMin:Math.min(R.p10,hr)-10,suggestedMax:Math.max(R.p90,hr)+10,title:{display:true,text:'bpm'}},y:{display:false}},plugins:{legend:{labels:{boxWidth:10}}}}});
   const a=el.querySelector('.toAge'); if(a)a.onclick=e=>{e.preventDefault();location.hash='#discover';const go=()=>{const t=document.getElementById('d-age');if(t)t.scrollIntoView();else setTimeout(go,150)};setTimeout(go,300)};
 }
+/* Chest maps: the recording places on a real 3D body (web/body3d.js). SPRSound names the side but not the height, so its marks stand
+   below the shoulder blade and in the middle of the side; CirCor = the four valve areas; KAUH = one place, three filter modes. */
+const MAP_AT={p1:'PLL',p2:'XLM',p3:'PRL',p4:'XRM',AV:'AV',PV:'PV',TV:'TV',MV:'MV'}, SHORT={p1:'LP',p2:'LL',p3:'RP',p4:'RL'}, VALVE_NAME={AV:'Aortic',PV:'Pulmonary',TV:'Tricuspid',MV:'Mitral'};
+function mapSpec(p){
+  if(p.source==='kauh'){const x=p.sites[0],z=x.zone||'PXX',at=(z[1]==='B'?['L','R'].map(s=>z[0]+s+(z[2]==='X'?'L':z[2])):[z]).filter(k=>/^[AP][LR][UML]$/.test(k));
+    return {view:z[0]==='A'?'front':'back',layers:['Skin','Ribs','Lungs'],label:'3D upper body with the recorded place',marks:at.map(k=>({loc:p.curLoc,at:k,text:k[1],sel:true,color:REC_COL[x.record]||'#6b5560',title:`${x.site.split(' · ')[0]}, expert: ${recName(x)}. Listen`})),note:at.length?'':'The dataset does not say on which side this recording was made, so no place is marked.'}}
+  if(p.source==='circor')return {view:'front',valve:true,layers:['Skin','Ribs','Heart'],label:'3D upper body with the four cardiac auscultation places',note:p.age!=null&&p.age<7?'In a child of this age the apex lies about one rib space higher.':'',
+    marks:p.sites.map(x=>({loc:x.loc,at:x.loc,text:x.loc,sel:x.loc===p.curLoc,ring:x.audible?'aud':'',color:REC_COL[x.record]||'#6b5560',title:`${VALVE_NAME[x.loc]||x.loc} valve, expert: ${recName(x)}${x.audible?', most audible here':''}. Listen`}))};
+  const base=p.expert&&p.baseFrom==='own'?p.expert.normal:{loc:null};
+  return {view:'back',layers:['Skin','Ribs','Lungs'],label:'3D upper body with the four lung auscultation places',note:'The dataset names the side, not the height; the marks stand below the shoulder blade and in the middle of the side.'+(p.sites.some(x=>!MAP_AT[x.loc])?' Extra recordings without a named place are in the list only.':''),
+    marks:p.sites.filter(x=>MAP_AT[x.loc]).map(x=>({loc:x.loc,at:MAP_AT[x.loc],text:SHORT[x.loc],sel:x.loc===p.curLoc,ring:x.loc===base.loc&&x.loc!==p.curLoc?'base':'',color:REC_COL[x.record]||'#6b5560',title:`${x.site}, expert: ${recName(x)}. Listen`}))};
+}
+const mountMap=p=>{const el=$('#map3d'); if(!el||!window.Body3D)return; const s=mapSpec(p); return Body3D.mount(el,{key:p.id,getJSON:u=>cachedFetch(u,'json'),view:s.view,layers:s.layers,valve:s.valve,note:s.note})};
+const mapCard=(p,title,rows,hint,legend)=>`<div class="card" id="mapCard"><h2>${title}</h2><div class="mapgrid"><div id="map3d">${window.Body3D?Body3D.html(mapSpec(p)):''}</div>
+    <div><div class="legend" style="margin:0 0 8px">${legend}</div>${rows}<p class="hint" style="margin-top:10px">${hint}</p></div></div></div>`;
+const siteRow=(p,x,name,tag,meta)=>`<div class="list-item siteRow" data-loc="${x.loc}" style="${x.loc===p.curLoc?'background:var(--accent-soft)':''}"><span class="lamp" style="background:${REC_COL[x.record]||'#6b5560'}"></span>
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${name} ${x.loc===p.curLoc?'<span class="tag">playing</span>':''}${tag}</div><div class="meta">${meta}</div></div><button class="btn small" data-listen="${x.loc}" aria-label="Listen: ${name}">▶</button></div>`;
 function chestMapCard(p){
   if(p.source==='kauh')return kauhMapCard(p);
   if(p.source==='circor')return heartMapCard(p);
-  const pos={p1:[110,150],p3:[190,150],p2:[44,168],p4:[256,168],p5:[96,222],p6:[132,222],p7:[168,222],p8:[204,222]}, short={p1:'LP',p2:'LL',p3:'RP',p4:'RL',p5:'S5',p6:'S6',p7:'S7',p8:'S8'};
   const base=p.expert&&p.baseFrom==='own'?p.expert.normal:{loc:null};
-  const marks=p.sites.map(x=>{const [cx,cy]=pos[x.loc]||[150,200],c=REC_COL[x.record]||'#6b5560',sel=x.loc===p.curLoc,isB=x.loc===base.loc&&!sel;
-    return `<g class="site" data-loc="${x.loc}" style="cursor:pointer"><title>${esc(x.site)} — expert: ${esc(recName(x))} · click to listen</title>
-      ${sel?`<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#26101c" stroke-width="3"/>`:''}${isB?`<circle cx="${cx}" cy="${cy}" r="23" fill="none" stroke="#26101c" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}
-      <circle cx="${cx}" cy="${cy}" r="18" fill="${c}"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${short[x.loc]||x.loc}</text></g>`}).join('');
-  const rows=p.sites.map(x=>{const types=x.types||[],sel=x.loc===p.curLoc,isB=x.loc===base.loc;
-    return `<div class="list-item siteRow" data-loc="${x.loc}" style="${sel?'background:var(--accent-soft)':''}"><span class="lamp" style="background:${REC_COL[x.record]||'#6b5560'}"></span>
-      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(x.site)} ${sel?'<span class="tag">playing</span>':isB?'<span class="tag">baseline</span>':''}</div>
-      <div class="meta">expert: <b>${esc(recName(x))}</b>${x.labelSrc==='events'?' (from event labels)':''} · detected: ${types.length?typeNames(types).join(', '):'none'}${x.base==='control'?' · vs healthy control':''}</div></div><button class="btn small" data-listen="${x.loc}">▶</button></div>`}).join('');
-  return `<div class="card"><h2>Chest map · listen by site</h2>
-    <svg viewBox="0 0 300 270" style="width:100%;max-width:300px;display:block;margin:0 auto" role="img" aria-label="Posterior chest map with four auscultation sites">
-      <path d="M62 52 Q150 18 238 52 L266 96 L254 252 L46 252 L34 96 Z" fill="#fff5f2" stroke="#d9c0bd" stroke-width="2"/>
-      <path d="M120 40 Q150 30 180 40 L176 22 Q150 10 124 22 Z" fill="#f6e6e2" stroke="#d9c0bd" stroke-width="2"/>
-      <line x1="150" y1="44" x2="150" y2="248" stroke="#e3cfcb" stroke-width="2" stroke-dasharray="3 5"/>
-      <ellipse cx="104" cy="104" rx="32" ry="22" fill="none" stroke="#efd8d3" stroke-width="2"/><ellipse cx="196" cy="104" rx="32" ry="22" fill="none" stroke="#efd8d3" stroke-width="2"/>
-      <text x="20" y="40" font-size="16" font-weight="600" fill="#6b5560">L</text><text x="272" y="40" font-size="16" font-weight="600" fill="#6b5560">R</text>
-      <text x="150" y="266" text-anchor="middle" font-size="13" fill="#6b5560">posterior view (patient's back)</text>
-      ${p.sites.some(x=>/p[5-8]/.test(x.loc))?'<text x="150" y="246" text-anchor="middle" font-size="12.5" fill="#6b5560">S5–S8: extra sites, location not given by the dataset</text>':''}${marks}</svg>
-    <div class="legend" style="justify-content:center;margin:6px 0 8px">${Object.entries(REC_COL).filter(([k])=>p.sites.some(x=>x.record===k)).map(([k,c])=>`<span><span class="lamp" style="background:${c}"></span>${REC_NAME[k]||k}</span>`).join('')}<span>◯ playing</span><span>◌ baseline</span></div>
-    ${rows}<div class="hint" style="margin-top:6px">Colours = SPRSound expert label for each site. Click a site to hear it; it plays against ${p.ref?'an age-matched healthy control (this child has no normal-labelled site)':"the child's own normal site"} as the ghost.</div></div>`;
+  const rows=p.sites.map(x=>{const types=x.types||[];return siteRow(p,x,esc(x.site),x.loc===base.loc&&x.loc!==p.curLoc?'<span class="tag">baseline</span>':'',
+    `expert: <b>${esc(recName(x))}</b>${x.labelSrc==='events'?' (from event labels)':''} · detected: ${types.length?typeNames(types).join(', '):'none'}${x.base==='control'?' · vs healthy control':''}`)}).join('');
+  return mapCard(p,'Chest map · listen by site',rows,`Colours = SPRSound expert label for each site. Click a place on the body or a row to hear it; it plays against ${p.ref?'an age-matched healthy control (this child has no normal-labelled site)':"the child's own normal site"} as the ghost.`,
+    Object.entries(REC_COL).filter(([k])=>p.sites.some(x=>x.record===k)).map(([k,c])=>`<span><span class="lamp" style="background:${c}"></span>${REC_NAME[k]||k}</span>`).join('')+'<span>◯ playing</span><span>◌ baseline</span>');
 }
-/* CirCor: the four classic auscultation points on the anterior chest.
-   Viewer faces the patient, so the patient's right (aortic area) is on the viewer's left. */
+/* CirCor: the four classic auscultation places on the front of the chest */
 function heartMapCard(p){
-  const pos={AV:[126,106],PV:[194,106],TV:[182,160],MV:[210,208]};
-  const NAME={AV:'Aortic',PV:'Pulmonary',TV:'Tricuspid',MV:'Mitral'};
-  const base=p.expert&&p.baseFrom==='control'?p.expert.normal:{loc:null};
-  const marks=p.sites.map(x=>{const [cx,cy]=pos[x.loc]||[160,160],c=REC_COL[x.record]||'#6b5560',sel=x.loc===p.curLoc,aud=!!x.audible;
-    return `<g class="site" data-loc="${x.loc}" style="cursor:pointer"><title>${esc(NAME[x.loc]||x.loc)} valve \u2014 expert: ${esc(recName(x))}${aud?' (most audible)':''} \u00b7 click to listen</title>
-      ${sel?`<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#26101c" stroke-width="3"/>`:''}${aud&&!sel?`<circle cx="${cx}" cy="${cy}" r="23" fill="none" stroke="#b8142c" stroke-width="2" stroke-dasharray="3 3"/>`:''}
-      <circle cx="${cx}" cy="${cy}" r="18" fill="${c}"/><text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${x.loc}</text></g>`}).join('');
-  const rows=p.sites.map(x=>{const types=x.types||[],sel=x.loc===p.curLoc,cardiac=types.filter(t=>TYPES[t]&&TYPES[t].kind==='cardiac');
-    return `<div class="list-item siteRow" data-loc="${x.loc}" style="${sel?'background:var(--accent-soft)':''}"><span class="lamp" style="background:${REC_COL[x.record]||'#6b5560'}"></span>
-      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(NAME[x.loc]||x.loc)} valve ${sel?'<span class="tag">playing</span>':''}${x.audible?'<span class="tag" style="background:#fde4e6;color:#a01226">most audible</span>':''}</div>
-      <div class="meta">expert: <b>${esc(recName(x))}</b> \u00b7 detected: ${cardiac.length?typeNames(cardiac).join(', '):types.length?'<span class="hint">respiratory only (not validated here)</span>':'none'} \u00b7 vs murmur-free control</div></div><button class="btn small" data-listen="${x.loc}">\u25b6</button></div>`}).join('');
+  const rows=p.sites.map(x=>{const types=x.types||[],cardiac=types.filter(t=>TYPES[t]&&TYPES[t].kind==='cardiac');
+    return siteRow(p,x,esc(VALVE_NAME[x.loc]||x.loc)+' valve',x.audible?'<span class="tag" style="background:#fde4e6;color:#a01226">most audible</span>':'',
+      `expert: <b>${esc(recName(x))}</b> · detected: ${cardiac.length?typeNames(cardiac).join(', '):types.length?'<span class="hint">respiratory only (not validated here)</span>':'none'} · vs murmur-free control`)}).join('');
   const sys=p.sys&&p.sys.timing?`${esc(p.sys.timing)}, ${esc(p.sys.shape||'shape n/a')}, grade <b>${esc(p.sys.grading||'n/a')}</b>, ${esc(p.sys.pitch||'?')} pitch, ${esc(p.sys.quality||'?')}`:null;
-  return `<div class="card"><h2>Heart map \u00b7 listen by valve</h2>
-    <svg viewBox="0 0 320 300" style="width:100%;max-width:320px;display:block;margin:0 auto" role="img" aria-label="Anterior chest with the four cardiac auscultation points">
-      <path d="M72 56 Q160 22 248 56 L276 100 L264 272 L56 272 L44 100 Z" fill="#fff5f2" stroke="#d9c0bd" stroke-width="2"/>
-      <path d="M130 44 Q160 34 190 44 L186 26 Q160 14 134 26 Z" fill="#f6e6e2" stroke="#d9c0bd" stroke-width="2"/>
-      <rect x="152" y="70" width="16" height="130" rx="7" fill="#f6e6e2" stroke="#e3cfcb" stroke-width="1.5"/>
-      <path d="M150 112 Q206 98 222 148 Q236 196 190 224 Q158 240 142 198 Q130 150 150 112 Z" fill="#fde4e6" stroke="#eebcc2" stroke-width="2"/>
-      <text x="196" y="258" text-anchor="middle" font-size="12.5" fill="#a01226">heart (schematic)</text>
-      <text x="56" y="46" font-size="16" font-weight="600" fill="#6b5560">R</text><text x="256" y="46" font-size="16" font-weight="600" fill="#6b5560">L</text>
-      <text x="160" y="290" text-anchor="middle" font-size="13" fill="#6b5560">anterior view \u00b7 patient's right on your left</text>
-      ${marks}</svg>
-    <div class="legend" style="justify-content:center;margin:6px 0 8px"><span><span class="lamp" style="background:${REC_COL.Murmur}"></span>murmur at this valve</span><span><span class="lamp" style="background:${REC_COL.Normal}"></span>no murmur</span><span>\u25cb playing</span><span style="color:#a01226">\u25cc most audible</span></div>
-    ${rows}
-    <div class="hint" style="margin-top:6px">Colours = the CirCor expert annotation for each valve. ${sys?`Murmur: ${sys}.`:'No murmur annotated.'} ${p.outcome?`Clinical outcome: <b>${esc(p.outcome)}</b>.`:''} The four recordings are the same heart at one sitting and a murmur radiates between valves, so no valve is used as another's baseline \u2014 the ghost is a murmur-free patient of the same age band.</div></div>`;
+  return mapCard(p,'Heart map · listen by valve',rows,`Colours = the CirCor expert annotation for each valve. ${sys?`Murmur: ${sys}.`:'No murmur annotated.'} ${p.outcome?`Clinical outcome: <b>${esc(p.outcome)}</b>.`:''} The four recordings are the same heart at one sitting and a murmur radiates between valves, so no valve is used as another's baseline — the ghost is a murmur-free patient of the same age band.`,
+    `<span><span class="lamp" style="background:${REC_COL.Murmur}"></span>murmur at this valve</span><span><span class="lamp" style="background:${REC_COL.Normal}"></span>no murmur</span><span>○ playing</span><span style="color:#a01226">◌ most audible</span>`);
 }
 function kauhMapCard(p){
-  const s0=p.sites[0], z=s0.zone||'PXX', plane=z[0], side=z[1], zone=z[2];
-  const X={L:0,R:1}, Y={U:96,M:150,L:204};
-  // posterior view: patient's left on viewer's left; anterior view: patient's left on viewer's right
-  const px=(pl,sd)=>pl==='P'?[110,190][X[sd]]:[440,360][X[sd]];
-  const pts=side==='B'?['L','R'].map(sd=>[px(plane,sd),Y[zone]||150]):side in X?[[px(plane,side),Y[zone]||150]]:[[plane==='P'?150:400,Y[zone]||150]];
-  const c=REC_COL[s0.record]||'#6b5560';
-  const torso=(ox,lab,lL,lR)=>`<path d="M${ox-88} 52 Q${ox} 18 ${ox+88} 52 L${ox+106} 96 L${ox+98} 252 L${ox-98} 252 L${ox-106} 96 Z" fill="#fff5f2" stroke="#d9c0bd" stroke-width="2"/>
-      <path d="M${ox-30} 40 Q${ox} 30 ${ox+30} 40 L${ox+26} 22 Q${ox} 10 ${ox-26} 22 Z" fill="#f6e6e2" stroke="#d9c0bd" stroke-width="2"/>
-      <line x1="${ox}" y1="44" x2="${ox}" y2="248" stroke="#e3cfcb" stroke-width="2" stroke-dasharray="3 5"/>
-      <text x="${ox-98}" y="40" font-size="16" font-weight="600" fill="#6b5560">${lL}</text><text x="${ox+90}" y="40" font-size="16" font-weight="600" fill="#6b5560">${lR}</text>
-      <text x="${ox}" y="268" text-anchor="middle" font-size="14" fill="#6b5560">${lab}</text>`;
+  const s0=p.sites[0], z=s0.zone||'PXX';
   const MODE_TXT={B:'Bell — low frequencies (heart, low-pitched sounds)',D:'Diaphragm — mid frequencies (standard for lung sounds)',E:'Extended — wide band'};
-  const rows=['D','B','E'].map(m=>{const x=p.sites.find(q=>q.mode===m); if(!x)return ''; const sel=x.loc===p.curLoc, types=x.types||[];
-    return `<div class="list-item siteRow" data-loc="${x.loc}" style="${sel?'background:var(--accent-soft)':''}"><span class="lamp" style="background:${c}"></span>
-      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(MODE_TXT[m])} ${sel?'<span class="tag">playing</span>':''}</div>
-      <div class="meta">expert: <b>${esc(recName(x))}</b> (${esc(p.sound||'')}) · detected: ${types.length?typeNames(types).join(', '):'none'} · vs healthy adult, same mode</div></div><button class="btn small" data-listen="${x.loc}">▶</button></div>`}).join('');
-  return `<div class="card"><h2>Chest map · filter modes</h2>
-    <svg viewBox="0 0 550 280" style="width:100%;display:block" role="img" aria-label="Chest map with the recorded site">
-      ${torso(150,'posterior (back)','L','R')}${torso(400,'anterior (front)','R','L')}
-      ${pts.map(([x,y])=>`<g class="site" data-loc="${p.curLoc}" style="cursor:pointer"><title>${esc(s0.site.split(' · ')[0])} — expert: ${esc(recName(s0))}</title><circle cx="${x}" cy="${y}" r="24" fill="none" stroke="#26101c" stroke-width="3"/><circle cx="${x}" cy="${y}" r="18" fill="${c}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${esc(z)}</text></g>`).join('')}
-    </svg>
-    <div class="hint" style="margin:4px 0 8px">${esc(s0.site.split(' · ')[0])}${side==='B'?' (dataset code “'+esc(p.locRaw||'')+'”, read as lower zone, both sides)':''}. KAUH recorded one site per patient; the three rows below are that same recording through the Littmann 3200's three filters.</div>
-    ${rows}</div>`;
+  const rows=['D','B','E'].map(m=>{const x=p.sites.find(q=>q.mode===m); if(!x)return ''; const types=x.types||[];
+    return siteRow(p,x,esc(MODE_TXT[m]),'',`expert: <b>${esc(recName(x))}</b> (${esc(p.sound||'')}) · detected: ${types.length?typeNames(types).join(', '):'none'} · vs healthy adult, same mode`)}).join('');
+  return mapCard(p,'Chest map · filter modes',rows,`${esc(s0.site.split(' · ')[0])}${z[1]==='B'?' (dataset code “'+esc(p.locRaw||'')+'”, read as lower zone, both sides)':''}. KAUH recorded one place per patient; the three rows are that same recording through the Littmann 3200's three filters.`,
+    `<span><span class="lamp" style="background:${REC_COL[s0.record]||'#6b5560'}"></span>${esc(recName(s0))}</span>`);
 }
 function chooseSite(p,loc,autoplay){stopPlayback();destroyLive();LIVE.autoplay=!!autoplay;const y=window.scrollY;const go=()=>{renderPatient(p.id);window.scrollTo(0,y)};
   if(isPre(p)){p.curLoc=loc;ensureSite(p,loc).then(go).catch(e=>toast('Could not load site: '+e.message))}else{selectSite(p,loc);go()}}
@@ -3512,6 +3479,9 @@ async function renderDatasets(){
         <tr><td><b><a href="https://doi.org/10.1371/journal.pone.0254134" target="_blank" rel="noopener">HF_Lung_V1</a></b></td><td>9,765 breath-sound recordings of 15 s from 279 patients, inhalation, exhalation and added sounds marked by hand (Taiwan)</td><td>Training and internal test of the breath and lung-sound networks; example recordings on the body map</td><td>CC BY 4.0</td><td class="hint">F.-S. Hsu et al., PLoS One 16:e0254134, 2021</td></tr>
         <tr><td><b><a href="https://doi.org/10.5281/zenodo.4916206" target="_blank" rel="noopener">CODE-15 %</a></b></td><td>ECGs of a Brazilian telehealth network with follow-up</td><td>Resting heart rate and death, replication</td><td>CC BY 4.0</td><td class="hint">A. H. Ribeiro et al., Zenodo. Heart rate, age, sex and follow-up only, read from an unofficial copy on the Hugging Face Hub</td></tr>
         </tbody></table></div>
+    <div class="card" id="body3dSrc"><h2>3D body model</h2>
+      <p style="max-width:86ch">The upper body on the chest and heart maps is <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, a 3D anatomy database made from the whole-body MRI of a male volunteer; medical illustrators completed missing details from textbooks and atlases. © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC BY-SA 2.1 Japan</a>; the reduced copy on this site is under the same licence. Cite: Mitsuhashi N. et al., <i>Nucleic Acids Res</i> 2009;37:D782–5, <a href="https://doi.org/10.1093/nar/gkn613" target="_blank" rel="noopener">doi 10.1093/nar/gkn613</a>.</p>
+      <p style="max-width:86ch">Changed for this site: cut below the ribs and across the upper arms, outer surface of the skin only, the chest wall under the arms rebuilt from the rib cage, fewer triangles. The listening places are not part of the model. They were computed from its ribs, clavicles, shoulder blades and vertebrae, using the standard descriptions: for example, the mitral place is the 5th left rib space on the middle line of the clavicle.</p></div>
     <div class="card"><h2>Other databases reviewed</h2>
       <table><thead><tr><th>Database</th><th>Population</th><th>Conditions</th><th>Licence</th><th>Status</th></tr></thead><tbody>
         <tr><td><b>ICBHI 2017</b> Respiratory Sound Database</td><td>126 subjects, children to elderly</td><td>COPD, URTI, LRTI, bronchiectasis, pneumonia, bronchiolitis, asthma, healthy</td><td>"Freely available for research"; no explicit redistribution licence</td><td><span class="pill ok">analysed · audio not published</span><div class="hint">See the ICBHI card above.</div></td></tr>

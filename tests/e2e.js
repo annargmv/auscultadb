@@ -23,7 +23,7 @@ const BREATH_TXT = /breath network|two ways of counting/;
     check(hs.size === 1, `live panels keep their height while playing (${[...hs].join(', ')} px)`);
     await pg.screenshot({ path: path.join(OUT, 'child.png'), fullPage: true });
     const other = await pg.evaluate(id => { const p = __app.patients.find(x => x.id === id); return (p.sites.find(s => s.loc !== p.curLoc) || p.sites[0]).loc }, child);
-    t0 = Date.now(); await pg.click(`g.site[data-loc="${other}"]`); await liveReady(pg); check(true, `site switch in ${Date.now() - t0} ms`);
+    t0 = Date.now(); await pg.click(`#map3d .b3-m[data-loc="${other}"]`); await liveReady(pg); check(true, `site switch in ${Date.now() - t0} ms`);
 
     // revisit comes from Cache Storage
     await pg.goto(url('#patients')); t0 = Date.now(); await pg.goto(url('#patient-' + child)); await liveReady(pg);
@@ -48,7 +48,7 @@ const BREATH_TXT = /breath network|two ways of counting/;
                record: /Track record:/.test(body) || !/confidence/.test(body) }; });
     check(tr.key, 'expert vs detected mark key shown');
     check(tr.record, 'findings carry a measured track record, not just a confidence score');
-    const valves = await pg.evaluate(() => [...document.querySelectorAll('svg[aria-label*="cardiac auscultation"] g.site')].map(g => g.dataset.loc));
+    const valves = await pg.evaluate(() => [...document.querySelectorAll('#map3d .b3-m')].map(g => g.dataset.loc));
     check(valves.length === 4, `heart map shows ${valves.length} valves (${valves.join(',')})`);
     const lic = await pg.evaluate(() => { const d = [...document.querySelectorAll('dt')].find(x => x.textContent === 'Source'); const t = d && d.nextElementSibling.textContent; return { t, ok: /ODC-By/.test(t) && !/CC BY/.test(t) } });
     check(lic.ok, `CirCor credited under its own licence: ${(lic.t || '').replace(/\s+/g, ' ').trim().slice(0, 64)}`);
@@ -90,7 +90,7 @@ const BREATH_TXT = /breath network|two ways of counting/;
     check(/CC201[45]/.test(rel), `CirCor release from the data: ${rel}`);
     await pg.screenshot({ path: path.join(OUT, 'circor.png'), fullPage: true });
     const v2 = await pg.evaluate(id => { const p = __app.patients.find(x => x.id === id); return (p.sites.find(s => s.loc !== p.curLoc) || p.sites[0]).loc }, heart.id);
-    await pg.click(`g.site[data-loc="${v2}"]`); await liveReady(pg);
+    await pg.click(`#map3d .b3-m[data-loc="${v2}"]`); await liveReady(pg);
     check(await pg.evaluate(id => __app.patients.find(p => p.id === id).curLoc, heart.id) === v2, `valve switch to ${v2}`);
 
     await pg.goto(url('#datasets')); await pg.waitForTimeout(1000); await pg.screenshot({ path: path.join(OUT, 'datasets.png'), fullPage: true });

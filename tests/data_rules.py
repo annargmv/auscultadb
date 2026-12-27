@@ -59,5 +59,9 @@ AT, clips = J('web/data/atlas.json'), {v: J(f'web/data/atlas_{v}.json') for v in
 bad = [c['id'] for v, c in C if c['id'] not in clips[v] or not re.search('CirCor|SPRSound|KAUH|HF_Lung', c['source']) or re.search('ICBHI|BMD|PSG', c['source'])]
 check(not bad and len(C) >= 20 and sum(map(len, clips.values())) == len({(v, c['id']) for v, c in C}), f'body map: all {len(C)} recordings are there and come from sets that may be republished {bad[:3]}')
 check(all((ROOT / 'web' / 'data' / f).read_bytes() == (ROOT / 'lite' / 'data' / f).read_bytes() for f in ('atlas.json', 'exam.json', 'sounds.json', 'heart_character.json')) and (ROOT / 'web' / 'atlas.js').read_bytes() == (ROOT / 'lite' / 'atlas.js').read_bytes(), 'both apps show the same body map, examination table and sound models')
+B3 = J('web/data/body3d.json'); LOBE = {'PLU': 'bLU', 'PRU': 'bRU', 'PLM': 'bLM', 'PRM': 'bRM', 'PLL': 'bLL', 'PRL': 'bRL', 'ALU': 'fLU', 'ARU': 'fRU', 'ARM': 'fRM', 'ALM': 'fLM', 'ARL': 'fRL'}
+lobe = lambda t: 'left upper lobe' if t.startswith('Lingula') else re.search(r'(left|right) (upper|middle|lower)', t.lower()).group(0) + ' lobe'
+bad = [k for k, a in LOBE.items() if B3['lobes'][B3['places'][k]['under']] != lobe(AT['views']['adults']['places'][a]['under'])]
+check(not bad and set(B3['valves']) == {'AV', 'PV', 'TV', 'MV'} <= set(B3['places']) and 'Share Alike 2.1 Japan' in B3['credit'], f'3D body: the lobe under each place computed on the model agrees with the body map, and the file carries its licence {bad}')
 V = J('web/data/index.json'); check(len(V['patients']) == len({p['key'] for p in V['patients']}), f"{len(V['patients'])} browsable patients, no duplicates")
 sys.exit(1 if fails else 0)
