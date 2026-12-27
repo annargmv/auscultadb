@@ -3,6 +3,7 @@
 // Usage: npm test        (screenshots go to tests/out/)
 const { open, liveReady, check, ROOT } = require('./helpers'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true });
+const BREATH_TXT = /breath network|two ways of counting/;
 (async () => {
   const { page: pg, errors, url, close } = await open();
   try {
@@ -177,6 +178,8 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       'longevity extended: ICBHI age-clock replication, HRV-by-age chart, wheeze and breathing-rate evidence with PMIDs');
     check(await pg.evaluate(() => { const g = document.querySelector('#lgSystems'); return !!g && g.querySelectorAll('.card').length === 3 && /Heart/.test(g.innerText) && /Lungs/.test(g.innerText) && /Sleep/.test(g.innerText) && /no signal/.test(g.innerText) }),
       'longevity systems overview: heart, lungs and sleep, each marker with its validation status');
+    const hd = await pg.evaluate(() => { const R = VAL.reports.find(r => r.id === 'heard'), c = document.querySelector('#lgHeard'), q = c && Chart.getChart(c); return { n: q ? q.data.labels.length : 0, ok: !!q && q.data.datasets[1].data.every(d => R.extra.some(e => e.value === d.x)), txt: /No recording exists from this survey/.test(document.querySelector('#lg-heard').innerText), old: /no population study|No population study/.test(document.body.innerText) } });
+    check(hd.n === 5 && hd.ok && hd.txt && !hd.old, `longevity: ${hd.n} physician-heard findings against survival (NHANES III), values = the validation report, limit stated`);
     await pg.screenshot({ path: path.join(OUT, 'longevity.png'), fullPage: true });
 
     // Analyze a new recording: the browser must reproduce Python's probabilities, then run end to end on real audio
@@ -218,6 +221,9 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     const ad = await pg.evaluate(() => window.__analyze.results);
     check(ad.find(x => x.id === 'lung_pattern_child').ageBlocked && ad.find(x => x.id === 'lung_pattern_adult').p,
       'same clip at age 40: children\'s pattern model refused by age, adults\' model ran (experimental)');
+    await pg.waitForFunction(() => window.__analyze && window.__analyze.done && window.__analyze.age === 40, null, { timeout: 60000 }).catch(() => {});
+    const rA = await pg.evaluate(() => rrOf(new Float32Array(SR * 15).map((_, i) => Math.sin(i / 3) * Math.max(0, Math.sin(2 * Math.PI * i / SR / 4)) * .2), 40, 33)), rC = await pg.evaluate(() => rrOf(new Float32Array(SR * 15), 8, 33));
+    check(BREATH_TXT.test(rA.note) && rC.v === null && /not validated under 18/.test(rC.note), `breathing rate: adult ${rA.txt} (${rA.v == null ? 'withheld with its reason' : 'breath network'}), child never presented as valid`);
     await pg.fill('#anAge', String(lungClip.age)); await pg.click('#anGo');
     await pg.waitForFunction(a => window.__analyze && window.__analyze.age === a && window.__analyze.done && document.querySelector('#ar-0'), lungClip.age, { timeout: 60000 });
     // ICBHI-trained models: per-cycle sound probabilities, illness models only if they passed their gate, a clinical summary

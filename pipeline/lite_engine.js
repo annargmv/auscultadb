@@ -4,8 +4,8 @@
 // serialised (typed arrays rebuilt). Data holders filled by loaders (CNN, SEG, MODELS) are declared empty; lite/index.html fills them.
 //   node pipeline/lite_engine.js
 const { open, ROOT } = require('../tests/helpers'); const fs = require('fs'); const path = require('path');
-const ROOTS = ['parseWav', 'normalisePeak', 'decodeToSR', 'analyzeSignal', 'recordingFeatures', 'modelProba', 'cnnMurmur', 'segmentHeartSounds', 'hrvFromTimes', 'reliableHr'];
-const HOLDERS = ['CNN', 'SEG', 'MODELS', 'ICBHI'];
+const ROOTS = ['parseWav', 'normalisePeak', 'decodeToSR', 'analyzeSignal', 'recordingFeatures', 'modelProba', 'cnnMurmur', 'segmentHeartSounds', 'hrvFromTimes', 'reliableHr', 'breathNet', 'breathEvents', 'breathRate'];
+const HOLDERS = ['CNN', 'SEG', 'MODELS', 'ICBHI', 'BREATH'];
 (async () => {
   const { page: pg, url, close } = await open({ port: 8785 });
   await pg.goto('about:blank'); const builtins = new Set(await pg.evaluate(() => Object.getOwnPropertyNames(window)));

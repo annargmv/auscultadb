@@ -301,7 +301,7 @@ const TYPES = {
   wheeze:        {label:'Wheeze',                  color:'#7a35a8', kind:'continuous'},
   rhonchus:      {label:'Rhonchi',                 color:'#a86bcf', kind:'continuous'},
   stridor:       {label:'Stridor',                 color:'#4d1f6b', kind:'continuous'},
-  rub:           {label:'Pleural friction rub',    color:'#a07a14', kind:'discontinuous'},
+  rub:           {label:'Creaking sound (rub-like, not validated)',    color:'#a07a14', kind:'discontinuous'},
   murmur:        {label:'Systolic murmur',         color:'#b8142c', kind:'cardiac'},
   dmurmur:       {label:'Diastolic murmur',        color:'#b8142c', kind:'cardiac'},
   s3:            {label:'S3 gallop',               color:'#1c46d6', kind:'cardiac'},
@@ -1240,6 +1240,10 @@ let hrAgeChart=null;
 // in the age bands that pass on their own (H.segmenter.showBands). Otherwise the page says why and shows no number.
 function hrvGate(){const H=window.__DISC&&window.__DISC.hrv, G=H&&H.segmenter;
   return H?{pass:!!(G&&G.pass),H,G,bands:G&&G.showBands||[]}:{pass:false,H:null,G:null,bands:[]}}
+// what may be said about the breathing rate of a new recording: adults → breath network, or withheld; children → the network did not pass, the earlier estimate stays marked as one
+function rrOf(x,age,est){const R=BREATH?breathRate(breathNet(x)):null,ad=age>=18,V=BREATH&&BREATH.show;
+  if(ad&&V&&V.rateAdults)return R&&R.reported?{v:Math.round(R.rate),txt:`${Math.round(R.rate)} /min`,note:'breath network; within 3 /min of the experts in most adult recordings (see Validation). Not a resting rate if the person was asked to breathe deeply'}:{v:null,txt:'withheld',note:'two ways of counting the breaths disagree, or fewer than three were found. Record 30–60 s of quiet breathing'};
+  return {v:null,txt:est==null?'—':`about ${Math.round(est)} /min`,note:'an estimate that is not validated under 18 years'}}
 const hrvBandOf=y=>y==null||!(y>=0)?null:y<1/12?'Neonate':y<1?'Infant':y<12?'Child':y<=18?'Adolescent':'Adult';
 function hrvWhyNot(band){const {G}=hrvGate(), b=G&&(G.byBand||[]).find(x=>x.band===band);
   return band==='Adult'?'validated in children and adolescents only (CirCor)':!band?'age unknown; validated only for children 1–18 years'
@@ -1467,7 +1471,8 @@ window.addEventListener('resize',()=>drawGraph());
 /* ---------- WAV upload ---------- */
 const MAX_ANALYSE_S=120, MAX_FLOW_S=3600;
 async function decodeToSR(file,maxS){
-  const ctx=ensureCtx(); const dec=await ctx.decodeAudioData(await file.arrayBuffer());
+  const ab=await file.arrayBuffer(); let dec; try{dec=await ensureCtx().decodeAudioData(ab.slice(0))}
+  catch(e){let w;try{w=parseWav(ab)}catch(q){throw new Error('this file could not be read as audio')} return {x:normalisePeak(w.slice(0,Math.round(maxS*SR))),srcDur:w.length/SR}}   // browsers refuse WAV below 3 kHz (some stethoscopes record at 2 kHz)
   const len=Math.min(Math.round(dec.duration*SR),Math.round(maxS*SR));
   const off=new OfflineAudioContext(1,len,SR); const s=off.createBufferSource(); s.buffer=dec; s.connect(off.destination); s.start(0);
   const data=(await off.startRendering()).getChannelData(0).slice(0);
@@ -1908,7 +1913,7 @@ function ageCard(A){
   const row=c=>`<tr><td>${esc(c.label)}</td><td class="mono">${c.nTrain} / ${c.nTest}</td><td class="mono">${c.mae} y</td><td class="mono">${c.maeNull} y</td><td class="mono">${c.gainCI[0]} to ${c.gainCI[1]} y</td><td class="mono">${c.pPerm<0.001?'< 0.001':c.pPerm.toFixed(3)}</td><td>${ageVerdict(c)}</td></tr>`;
   const anyBreath=a.significant||sig.length;
   return `<div class="card" id="d-age"><h2>${n} · Biological-age signal in auscultation — can sound support a longevity marker?</h2>
-    <p class="hint" style="margin-top:0">In other modalities the gap between a model’s predicted age and real age tracks survival: the ECG-age gap predicts all-cause mortality (${esc(A.refs[0].cite)}, PMID ${A.refs[0].pmid}), and resting heart rate is itself linked to mortality (${esc(A.refs[1].cite)}, PMID ${A.refs[1].pmid}). <b>No dataset here has follow-up or survival data, so longevity is not measured on this page.</b> What can be tested is the precondition: does the sound carry age at all? Fit on ${Math.round(100*(1-A.testFrac))} % of patients, scored on the held-out ${Math.round(100*A.testFrac)} % (seed ${A.seed}, computed ${esc(String(A.generated).slice(0,10))}).</p>
+    <p class="hint" style="margin-top:0">In other modalities the gap between a model’s predicted age and real age tracks survival: the ECG-age gap predicts all-cause mortality (${esc(A.refs[0].cite)}, PMID ${A.refs[0].pmid}), and resting heart rate is itself linked to mortality (${esc(A.refs[1].cite)}, PMID ${A.refs[1].pmid}). <b>No set of recordings here has follow-up or survival data, so longevity is not measured on this page.</b> What can be tested is the precondition: does the sound carry age at all? Fit on ${Math.round(100*(1-A.testFrac))} % of patients, scored on the held-out ${Math.round(100*A.testFrac)} % (seed ${A.seed}, computed ${esc(String(A.generated).slice(0,10))}).</p>
     <h3>Breath-sound age clock</h3>
         <div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Patients train / test</th><th>Test error</th><th>Guess-the-mean error</th><th>Gain, 95 % CI</th><th>Permutation p</th><th><span class="sr-only">Verdict</span></th></tr></thead><tbody>${row(a)}${ch.map(row).join('')}</tbody></table></div>
         <p class="hint">${a.significant?`In adults the clock beats the null on held-out subjects (Spearman ρ = ${a.rho}).`:`<b>Adults: no age signal.</b> On ${a.nTest} held-out KAUH subjects (${a.ageRange[0]}–${a.ageRange[1]} y) the clock misses by ${a.mae} y — the same as guessing the training mean (${a.maeNull} y); permutation p = ${a.pPerm.toFixed(2)}.`}
@@ -2281,21 +2286,29 @@ async function renderValidation(){
       options:{indexAxis:'y',animation:false,responsive:true,maintainAspectRatio:false,scales:{x:{min:0,max:100,title:{display:true,text:'%'}}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const m=ms[c.dataIndex];return `${m.label}: ${m.value} % (95 % CI ${m.lo}–${m.hi})`}}}}}}))}
 }
 /* ---------- Longevity: what this platform can and cannot say about lifespan, from its own data ----------
-   No dataset here has survival or follow-up data, so nothing estimates longevity. This page shows the markers
+   No set of recordings has survival or follow-up data, so nothing estimates longevity from sound; NHANES III (physician-heard findings) has. This page shows the markers
    with a published mortality link that sound could carry, how reliably THIS platform measures each one (numbers
    from discover.json), and the biological-age test (Discoveries 16). */
+// hazard ratios for death by physician-heard finding (report "heard": pipeline/nhanes3_auscult.py)
+function heardCard(R){const X=R.extra.filter(e=>!/grade/.test(e.label));
+  setTimeout(()=>{const c=$('#lgHeard');if(!c||!window.Chart)return;const was=Chart.getChart(c);if(was)was.destroy();const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1c46d6',S=X.slice().sort((a,b)=>b.value-a.value),lab=S.map(e=>e.label.replace(/ \(.*$/,''));
+    new Chart(c,{type:'bar',data:{labels:lab,datasets:[{data:S.map(e=>[e.lo,e.hi]),backgroundColor:acc+'55',borderSkipped:false,borderRadius:4,barPercentage:.42},{type:'scatter',data:S.map((e,i)=>({x:e.value,y:i})),backgroundColor:acc,borderColor:'#fff',borderWidth:2,pointRadius:6}]},
+      options:{indexAxis:'y',animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:q=>{const e=S[q.dataIndex];return `hazard ratio ${e.value} (${e.lo}–${e.hi}), heard in ${e.n} people`}}}},scales:{x:{type:'logarithmic',min:.9,max:3.6,afterBuildTicks:a=>a.ticks=[1,1.5,2,3].map(value=>({value})),ticks:{callback:v=>v},title:{display:true,text:'hazard ratio for death (1 = no difference)'}},y:{type:'category',labels:lab,grid:{display:false}}}}})},0);
+  return `<div class="card" style="margin-bottom:16px" id="lg-heard"><h2>What a physician hears, and survival</h2><p class="hint" style="margin-top:0">${esc(R.population.text)}</p>
+    <div class="grid g2" style="gap:20px"><div style="height:280px"><canvas id="lgHeard" aria-label="Hazard ratio for death by finding heard by a physician"></canvas></div><ul class="bedside" style="margin:0">${R.bedside.map(b=>`<li>${esc(b)}</li>`).join('')}<li>${esc(R.verdict)}</li></ul></div>
+    <p class="hint">Bars: 95 % interval; dots: hazard ratio, adjusted for age, sex, ethnicity, smoking, BMI, blood pressure, diabetes and pulse. ${R.limits.slice(0,2).map(esc).join(' ')} Full report on <a href="#validation">Validation</a>.</p></div>`}
 async function renderLongevity(){
   $('#view').innerHTML='<h1>Longevity</h1><div class="empty">Loading…</div>';
   let D; try{D=window.__DISC=window.__DISC||await cachedFetch('data/discover.json','json')}catch(e){$('#view').innerHTML=`<h1>Longevity</h1><div class="notice">Results not available: ${esc(e.message)}</div>`;return}
   await ensureIcbhi(); if(!VAL)try{VAL=await cachedFetch('data/validation.json','json')}catch(e){}
   if(location.hash!=='#longevity')return;
-  const HA=VAL&&VAL.reports.find(r=>r.id==='hr_adult'), ha=HA&&HA.extra[0];
+  const HA=repOf('hr_adult'), ha=HA&&HA.extra[0], BR0=repOf('breath_rate'), BV1=BR0&&BR0.verdict.startsWith('Passed')?BR0.extra[0]:null, NH=repOf('heard');
   const A=D.age, ra=D.rates, IA=A&&A.icbhi, IR=IA&&IA.refs||{}, SG=D.hrv&&D.hrv.segmenter, IS=ICBHI&&ICBHI.models.find(m=>m.id==='icbhi_sound'), f2=v=>v==null?'—':v.toFixed(2), rel=v=>v==null?'':v>=0.75?'<span class="pill ok">good</span>':v>=0.5?'<span class="pill warn">moderate</span>':'<span class="pill bad">poor</span>';
   const ex=patients.find(p=>p.source==='circor'&&p.ageBand==='Child');
   const n16=DISCOVER_MAP.findIndex(x=>x.id==='age')+1;
   $('#view').innerHTML=`<h1>Longevity</h1>
     <p class="sub">Sound-derived markers with a published link to mortality, how reliably this platform measures each one, and whether the recordings carry information about age.</p>
-    <div class="notice" style="margin-bottom:var(--gap)"><b>Nothing on this platform estimates longevity, life expectancy or mortality risk.</b> None of the open auscultation datasets used here follows patients over time or records survival, so no such estimate could be validated — and an unvalidated one would mislead.</div>
+    <div class="notice" style="margin-bottom:var(--gap)"><b>Nothing on this platform estimates longevity, life expectancy or mortality risk.</b> None of the open recording sets used here follows patients over time, so no estimate from a sound could be validated. What is linked to survival below is the finding a physician heard (NHANES III), not a recording.</div>
     ${lgSystems(D)}
     <div class="card" style="margin-bottom:16px"><h2>Markers with a published longevity link — and what this platform can measure</h2>
       <div style="overflow-x:auto"><table><thead><tr><th>Marker</th><th>Published evidence (other populations)</th><th>Measured here</th><th>How reliably, on this data</th><th>Status</th></tr></thead><tbody>
@@ -2316,12 +2329,13 @@ async function renderLongevity(){
           <td>${Ap&&Ap.ahi?`PSG-Audio pilot, ${Ap.patients} adults: under-counts by ${Math.abs(Ap.ahi.bias)} events/h (limits ${Ap.ahi.loa[0]} to ${Ap.ahi.loa[1]}); severity class correct in ${Ap.severity.agree} of ${Ap.severity.n}.`:'Not computed.'}</td>
           <td>Measurable in adults overnight, but it under-counts: an acoustic AHI below 30 does not exclude severe apnea.</td></tr>`})()}
         <tr><td><b>Breathing rate</b></td><td>${IR.rr?`${esc(IR.rr.finding)} ${esc(IR.rr.cite)}, PMID ${IR.rr.pmid}.`:'No mortality link is claimed here.'}</td><td>From breath-sound clips (the published rate came from overnight airflow, not sound).</td>
-          <td>ICC = <b>${f2(ra&&ra.iccRR)}</b> ${rel(ra&&ra.iccRR)}; full breath cycles segmented in ${ra?Math.round(100*ra.fracRRreliable):'—'} % of recordings. The estimator is also biased in adults (see Validation).</td><td>Not reliable from these clips.</td></tr>
+          <td>ICC = <b>${f2(ra&&ra.iccRR)}</b> ${rel(ra&&ra.iccRR)}; full breath cycles segmented in ${ra?Math.round(100*ra.fracRRreliable):'—'} % of recordings. The earlier estimator is also biased in adults.${BV1?`<br>Breath network on new adult recordings, against experts’ breathing cycles: ICC = <b>${BV1.value}</b> (${BV1.lo}–${BV1.hi}; ${BV1.n} recordings).`:''}</td><td>${BV1?'Measurable in adults on new recordings (Analyze, Batch); not in children.':'Not reliable from these clips.'}</td></tr>
         ${IR.wheeze?`<tr><td><b>Wheeze</b></td><td>${esc(IR.wheeze.finding)} ${esc(IR.wheeze.cite)}, PMID ${IR.wheeze.pmid}.</td><td>Wheeze per breath cycle (ICBHI-trained model) and continuous sound per recording.</td>
           <td>${IS?`Per cycle AUC <b>${IS.binary.wheezes.value}</b> (${IS.binary.wheezes.lo}–${IS.binary.wheezes.hi}) on ${IS.nTestPatients} held-out patients; per recording ${IS.deploy.wheezes?IS.deploy.wheezes.value:'—'}.`:'Not computed.'}</td>
-          <td>Measurable, weak. The published risk is for <b>reported</b> wheeze, not wheeze heard on a recording; no study links an auscultated wheeze to survival.</td></tr>`:''}
+          <td>Measurable, weak. The published risk is for <b>reported</b> wheeze. For sounds heard by a physician, see the NHANES III analysis below.</td></tr>`:''}
       </tbody></table></div>
-      <p class="hint">ICC = intraclass correlation between two recordings of the same patient: above 0.75 good, below 0.5 poor. Crackles are not listed: no population study linking auscultated crackles to mortality was found.</p></div>
+      <p class="hint">ICC = intraclass correlation between two recordings of the same patient: above 0.75 good, below 0.5 poor. Crackles are not listed as a marker of their own: NHANES III records them together with wheeze and rhonchi (below), and crackles are detected poorly here.</p></div>
+    ${NH?heardCard(NH):''}
     ${A?ageCard(A):'<div class="notice">The biological-age analysis has not been computed yet.</div>'}
     ${IA&&IA.clocks.length?`<div class="card" style="margin-top:16px" id="lg-icbhiAge"><h2>Second adult test of the age clock — ICBHI 2017</h2>
       <p class="hint" style="margin-top:0">Same method as above (ridge on the page’s breath-sound measurements, fit on 60 % of patients, scored on the other 40 %, compared with always guessing the training patients’ mean age). ICBHI is independent of KAUH: other countries, other stethoscopes.</p>
@@ -2728,6 +2742,33 @@ function cnnWindow(M,Z,f0){let C=1,H=CNN_BINS,W=CNN_WIN,a=new Float32Array(H*W);
   let z=M.fc.b;for(let c=0;c<C;c++){let s=0;for(let i=0;i<H*W;i++)s+=a[c*H*W+i];z+=M.fc.w[c]*s/(H*W)}return 1/(1+Math.exp(-z))}
 function cnnMurmur(x){if(!CNN)return null;const Z=cnnNorm(cnnSpec(x)),nF=Z.length/CNN_BINS;if(nF<CNN_WIN)return null;
   const ps=[];for(let f=0;f+CNN_WIN<=nF;f+=CNN_HOP)ps.push(cnnWindow(CNN,Z,f));return {p:ps.reduce((a,b)=>a+b,0)/ps.length,windows:ps}}
+// ---- breath network (pipeline/train_breath.py → data/breath.json): inhalation, exhalation, wheeze / rhonchi and crackles every 40 ms.
+// What may be shown is decided by the pre-set rules of that script: BREATH.show
+let BREATH=null;
+async function ensureBreath(){ if(!BREATH){try{BREATH=await cachedFetch('data/breath.json','json')}catch(e){BREATH=null}} return BREATH }
+function f32(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Float32Array(u.buffer)}
+function conv1d(a,T,L){const C=L.in,O=L.out,{k,s,d}=L,p=d*(k>>1),T2=Math.floor((T+2*p-d*(k-1)-1)/s)+1,y=new Float32Array(O*T2);
+  for(let o=0;o<O;o++){for(let c=0;c<C;c++)for(let i=0;i<k;i++){const w=L.W[(o*C+c)*k+i],q=c*T,sh=i*d-p;for(let t=Math.max(0,Math.ceil(-sh/s));t<T2;t++){const x=t*s+sh;if(x>=T)break;y[o*T2+t]+=w*a[q+x]}}
+    for(let t=0;t<T2;t++)y[o*T2+t]+=L.B[o]}
+  return {y,T:T2}}
+function breathForward(M,Z,nF){const NB=M.bins;M.layers.forEach(L=>{if(!L.W){L.W=f32(L.w);L.B=f32(L.b)}});if(!M.fc.W){M.fc.W=f32(M.fc.w);M.fc.B=f32(M.fc.b)}
+  let T=nF,a=new Float32Array(NB*T);for(let f=0;f<T;f++)for(let j=0;j<NB;j++)a[j*T+f]=Z[f*NB+j];
+  M.layers.forEach((L,n)=>{const r=conv1d(a,T,L);for(let i=0;i<r.y.length;i++){const v=r.y[i]>0?r.y[i]:0;r.y[i]=n<M.head?v:a[i]+v}a=r.y;T=r.T});
+  const C=M.layers[M.layers.length-1].out,O=M.outputs.length,P=[];
+  for(let o=0;o<O;o++){const q=new Float32Array(T);for(let t=0;t<T;t++){let z=M.fc.B[o];for(let c=0;c<C;c++)z+=M.fc.W[o*C+c]*a[c*T+t];q[t]=1/(1+Math.exp(-z))}P.push(q)}
+  return P}
+function breathNet(x){if(!BREATH)return null;const S=cnnSpec(x,BREATH.bins);return S.nF<300?null:breathForward(BREATH,cnnNorm(S),S.nF)}
+// stretches where p rises above hi and stays above lo; gaps under 0.2 s joined, shorter than 0.24 s dropped → [start, end] in seconds
+function breathEvents(p,hop,hi=0.5,lo=0.35,gap=0.2,least=0.24){const ev=[];let a=-1;
+  for(let i=0;i<p.length;i++){if(a<0&&p[i]>=hi){a=i;while(a>0&&p[a-1]>=lo)a--}else if(a>=0&&p[i]<lo){ev.push([a,i]);a=-1}}if(a>=0)ev.push([a,p.length]);
+  const O=[];ev.forEach(e=>{const l=O[O.length-1];if(l&&(e[0]-l[1])*hop<gap)l[1]=e[1];else O.push(e)});return O.filter(e=>(e[1]-e[0])*hop>=least).map(e=>[0.016+e[0]*hop,0.016+e[1]*hop])}
+function breathOnsetRate(P,hop){const t=breathEvents(P[0],hop).map(e=>e[0]),d=t.slice(1).map((v,i)=>v-t[i]).sort((a,b)=>a-b);if(d.length<2)return null;return 60/((d[(d.length-1)>>1]+d[d.length>>1])/2)}
+function breathAcfRate(P,hop,both){const n=P[0].length,q=new Float64Array(n);let m=0,v=0;for(let i=0;i<n;i++){q[i]=both?P[0][i]-P[1][i]:P[0][i];m+=q[i]}m/=n;for(let i=0;i<n;i++){q[i]-=m;v+=q[i]*q[i]}
+  const L0=Math.round(1/hop),L1=Math.min(Math.round(12/hop),n>>1);if(L1<L0+3||Math.sqrt(v/n)<1e-3)return null;const ac=[];for(let L=L0;L<L1;L++){let s=0;for(let i=0;i<n-L;i++)s+=q[i]*q[i+L];ac.push(s/(n-L))}
+  const g=Math.max(...ac);if(g<=0)return null;for(let i=1;i<ac.length-1;i++)if(ac[i]>=ac[i-1]&&ac[i]>=ac[i+1]&&ac[i]>=0.7*g)return 60/((L0+i)*hop);return 60/((L0+ac.indexOf(g))*hop)}
+// breathing rate with its reliability: how closely inhalation onsets and the periodicity of in − out agree (0–1); reported only from the level set on development data
+function breathRate(P){if(!P)return null;const h=BREATH.hop,a=breathOnsetRate(P,h),b=breathAcfRate(P,h,true),e=BREATH.rate.estimator,rate=e==='onsets'?a:breathAcfRate(P,h,e==='acf in − out'),agree=a==null||b==null?0:Math.max(0,1-Math.abs(a-b)/((a+b)/2));
+  return {rate,agree,reported:rate!=null&&agree>=BREATH.rate.level,breaths:breathEvents(P[0],h).length}}
 async function ensureSeg(){ if(!SEG){try{SEG=await cachedFetch('data/segmenter.json','json')}catch(e){SEG=null}} return SEG }
 function segmentHeartSounds(x){
   if(!SEG)return null; const S=segBands(x); if(S.nF<50)return null;
@@ -2868,7 +2909,7 @@ async function runAnalyze(fileOverride){
   st.textContent='Decoding and analysing…'; $('#anGo').disabled=true;
   try{
     const {x,srcDur}=await decodeToSR(file,MAX_ANALYSE_S); if(x.length<5*SR)throw new Error(`recording is ${(x.length/SR).toFixed(1)} s — at least 5 s is needed`);
-    const A=analyzeSignal(x), lf=recordingFeatures(A), hf=heartFeatures(A), feats={...lf,...hf,...heartFeaturesExt(A),age}; await ensureSeg(); try{window.__DISC=window.__DISC||await cachedFetch('data/discover.json','json')}catch(e){} const G=segmentHeartSounds(x), hrv=G?hrvFromTimes(G.s1):null; const CR=type==='heart'&&await ensureCnn()&&CNN.gate.deploy?cnnMurmur(x):null;
+    const A=analyzeSignal(x), lf=recordingFeatures(A), hf=heartFeatures(A), feats={...lf,...hf,...heartFeaturesExt(A),age}; await ensureSeg(); if(type!=='heart'){await ensureBreath();feats.br=rrOf(x,age,lf.rr)} try{window.__DISC=window.__DISC||await cachedFetch('data/discover.json','json')}catch(e){} const G=segmentHeartSounds(x), hrv=G?hrvFromTimes(G.s1):null; const CR=type==='heart'&&await ensureCnn()&&CNN.gate.deploy?cnnMurmur(x):null;
     window.__analyze={feats,type,age,hrv,results:[],cnn:CR?{p:CR.p,windows:CR.windows.length}:null};
     const ms=MODELS.models.filter(m=>m.kind===type);
     // ageGate: a model whose training population excludes this age is not run at all (owner's decision 2026-11-11)
@@ -2891,11 +2932,11 @@ function renderAnalyzeOut(file,x,srcDur,A,f,type,site,age,res,hrv,IR,CR){
       <div id="anWave" class="wave"></div><div class="row" style="margin-top:6px"><button class="btn small" id="anPlay">▶ Play</button></div>
       <dl class="kv" style="margin-top:12px;grid-template-columns:200px 1fr">
         ${type==='heart'?`<dt>Heart rate</dt><dd>${hrv?(reliableHr(hrv)!=null?`${n1(reliableHr(hrv))} bpm`:'<span class="hint">withheld — the beat intervals are too irregular to trust (noise, or an irregular rhythm)</span>'):`${n1(f.hr)} bpm`} · ${f.nBeats} beats resolved (${n1(f.quietBeats)} quiet)</dd><dt>Systolic : diastolic energy</dt><dd>${f.sysDia==null?'— (too few clean beats)':f.sysDia+'×'} · consistency ${n1(f.consistency)}</dd><dt>Possible S3</dt><dd>${f.nS3} beat${f.nS3===1?'':'s'}</dd><dt>Heart-rate variability</dt><dd>${hrvText(hrv,age)}</dd>`
-        :`<dt>Breathing rate</dt><dd>${f.rr==null?'—':f.rr+' /min'}${f.est?' <span class="hint">(phases estimated — approximate)</span>':''}</dd><dt>Crackle-like events</dt><dd>${f.crkRate} /s (${f.fineRate} /s fine)</dd><dt>Continuous (tonal) sound</dt><dd>${Math.round(100*f.tonFrac)} % of the time${f.tonHz?` · median ${f.tonHz} Hz`:''}</dd><dt>Spectral centroid / median frequency</dt><dd>${f.cen} Hz / ${n1(f.f50)} Hz</dd>`}
+        :`<dt>Breathing rate</dt><dd>${f.br.txt} <span class="hint">(${f.br.note})</span></dd><dt>Crackle-like events</dt><dd>${f.crkRate} /s (${f.fineRate} /s fine)</dd><dt>Continuous (tonal) sound</dt><dd>${Math.round(100*f.tonFrac)} % of the time${f.tonHz?` · median ${f.tonHz} Hz`:''}</dd><dt>Spectral centroid / median frequency</dt><dd>${f.cen} Hz / ${n1(f.f50)} Hz</dd>`}
       </dl></div>
     <div class="card" style="margin-top:16px" id="anModels"><h2>What the models say</h2>${CR?cnnBlock(CR,age):''}${res.length?res.map((r,i)=>(CR&&r.m.id==='heart_murmur'?'<p class="hint" style="margin:10px 0 4px">Previous murmur model (hand-made features), kept for comparison:</p>':'')+resultBlock(r,i)).join(''):'<p class="hint">No model covers this recording type.</p>'}
       <div class="notice" style="margin-top:10px">Research output, not a diagnosis. A flag means “recordings like this were often labelled this way in the training data”; the numbers beside it say how often that was right on patients the model never saw. Interpret with the history, the examination and proper investigations.</div></div>`;
-  $('#anModels').insertAdjacentHTML('beforebegin',briefCard(type==='heart'?{type,age,hr:hrv?reliableHr(hrv):f.hr,hrv}:{type,age,cycles:IR?IR.cyc.length:0,wheezeCycles:IR?IR.cyc.filter(c=>c.pw>=0.5).length:0,rr:f.rr}));
+  $('#anModels').insertAdjacentHTML('beforebegin',briefCard(type==='heart'?{type,age,hr:hrv?reliableHr(hrv):f.hr,hrv}:{type,age,cycles:IR?IR.cyc.length:0,wheezeCycles:IR?IR.cyc.filter(c=>c.pw>=0.5).length:0,rr:f.br.v}));
   if(IR){$('#anModels').insertAdjacentHTML('beforebegin',icbhiCard(IR,f,age));const note=clinicalNote(IR,f,age,site);$('#icNote').textContent=note;
     $('#icCopy').onclick=()=>{navigator.clipboard?.writeText(note).then(()=>toast('Summary copied')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#icNote'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);toast('Select and copy the highlighted text')})}}
   if(window.WaveSurfer){try{if(anWS)anWS.destroy()}catch(e){}
@@ -2914,7 +2955,8 @@ function renderAnalyzeOut(file,x,srcDur,A,f,type,site,age,res,hrv,IR,CR){
 // steps tied to a finding, report at a chosen depth), limited to what sound measures and what was validated here. No risk
 // score and no biological age: no dataset here has follow-up, and the acoustic age clock found no adult age signal.
 const LG_PILL={ok:'<span class="pill ok">validated</span>',weak:'<span class="pill warn">weak</span>',bad:'<span class="pill bad">not reliable</span>',none:'<span class="pill">no signal</span>',pilot:'<span class="pill warn">pilot</span>'};
-function lgSystems(D){const A=D.age||{},SG=D.hrv&&D.hrv.segmenter,IA=A.icbhi,IR=IA&&IA.refs||{},IS=ICBHI&&ICBHI.models.find(m=>m.id==='icbhi_sound'),ra=D.rates,ap=D.apnea&&D.apnea.channels&&D.apnea.channels.trach;
+const repOf=id=>VAL&&VAL.reports.find(r=>r.id===id);
+function lgSystems(D){const BRR=repOf('breath_rate'),BRV=BRR&&BRR.verdict.startsWith('Passed')?BRR.extra[0]:null,A=D.age||{},SG=D.hrv&&D.hrv.segmenter,IA=A.icbhi,IR=IA&&IA.refs||{},IS=ICBHI&&ICBHI.models.find(m=>m.id==='icbhi_sound'),ra=D.rates,ap=D.apnea&&D.apnea.channels&&D.apnea.channels.trach;
   const hrRel=SG&&SG.seg&&SG.seg.hr?SG.seg.hr.icc:null, rp=SG&&SG.repeat;
   const sys=[
     {name:'Heart',items:[
@@ -2922,7 +2964,7 @@ function lgSystems(D){const A=D.age||{},SG=D.hrv&&D.hrv.segmenter,IA=A.icbhi,IR=
       {k:'Heart-rate variability (RMSSD)',st:SG&&SG.pass?'ok':'bad',m:SG&&SG.pass?`ICC ${SG.agreement.icc} vs expert beats, for ${(SG.showBands||[]).map(b=>b.toLowerCase()).join(' and ')} bands${rp?`; real change only above ${rp.rmssd.mdc95} ms`:''}`:'failed validation',e:'reduced HRV predicted mortality in older adults (Tsuji 1994; SDNN, not RMSSD)'}]},
     {name:'Lungs',items:[
       {k:'Wheeze',st:IS&&IS.binary.wheezes.value>=0.7?'ok':'weak',m:IS?`per breath cycle AUC ${IS.binary.wheezes.value}`:'—',e:IR.wheeze?'reported wheeze predicted chronic-bronchitis death (Carpenter 1989)':''},
-      {k:'Breathing rate',st:'bad',m:`repeatability ICC ${ra&&ra.iccRR!=null?ra.iccRR.toFixed(2):'—'}; biased in adults`,e:IR.rr?'night-time rate ≥ 16/min predicted mortality in older adults (Baumert 2019)':''},
+      {k:'Breathing rate',st:BRV?'ok':'bad',m:BRV?`adults on new recordings: ICC ${BRV.value} against experts’ breathing cycles (${BRV.n} recordings); not valid in children, and the rates stored with the browsable patients are estimates`:`repeatability ICC ${ra&&ra.iccRR!=null?ra.iccRR.toFixed(2):'—'}`,e:IR.rr?'night-time rate ≥ 16/min predicted mortality in older adults (Baumert 2019)':''},
       {k:'Acoustic age',st:'none',m:IA&&IA.clocks.length?`no age signal in adults (KAUH; ICBHI ${IA.clocks.filter(c=>c.nTest==null||c.nTest>=20).map(c=>`p ${c.pPerm.toFixed(2)}, ${c.nTest??c.patients} held out`).join('; ')}${IA.clocks.some(c=>c.nTest!=null&&c.nTest<20)?'; the one-microphone COPD arm is too small to tell':''})`:'no age signal in adults (KAUH)',e:'an ECG-age gap predicts mortality; no equivalent exists for breath sound'}]},
     {name:'Sleep',items:[
       {k:'Apnea–hypopnea index',st:ap?'pilot':'bad',m:ap&&ap.ahi?`${ap.patients} adults: under-counts by ${Math.abs(ap.ahi.bias).toFixed(0)} events/h on average`:'not validated',e:'severe sleep apnea (AHI ≥ 30) carried HR 1.46 for death (Punjabi 2009)'}]}];
@@ -2944,7 +2986,7 @@ function longevityBrief(ctx,level){const D=window.__DISC||{},A=D.age||{},SG=D.hr
   }else{
     if(ctx.cycles){L.push(`Wheeze in ${ctx.wheezeCycles} of ${ctx.cycles} breath cycles (per-cycle model, weak: AUC ${(ICBHI&&ICBHI.models[0].binary.wheezes.value)||'—'}).`);
       if(ctx.wheezeCycles)next.push('If wheeze is confirmed on examination and recurs, spirometry is the standard test for airflow obstruction.')}
-    if(ctx.rr!=null&&detail)L.push(`Breathing rate ${ctx.rr}/min — not reliable from a short clip on this platform; a night-time rate ≥ 16/min carried higher mortality in older adults (Baumert 2019), but that was measured from overnight airflow.`);
+    if(ctx.rr!=null&&detail)L.push(`Breathing rate ${ctx.rr}/min during the recording. A night-time rate ≥ 16/min carried higher mortality in older adults (Baumert 2019); that was measured from overnight airflow, so it cannot be read from this clip.`);
   }
   if(detail)L.push('No risk score or biological age is given: no open auscultation dataset follows patients over time, and breath sound showed no age signal in adults.');
   next.push('Repeat the recording under the same conditions to follow change over time (Batch analysis with a patient and date column).');
@@ -3041,7 +3083,7 @@ async function runBatch(files,L,dType,dAge){
         if(age<m.ageRange[0]||age>m.ageRange[1])row.warn.push(`age outside ${m.id} training range`);
         const out=m.features.filter(k=>{const r=m.range[k],v=feats[k];return r&&v!=null&&r[0]!=null&&(v<r[0]||v>r[1])});if(out.length)row.warn.push(`unusual: ${out.join(', ')}`)}
       if(type==='lung'&&ICBHI){const R=icbhiScore(A,lf,age);row.cyc={n:R.cyc.length,pc:Math.max(0,...R.cyc.map(c=>c.pc)),pw:Math.max(0,...R.cyc.map(c=>c.pw)),nc:R.cyc.filter(c=>c.pc>=0.5).length,nw:R.cyc.filter(c=>c.pw>=0.5).length}}
-      if(type==='heart'){row.hr=feats.hr;if(CNN&&CNN.gate.deploy){const C=cnnMurmur(x);row.cnn=C?C.p:null}const G=SEG?segmentHeartSounds(x):null;if(G){const h=hrvFromTimes(G.s1);row.hrSeg=reliableHr(h);row.rmssd=h.rmssd}}else row.rr=lf.rr;
+      if(type==='heart'){row.hr=feats.hr;if(CNN&&CNN.gate.deploy){const C=cnnMurmur(x);row.cnn=C?C.p:null}const G=SEG?segmentHeartSounds(x):null;if(G){const h=hrvFromTimes(G.s1);row.hrSeg=reliableHr(h);row.rmssd=h.rmssd}}else{await ensureBreath();const b=rrOf(x,row.age,lf.rr);row.rr=b.v??(row.age>=18?null:lf.rr)}
     }catch(err){row.err=String(err.message||err)}
     BATCH.rows.push(row)}
   BATCH.busy=false;$('#bGo').disabled=false;$('#bStop').hidden=true;
@@ -3192,7 +3234,7 @@ function icbhiFindings(R,lf,age){const n=R.cyc.length,nc=R.cyc.filter(c=>c.pc>=0
   L.push({k:'Breath cycles scored',v:`${n}${R.cyc.some(c=>c.src==='window')?' (fixed 2.5-s windows: the breathing rhythm was not resolved)':''}`});
   L.push({k:'Crackles',v:(nc?`probable in ${nc} of ${n} cycles${R.timing?` · ${Math.round(100*R.timing.ins/(R.timing.ins+R.timing.exp))} % of crackle-like events in inspiration (phase timing approximate, not validated)`:''}`:'not detected')+rel('crackles')});
   L.push({k:'Wheeze',v:(nw?`probable in ${nw} of ${n} cycles${R.wheezeHz?` · pitch about ${Math.round(R.wheezeHz)} Hz`:''}${R.poly!=null?` · ${R.poly>=0.5?'several simultaneous pitches (polyphonic)':'single pitch (monophonic)'}`:''}`:'not detected')+rel('wheezes')});
-  if(lf.rr!=null)L.push({k:'Breathing rate',v:`${lf.rr} /min${lf.est?' (approximate)':''}${age>=12?' — the estimator over-counts in quiet adults (see Validation)':''}`});
+  if(lf.rr!=null)L.push({k:'Breathing rate',v:lf.br?`${lf.br.txt} (${lf.br.note})`:`about ${lf.rr} /min (estimate)`});
   const mean=[];
   if(nc)mean.push('Crackles are short explosive sounds from airways opening or from secretions. Fine, late-inspiratory crackles are typical of interstitial fibrosis, heart failure and early pneumonia; coarse crackles of bronchiectasis, COPD and airway secretions (Bohadana 2014). Fine vs coarse is not reported here: at 8 kHz the waveform-width measure is biased.');
   if(nw)mean.push(`Wheezes are continuous musical sounds from narrowed airways — asthma, COPD, bronchiolitis in infants. ${R.poly!=null&&R.poly<0.5?'A single-pitch wheeze heard at one site can also point to a local obstruction (Bohadana 2014).':'Several pitches at once suggest widespread narrowing (Bohadana 2014).'}`);
@@ -3364,19 +3406,21 @@ async function renderDatasets(){
         <dt>Used for</dt><dd>The breath-cycle sound model and the illness-pattern models on <a href="#analyze">Analyze</a>, and an external test of the shipped crackle / wheeze rules (<a href="#validation">Validation</a>).</dd>
         <dt>Cite</dt><dd>B. M. Rocha et al., "An open access database for the evaluation of respiratory sound classification algorithms," <i>Physiological Measurement</i> 40:035001, 2019. <a href="https://doi.org/10.1088/1361-6579/ab03ea" target="_blank" rel="noopener">doi 10.1088/1361-6579/ab03ea</a></dd>
       </dl></div>`})()}
-    <div class="card"><h2>Used for validation only</h2>
+    <div class="card"><h2>Used for validation and training only</h2>
       <p class="hint" style="margin-top:0">No recording or patient of these databases is on this site; only results are shown.</p>
       <table><thead><tr><th>Database</th><th>Content</th><th>Used for</th><th>Licence</th><th>Cite</th></tr></thead><tbody>
         <tr><td><b><a href="https://doi.org/10.1088/0967-3334/37/12/2181" target="_blank" rel="noopener">PhysioNet/CinC Challenge 2016</a></b></td><td>Heart sounds of adults, 3,240 recordings from 6 databases</td><td>Heart rate and murmur network in adults</td><td>ODC-By 1.0</td><td class="hint">C. Liu et al., Physiol Meas 37:2181, 2016</td></tr>
         <tr><td><b><a href="https://doi.org/10.13026/tjtq-5911" target="_blank" rel="noopener">EPHNOGRAM 1.0.0</a></b></td><td>Heart sounds with simultaneous ECG, healthy young men</td><td>Heart rate and its variability in adults</td><td>ODC-By 1.0</td><td class="hint">A. Kazemnejad et al., PhysioNet</td></tr>
         <tr><td><b><a href="https://doi.org/10.17632/p9z4h98s6j.2" target="_blank" rel="noopener">RespiratoryDatabase@TR</a></b></td><td>Breath sounds of 42 adults, COPD stages GOLD 0–4</td><td>Breath-sound model against COPD severity</td><td>CC BY 4.0</td><td class="hint">G. Altan, Y. Kutlu et al., Mendeley Data</td></tr>
         <tr><td><b><a href="https://wwwn.cdc.gov/nchs/nhanes/" target="_blank" rel="noopener">NHANES and linked mortality</a></b></td><td>US adults: pulse, smoking, symptoms and follow-up</td><td>Resting heart rate and death</td><td>Public domain</td><td class="hint">National Center for Health Statistics, CDC</td></tr>
+        <tr><td><b><a href="https://wwwn.cdc.gov/nchs/nhanes/nhanes3/" target="_blank" rel="noopener">NHANES III and linked mortality</a></b></td><td>US adults examined in 1988–94: physician’s auscultation, pulse, spirometry, follow-up to 2019</td><td>Findings heard by a physician and death; airflow obstruction</td><td>Public domain</td><td class="hint">National Center for Health Statistics, CDC</td></tr>
+        <tr><td><b><a href="https://doi.org/10.1371/journal.pone.0254134" target="_blank" rel="noopener">HF_Lung_V1</a></b></td><td>9,765 breath-sound recordings of 15 s from 279 patients, inhalation, exhalation and added sounds marked by hand (Taiwan)</td><td>Training and internal test of the breath network</td><td>CC BY 4.0</td><td class="hint">F.-S. Hsu et al., PLoS One 16:e0254134, 2021</td></tr>
         <tr><td><b><a href="https://doi.org/10.5281/zenodo.4916206" target="_blank" rel="noopener">CODE-15 %</a></b></td><td>ECGs of a Brazilian telehealth network with follow-up</td><td>Resting heart rate and death, replication</td><td>CC BY 4.0</td><td class="hint">A. H. Ribeiro et al., Zenodo. Heart rate, age, sex and follow-up only, read from an unofficial copy on the Hugging Face Hub</td></tr>
         </tbody></table></div>
     <div class="card"><h2>Other databases reviewed</h2>
       <table><thead><tr><th>Database</th><th>Population</th><th>Conditions</th><th>Licence</th><th>Status</th></tr></thead><tbody>
         <tr><td><b>ICBHI 2017</b> Respiratory Sound Database</td><td>126 subjects, children to elderly</td><td>COPD, URTI, LRTI, bronchiectasis, pneumonia, bronchiolitis, asthma, healthy</td><td>"Freely available for research"; no explicit redistribution licence</td><td><span class="pill ok">analysed · audio not published</span><div class="hint">See the ICBHI card above.</div></td></tr>
-        <tr><td><b>HF_Lung</b> (Taiwan)</td><td>Adults (ICU / respiratory ward)</td><td>Respiratory failure, COPD, pneumonia, ARDS…</td><td>V1_IP: CC BY-NC 4.0 (non-commercial)</td><td><span class="pill warn">not downloaded</span><div class="hint">GitLab host not reachable from this workspace.</div></td></tr>
+        <tr><td><b>HF_Lung_V1_IP</b> (Taiwan)</td><td>Adults (ICU / respiratory ward)</td><td>Extension of HF_Lung_V1</td><td>CC BY-NC 4.0 (non-commercial)</td><td><span class="pill warn">not used</span><div class="hint">HF_Lung_V1 itself is CC BY 4.0 and is used, see above.</div></td></tr>
       </tbody></table></div>
     </div>`;
   $('#view').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const p=patients.find(x=>x.id===tr.dataset.id);if(p&&tr.dataset.loc&&p.sites)p.curLoc=tr.dataset.loc;location.hash='#patient-'+tr.dataset.id});

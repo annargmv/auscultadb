@@ -145,8 +145,8 @@ npm run build:discover   # only re-run the statistics from meta/features
     microphone (AKG C417L) 7.39 vs 7.32 y (p 0.81, 32 patients but only 13 held out — **too few to tell**, gain CI −0.60 to +0.52 y;
     the owner's correction 2026-11-17: cite it as uninformative, not as a confirmation). It also stores two PubMed-checked marker references read by the Longevity
     page: Baumert 2019 (PMID 31151958; nocturnal RR ≥ 16/min → all-cause HR 1.18 men / 1.50 women) and Carpenter 1989
-    (PMID 2506967; *reported* wheeze → chronic-bronchitis death MR 10.5). No population study links auscultated crackles to
-    mortality (searched 2026-11-17), so crackles are not listed.
+    (PMID 2506967; *reported* wheeze → chronic-bronchitis death MR 10.5). Crackles heard by a physician are linked to survival by
+    our own NHANES III analysis (2026-12-27, below; recorded there together with wheeze and rhonchi), not by a published study.
 12c. `hrv_discover.py` also writes `hrv.segmenter.refByBand` (RMSSD quartiles per band, finder vs experts, held-out) and
     `ageTrend`: RMSSD rises with age band, ρ 0.31 (p < 0.001, 290 patients, one value each; experts' beats ρ 0.33). Not
     heart-rate adjusted; a reference, not a risk marker. Longevity page shows both (`#lg-icbhiAge`, `#lg-hrvAge`).
@@ -424,7 +424,8 @@ computed from the loaded index. Footer and its data stamp ("data built … UTC �
 | PhysioNet/CinC 2016 | in use: adult external test (murmur network, HR vs ECG); 3 recordings in the lean brief | ODC-By 1.0 | 3,240 recordings, 6 databases, 2 kHz, abnormal/normal labels; set a has ECG. Zip sha256 in meta/cinc2016_validation.json |
 | EPHNOGRAM 1.0.0 | in use: adult HR/HRV vs research-grade ECG, 14 resting records | ODC-By 1.0 | 8 kHz PCG + ECG, healthy men 23–29; checksums verified (SHA256SUMS.txt); analysis only |
 | RespiratoryDatabase@TR | in use: COPD severity test; 1 recording in the lean brief | CC BY 4.0 | 42 COPD adults GOLD 0–4, 12 channels, 4 kHz, Littmann 3200 |
-| HF_Lung | optional | V1_IP CC BY-NC | |
+| HF_Lung_V1 (Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134) | in use: trains and internally tests the breath network; no audio published | **CC BY 4.0** (only the V1_IP extension is CC BY-NC, not used) | 9,765 clips of 15 s, 279 adult patients, inhalation / exhalation / added sounds marked by hand; gitlab.com/techsupportHF/HF_Lung_V1 → `raw/hf_lung`. Files of one day are likely one patient: split by day |
+| NHANES III 1988–94 + NCHS linked mortality 2019 | in use: physician-heard findings and survival | public domain (cite NCHS) | `nhanes3_auscult.py`; raw in `raw/nhanes3`, sha256 in `meta/nhanes3_files.json` |
 | (models) Gemma 4 E4B, MedGemma 2 4B | zero-shot murmur test (`audio_llm_probe.py`) | Apache-2.0 / HAI-DEF terms | weights from the HF Hub, not data; see "Hugging Face models" |
 | NHANES 1999–2012 + NCHS Linked Mortality (2019) | in use: lite Longevity model | public domain (US government; cite NCHS) | pulse, self-reported wheeze, BMI, smoking; `nhanes_prep.py` |
 
@@ -511,7 +512,7 @@ arousal channel exists; Levine I–VI used properly.
    now suppresses both and says why. Guarded by two e2e checks.
 
 **Open, documented, not fixed**
-3. **The breathing-rate estimator is biased and it is not a disease effect.** KAUH healthy adults
+3. *(Closed for adults on new recordings 2026-12-27: breath network. Still true for the stored rates and for children.)* **The breathing-rate estimator is biased and it is not a disease effect.** KAUH healthy adults
    measure 25.6 /min (tachypnoeic; normal is 12–20) against 13.8 /min in CB/emphysema — backwards,
    since COPD raises rate. Not a recording-length artefact: rate does not track duration
    (ρ = −0.08, p = 0.19) and the gap survives inside the overlapping 9.8–27.9 s band (p = 0.0065).
@@ -716,8 +717,7 @@ one 30-px box = 0.2 s as on ECG paper; "Whole recording" switches to 1-s lines a
 murmur-like / wheeze, tints = S1/S2, bars below = breath phases. `pipeline/lite_strips.js` → `lite/data/strips.json` (outlines and marks of
 the ten recordings, from the page's own `annotate`) feeds the Home strip and the batch list; rerun it after an engine change — `test:lite`
 compares it with the live marks. Home opens its strip at the longest run of regular beats (`regularStart`) and says so.
-**Breath phases are hidden until ticked and labelled "not validated"**: no dataset here has expert phases, and the split gave a healthy
-adult 6.0 s of inspiration against 0.5 s of expiration.
+**Inhalation marks come from the breath network (F1 0.85) and are on; exhalation is hidden until ticked and labelled "not validated"** (F1 0.48).
 **Longevity page is adults only (owner, 2026-12-10)**: `isAdult(c)` drops CirCor age bands and anyone under 18 (KAUH D101, 12 y)
 from every count; the page says how many batch recordings were left out. "Adult data available for longevity" table, built from
 lite.json: only NHANES and CODE-15 % have survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity
@@ -751,6 +751,28 @@ time, ~1.5 min); `npm run test:data` checks the published numbers themselves; CI
   91–92 % of normal hearts stay unflagged in sets b, e, f, but only 18–38 % of abnormal ones are flagged. It limits false alarms; it does
   not rule disease out. Lite shows no murmur flag for adults until a level is set.
 Validation page reports: `hr_adult`, `hr_mortality`, `murmur_adult`.
+
+## Physician's round (2026-12-27) — from what is heard to survival
+Asked for by the owner: act as a pulmonologist / longevity physician with a batch of recordings, fix contradictions, fill gaps.
+- **`pipeline/nhanes3_auscult.py` → `meta/nhanes3_auscultation.json`** (rules in its header, written before any outcome was looked at; the personal
+  curve was added after the first run and says so). 7,923 US adults 40–79 examined by 13 physicians, 4,812 deaths, median 28.1 y. Hazard ratio for
+  death, fully adjusted: added lung sounds 1.40 (1.19–1.65), decreased breath sounds 1.49 (1.31–1.69), systolic murmur 1.28 (1.12–1.47; grade I–II
+  1.11 n.s., III+ 1.69), diastolic 2.21 (n 24), irregular pulse 1.45. **With FEV1 and FEV1/FVC in the model added sounds fall to 1.19 (0.99–1.43)** →
+  the next test is spirometry: obstruction in 59 % with a lung finding vs 20 % without, 53 % of those never told. Added C-index only 0.004.
+  It is about findings **a physician heard**: never attach it to a computed flag, and say "association".
+- **`pipeline/hf_spec.js` → `pipeline/train_breath.py` → `web/data/breath.json`, `meta/breath_validation.json`** (HF_Lung_V1, dilated 1-D network). External
+  test on ICBHI adults: breathing rate ICC 0.818 (0.747–0.870), 83 % within 3/min, 72 % of recordings reported (`breathRate().reported`) → **passed,
+  replaces the earlier estimator for adults on new recordings** (`rrOf` in the page). **Children failed (ICC 0.358) → not shown as valid.** Inhalation F1 0.85
+  → marks on; exhalation F1 0.48 → "not validated", off, no I:E ratio. Its wheeze / crackle outputs did not beat the current models → unused.
+  Stored `rr` of the browsable patients is still the old estimate. Page = PyTorch: `meta/breath_parity.json` in `test:lite`.
+- **`pipeline/kind_check.js`**: guessing heart vs lung from the sound failed its rule (hearts 76.5 %) → the page asks (file name, list or one choice).
+- **Lite `#analyze` = "Your patients"**: many files, a folder, optional CSV (file, patient, age, sex, smoking, bmi, type) → `measure()` → work list in order of
+  attention (`firstStep`) → card: listen, **"What do you hear?"** (nothing pre-ticked; results hidden first for the examples), then survival curve for a
+  person like this one (`personCurve`, ages 40–79), next test with its yield, what can change, note to copy. Examples show the stored results of the original
+  files (`useStored`), because an MP3 copy moved two values across the flag level.
+- **Contradictions fixed:** adult murmurs were flagged with the children's level on the batch page (now "no flag level for adults"); wheeze "14 %, not
+  flagged" at a flag level of 14 % (now one decimal when they would look equal); 2 kHz WAV files were rejected (browser limit; `decodeToSR` falls back to
+  `parseWav`); "pleural friction rub" is now "creaking sound (rub-like, not validated)": no dataset labels rubs and none of the 124 marks matches a physician.
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a

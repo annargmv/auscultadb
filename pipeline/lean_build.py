@@ -28,6 +28,11 @@ WEB = ROOT / 'web'; CINC = ROOT / 'raw' / 'cinc2016' / 'cinc'; TR = ROOT / 'raw'
 pct = lambda v: f"{v:.0f} %" if v >= 10 else f"{v:.1f} %"
 
 
+def near(p, t):
+    """Percentage with one decimal when rounding would make it look equal to the flag level."""
+    return f"{100 * p:.1f} %" if t is not None and round(100 * p) == round(100 * t) else f"{round(100 * p)} %"
+
+
 def ci(a): return f"{a['value']} ({a['lo']}–{a['hi']})"
 
 
@@ -89,7 +94,7 @@ def main():
         pool = [r for r in R if r['db'] == db and r['y'] == y and r['cnnP'] is not None and (db != 'a' or r['name'] in pairs and pairs[r['name']]['hrPcg'] and pairs[r['name']]['hrEcg'])]
         r = pick([q['name'] for q in pool]); r = next(q for q in pool if q['name'] == r)
         cid = f"cinc-{r['name']}"; (OUT / 'audio' / f'{cid}.json').write_text(json.dumps({f"{r['name']}.mp3": mp3_from_wav(CINC / f'training-{db}' / f"{r['name']}.wav")}))
-        outs = [{'skill': 'Murmur network', 'value': f"{round(100 * r['cnnP'])} %", 'level': thr, 'flag': r['cnnP'] >= thr, 'flagText': 'flagged' if r['cnnP'] >= thr else 'not flagged', 'validation': V[f'murmur_adult_{db}']}]
+        outs = [{'skill': 'Murmur network', 'value': near(r['cnnP'], None), 'flag': False, 'flagText': 'no flag level for adults', 'validation': V[f'murmur_adult_{db}']}]   # the flag level is the children's; adults need one per stethoscope
         bt = BR_.get(r['name'])                  # beats of this recording: ours, the hand-corrected reference and, where two R-peak detectors agree, the ECG
         if bt and bt['hr']:
             ok = bt['cf'] >= BT['cleanMin']; ref = ([f"hand-marked beats {round(bt['hrRef'])}"] if bt['hrRef'] else []) + ([f"ECG {round(bt['hrEcg'])}"] if bt.get('hrEcg') else [])
@@ -111,7 +116,7 @@ def main():
         rr = idx[s['name']]; prob = float(TC.score(net, [{**rr, 'Z': TC.norm(F[rr['offset']:rr['offset'] + rr['nF']].astype(np.float64))}])[0])
         h = per[s['name']]; cid = f"circor-{s['name']}"
         b = json.loads((WEB / 'audio' / f"{p['key']}.json").read_text()); fn = f"{s['name']}.mp3"; (OUT / 'audio' / f'{cid}.json').write_text(json.dumps({fn: b[fn]}))
-        outs = [{'skill': 'Murmur network', 'value': f"{round(100 * prob)} %", 'level': thr, 'flag': prob >= thr, 'flagText': 'flagged' if prob >= thr else 'not flagged', 'validation': V['murmur_child']},
+        outs = [{'skill': 'Murmur network', 'value': near(prob, thr), 'level': thr, 'flag': prob >= thr, 'flagText': 'flagged' if prob >= thr else 'not flagged', 'validation': V['murmur_child']},
                 {'skill': 'Heart rate', 'value': f"{round(h['hr'])} bpm", 'validation': V['hr_child']}]
         if h.get('rmssd') is not None: outs.append({'skill': 'HRV (RMSSD)', 'value': f"{h['rmssd']} ms", 'validation': V['hrv_child']})
         m_ = next((q for q in (p.get('sys') or {}, p.get('dia') or {}) if q.get('timing')), {})   # systolic description, or the diastolic one when the murmur is diastolic
@@ -127,7 +132,7 @@ def main():
         lab = {'CAS': 'continuous sound (wheeze / rhonchi)', 'DAS': 'crackles', 'Normal': 'normal', 'CAS & DAS': 'wheeze and crackles'}.get(k['label'], k['label'])
         cases.append({'id': cid, 'group': 'lung', 'adult': k['age'] >= 18, 'positive': k['label'] in ('CAS', 'CAS & DAS'), 'title': title if k['age'] >= 18 else title.replace('Adult lungs', "Child's lungs"), 'who': f"{'Adult' if k['age'] >= 18 else 'Child'}, {k['age']} y, {'male' if P[k['key']].get('sex') == 'M' else 'female'} · {P[k['key']]['sites'][0]['site'].split(' · ')[0]}",
                       'reference': f"Expert label: {lab} · diagnosis {dx if dx.isupper() else dx.lower()}", 'source': 'KAUH (Fraiwan et al., Mendeley)', 'licence': 'CC BY 4.0', 'file': fn, 'dur': k.get('dur'),
-                      'outputs': [{'skill': 'Wheeze / rhonchi', 'value': f"{round(100 * pc)} %", 'level': kf['threshold'], 'flag': pr[1] >= kf['threshold'], 'flagText': 'flagged' if pr[1] >= kf['threshold'] else 'not flagged', 'validation': V['wheeze_adult']}]})
+                      'outputs': [{'skill': 'Wheeze / rhonchi', 'value': near(pc, kf['threshold']), 'level': kf['threshold'], 'flag': pr[1] >= kf['threshold'], 'flagText': 'flagged' if pr[1] >= kf['threshold'] else 'not flagged', 'validation': V['wheeze_adult']}]})
     # ---- adult lung, COPD GOLD 4 (RespiratoryDatabase@TR)
     TRf = [json.loads(l) for l in open(FEATURES / 'respdbtr.jsonl')]; g4 = [p['pid'] for p in TV['perPatient'] if p['gold'] == 4]
     pid = pick(g4)
@@ -136,7 +141,7 @@ def main():
     pa = TV['pAbn']
     cases.append({'id': cid, 'group': 'lung', 'adult': True, 'positive': None, 'title': 'Adult lungs — COPD, GOLD 4', 'who': f"Adult with COPD · channel {r['ch']} of 12", 'reference': 'GOLD stage 4 (pulmonologists: spirometry, chest X-ray, auscultation)',
                   'source': 'RespiratoryDatabase@TR (Altan et al., Mendeley)', 'licence': 'CC BY 4.0', 'file': f"{r['name']}.mp3", 'dur': r['dur'],
-                  'outputs': [{'skill': 'Wheeze / rhonchi', 'value': f"{round(100 * r['p'][1])} %", 'level': kf['threshold'], 'flag': bool(r['flags'][1]), 'flagText': 'flagged' if r['flags'][1] else 'not flagged', 'validation': V['wheeze_adult']},
+                  'outputs': [{'skill': 'Wheeze / rhonchi', 'value': near(r['p'][1], kf['threshold']), 'level': kf['threshold'], 'flag': bool(r['flags'][1]), 'flagText': 'flagged' if r['flags'][1] else 'not flagged', 'validation': V['wheeze_adult']},
                               {'skill': 'COPD severity', 'value': 'not measured', 'validation': f"No relation to GOLD stage in {TV['patients']} COPD patients (ρ {pa['rho']}, p {pa['p']:.2f}), so severity is not reported."}]})
 
     # ---- skills table (only what at least mostly works) and what is not ready

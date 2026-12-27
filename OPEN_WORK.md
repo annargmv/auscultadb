@@ -1,6 +1,6 @@
 # Open work — what is not done, what is missing, and how to do it
 
-Last updated 2026-12-26. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
+Last updated 2026-12-27. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
 they can start. Rules from `CLAUDE.md` apply to all of them: real public data only, licence checked first, fit on one set
 and report on another, and nothing is shown on the pages unless it passes its gate.
 
@@ -84,11 +84,11 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - **Status:** weak everywhere — shipped rule finds 9 % of ICBHI crackle cycles; ICBHI cycle model AUC 0.61; the PyTorch
   lung network (2026-11-18) did not improve crackles (0.606).
 - **Missing:** more and better-labelled crackle data. SPRSound has event-level crackle timings (CC BY) but its audio is not
-  on disk; HF_Lung has event labels but is CC BY-NC (non-commercial — owner decision).
+  on disk; HF_Lung_V1 (CC BY 4.0) is now used for the breath network; its crackle output did not beat the current model on ICBHI.
 - **To apply:** re-clone SPRSound (item 6 step); train the spectrogram network on SPRSound events + ICBHI cycles with the
   existing frozen held-out patients; replace the cycle model only if the ΔAUC CI is above 0 (same rule as now).
 
-### 8. Breathing-rate estimator (clinical audit item 3)
+### 8. Breathing-rate estimator (clinical audit item 3) — **adults done 2026-12-27** (breath network, `breath_rate` report); children and the stored rates are open
 - **Status:** measured, not fixed. Shipped MAE 5.7/min vs ICBHI experts; a candidate (envelope autocorrelation) reached 4.9
   but the gain's CI included 0, so it was not adopted. It looks much better in children (3.7 vs 8.4/min, 32 recordings).
 - **Missing:** a second labelled set to confirm the candidate.

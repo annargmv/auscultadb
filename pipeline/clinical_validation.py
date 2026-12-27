@@ -566,10 +566,61 @@ def murmur_adult():
         'verdict': 'Not ready as an adult screening flag. Ranking is good for stenosis and regurgitation in one small set, where age alone does as well, and weak to moderate elsewhere.'}
 
 
+def breath_rate():
+    """Breathing rate from the breath network (train_breath.py): external test on ICBHI, internal test on HF_Lung_V1 days."""
+    f = META / 'breath_validation.json'
+    if not f.exists(): return None
+    V = json.load(open(f)); a, c, r = V['external']['adults'], V['external']['children'], V['external']['adults']['rate']; k, i, ph, so = c['rate'], V['internal']['rate'], V['internal']['phase'], V['sounds']
+    row = lambda lab, q, ex: {'label': lab, 'value': q['icc'], 'lo': q['iccCi'][0], 'hi': q['iccCi'][1], 'n': q['recordings'], 'explain': ex}
+    ex = [row('Adults, other hospitals (ICC)', r, f"bias {r['bias']} /min, limits {r['loa'][0]} to {r['loa'][1]}; {r['within3']} % within 3 /min; {r['reportedPct']} % of {r['of']} recordings reported"),
+          row('Children, other hospitals (ICC)', k, f"{k['within3']} % within 3 /min: did not pass, so no rate is shown for children"),
+          row('Adults of the training hospital, days not used in training (ICC)', i, f"{i['within3']} % within 3 /min")]
+    return {
+        'id': 'breath_rate', 'title': 'Breathing rate and inhalation from breath sounds (breath network)', 'discover': None, 'evidence': 'external',
+        'question': 'Can the breathing rate be counted from a breath-sound recording?',
+        'intendedUse': 'Breathing rate in adults on new recordings. Not a resting rate when the person was asked to breathe deeply. Not for children.',
+        'population': {'n': r['of'] + k['of'], 'text': f"External: {r['of']} recordings of adults ({a['withoutCheck']['patients']} patients) and {k['of']} of children (ICBHI 2017; Rocha et al., Physiol Meas 2019; analysed only). Internal: {i['of']} recordings from days left out of training (HF_Lung_V1, CC BY 4.0; Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134)."},
+        'reference': 'Breathing cycles marked by hand by experts (ICBHI) and inhalation and exhalation marked by hand (HF_Lung_V1). Rate = 60 divided by the median time between cycle starts.',
+        'indexTest': 'Dilated convolutional network on the spectrogram; rate from the median time between inhalation starts. Withheld when that and the periodicity of the breathing pattern disagree. Fixed before the external test.',
+        'independence': 'External: no ICBHI recording was used in training or in choosing the withholding level.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of 100 adult recordings, about {round(r['reportedPct'])} get a rate; {round(r['within3'])} of 100 reported rates are within 3 breaths/min of the experts' count.",
+                    f"The earlier estimator, on the same kind of recordings, had an average error of {a['shipped']['mae']} /min against {r['mae']} /min now."],
+        'limits': ['Recordings of 10–90 s made during auscultation, not at rest.', f"Inhalation is found well (F1 {ph['in']['f1']}); exhalation is not (F1 {ph['out']['f1']}), so no I:E ratio is given.",
+                   f"The network's wheeze and crackle outputs did not beat the current models on ICBHI (AUC {so['wheeze']['auc']} and {so['crackles']['auc']}) and are not used.", 'The rates stored with the browsable patients still come from the earlier estimator and are marked as estimates.'],
+        'verdict': f"{'Passed' if r['pass'] else 'Failed'} its pre-set rule in adults and {'passed' if k['pass'] else 'failed'} it in children. Shown for adults only."}
+
+
+def heard():
+    """What physicians heard and survival (nhanes3_auscult.py)."""
+    f = META / 'nhanes3_auscultation.json'
+    if not f.exists(): return None
+    H = json.load(open(f)); C, N = H['cohort'], {r['group']: r for r in H['nextTest']['rows']}; e, q = N['either lung finding'], N['no lung finding']
+    cap = lambda t: t[0].upper() + t[1:]
+    ex = [{'label': f"{cap(r['name'])} (hazard ratio for death)", 'value': r['primary']['hr'], 'lo': r['primary']['ci'][0], 'hi': r['primary']['ci'][1], 'n': r['n'],
+           'explain': f"{r['deaths']} deaths; with known heart and lung disease in the model {r['known']['hr']}" + (f"; with lung function {r['spirometry']['hr']} ({r['spirometry']['ci'][0]}–{r['spirometry']['ci'][1]})" if 'spirometry' in r else '')} for r in H['findings']]
+    ex += [{'label': f"Systolic murmur grade {g['grade']} (hazard ratio)", 'value': g['hr'], 'lo': g['ci'][0], 'hi': g['ci'][1], 'n': g['n'], 'explain': 'against no systolic murmur'} for g in H['murmurGrade']]
+    return {
+        'id': 'heard', 'title': 'Findings heard by a physician and survival (NHANES III)', 'discover': None, 'evidence': 'external',
+        'question': 'Did adults in whom a physician heard an abnormal sound die earlier, and which test did they need?',
+        'intendedUse': 'Context for a finding a physician has confirmed. Not a risk score, and not for a finding that only the software reports.',
+        'population': {'n': C['n'], 'text': f"{C['n']:,} US adults aged 40–79 examined in 1988–94 by {C['physicians']} physicians (NHANES III, public domain), {C['deaths']:,} deaths to 2019, median follow-up {C['followYears']} years."},
+        'reference': 'Death from any cause, from the linked National Death Index (2019 public-use file). Airflow obstruction: FEV1/FVC below 0.70 without bronchodilator.',
+        'indexTest': 'Chest and heart auscultation by the survey physician, recorded on a standard form.',
+        'independence': 'Models and tests written before the result; Holm correction for five findings; stratified by examiner. The curve for a single person was added after the first result; it was fitted on 1988–91 and checked on 1991–94.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of 100 average adults of the study with added lung sounds, {H['findings'][0]['years']['alive20With']} were alive after 20 years, against {H['findings'][0]['years']['alive20Without']} without them.",
+                    f"Of 100 adults with a lung finding, {round(e['pct'])} had airflow obstruction, against {round(q['pct'])} of 100 without. {round(e['neverToldPct'])} of 100 with both had never been told of a lung disease.",
+                    f"A quiet chest does not exclude it: only {round(H['nextTest']['sens'])} of 100 adults with obstruction had a lung finding."],
+        'limits': ['An association. It does not show that treating the sound prolongs life.', 'No recording exists from this survey, so no computed output has been tested against survival.', 'The diastolic murmur rests on few people.', f"Small as a predictor: the five findings together add {H['added']['gain']} to the C-index ({H['added']['ci'][0]} to {H['added']['ci'][1]}).",
+                   'Death rates have fallen since 1988–94, so the differences are more transferable than the levels.'],
+        'verdict': f"{sum(r['associated'] for r in H['findings'])} of {len(H['findings'])} findings go with a higher risk of death after adjustment. After lung function is taken into account the excess for added sounds is no longer significant, which makes spirometry the next test."}
+
+
 def main():
     I = json.load(open(WEB_DATA / 'index.json')); D = json.load(open(WEB_DATA / 'discover.json'))
     old = json.load(open(WEB_DATA / 'validation.json')) if (WEB_DATA / 'validation.json').exists() else {}
-    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear(), hr_adult(), hr_mortality(), murmur_adult()) if r]
+    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear(), hr_adult(), hr_mortality(), murmur_adult(), breath_rate(), heard()) if r]
     out = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(),
            'engine': 'Seismometer 0.5.0 (Epic, open source): Agresti–Coull and Hanley–McNeil intervals; likelihood ratios by the log method',
            'reports': reports, 'ml': old.get('ml')}

@@ -42,6 +42,10 @@ def intervals(x, path=''):
 I = list(intervals(L)); bad = [p for p, x in I if not (x['lo'] <= x['value'] <= x['hi']) or x['lo'] == x['hi']]
 check(not bad and len(I) > 20, f'{len(I)} confidence intervals contain their estimate and have a width {bad[:4]}')
 
+H, B = L['heard'], L['breath']; k = {f['id']: f for f in H['findings']}
+check(H['cohort']['n'] == J('meta/nhanes3_auscultation.json')['cohort']['n'] and all(f['associated'] == (f['pHolm'] < .05) for f in H['findings']) and set(H['person']['vars']) & set(k) == set(k) - set(H['person']['leftOut']), 'survival figures in Lite = the NHANES III result; findings too rare for the curve are left out of it')
+check(B['adults']['rate']['pass'] and not B['children']['rate']['pass'] and J('web/data/breath.json')['show'] == {'rateAdults': True, 'rateChildren': False, 'phases': True, 'wheeze': False, 'crackles': False}, 'breath network: only what passed its test is switched on (adult rate, inhalation)')
+check(not any(o['flag'] for c in L['cases'] if c['adult'] for o in c['outputs'] if o['skill'] == 'Murmur network'), "no adult murmur is flagged with the children's flag level")
 names = [p.name for d in ('web/audio', 'lite/audio', 'lean/audio') for p in (ROOT / d).glob('*.json')]
 bad = [n for n in names if re.match(r'(icbhi|psg|\d{3}_\d)', n, re.I)]
 check(not bad and len(names) > 100, f'no research-only audio among the {len(names)} published bundles {bad}')

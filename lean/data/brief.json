@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T21:53:39.980494+00:00",
+ "generated": "2026-12-27T12:11:00.307298+00:00",
  "seed": 20261121,
  "threshold": 0.5927,
  "skills": [
@@ -66,9 +66,8 @@
     {
      "skill": "Murmur network",
      "value": "34 %",
-     "level": 0.5927,
      "flag": false,
-     "flagText": "not flagged",
+     "flagText": "no flag level for adults",
      "validation": "Adults in this database (409 recordings, never trained on): AUC 0.687 (weak); at the children's flag it finds 20 % of abnormal and leaves 99 % of normal unflagged."
     },
     {
@@ -95,9 +94,8 @@
     {
      "skill": "Murmur network",
      "value": "75 %",
-     "level": 0.5927,
-     "flag": true,
-     "flagText": "flagged",
+     "flag": false,
+     "flagText": "no flag level for adults",
      "validation": "Adults in this database (409 recordings, never trained on): AUC 0.687 (weak); at the children's flag it finds 20 % of abnormal and leaves 99 % of normal unflagged."
     },
     {
@@ -125,9 +123,8 @@
     {
      "skill": "Murmur network",
      "value": "85 %",
-     "level": 0.5927,
-     "flag": true,
-     "flagText": "flagged",
+     "flag": false,
+     "flagText": "no flag level for adults",
      "validation": "Adults in this database (31 recordings, never trained on): AUC 1.0 (excellent); at the children's flag it finds 79 % of abnormal and leaves 100 % of normal unflagged. Age alone separates its groups just as well (median 78 against 31 years), so part of this may be age."
     },
     {
@@ -265,7 +262,7 @@
    "outputs": [
     {
      "skill": "Wheeze / rhonchi",
-     "value": "14 %",
+     "value": "13.8 %",
      "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
@@ -311,7 +308,7 @@
    "outputs": [
     {
      "skill": "Wheeze / rhonchi",
-     "value": "14 %",
+     "value": "13.8 %",
      "level": 0.14,
      "flag": false,
      "flagText": "not flagged",
