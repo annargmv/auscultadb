@@ -126,10 +126,10 @@ and report on another, and nothing is shown on the pages unless it passes its ga
   recordings with follow-up are still missing.
 - **Update 2026-12-26:** the heart-rate part replicates in 134,528 Brazilian adults (CODE-15 %). Recordings with follow-up are still missing.
 
-### 11b. Audio language models from Hugging Face (MedGemma 2) — **Gemma 4 tested 2026-12-09**
-- Gemma 4 E4B zero-shot on 120 held-out CirCor patients: AUC 0.551, not above chance (network 0.849). MedGemma 2 4B waits on
-  its terms being accepted on Hugging Face; then one command runs it on the same recordings (see CLAUDE.md).
-- If MedGemma 2 is also near chance, the remaining route is fine-tuning its audio encoder on CirCor training patients — a
+### 11b. Audio language models from Hugging Face — **Gemma 4 and MedGemma 2 tested: both at chance (2026-12-27)**
+- Gemma 4 E4B zero-shot on 120 held-out CirCor patients: AUC 0.551, not above chance (network 0.849). MedGemma 2 4B on the
+  same recordings: AUC 0.493 (0.389–0.597), also chance.
+- The remaining route is fine-tuning its audio encoder on CirCor training patients — a
   development study with the same held-out patients and the network as the bar to beat.
 
 ### 11c. Speech-to-notes (clinician's spoken auscultation note) — **built and tested 2026-12-09/10**

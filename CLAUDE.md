@@ -336,7 +336,7 @@ follow-up, and the acoustic age clock has no adult signal (KAUH and ICBHI).
   `validation.json`, `models.json` and `discover.json` — never typed in.
 - **Tooltips**: `GLOSS` holds one clinical definition per term (category, title, text, surface forms). `tipify()` tags
   the first mention of each term per card on every render (MutationObserver on `#view`, debounced); `#tipbox` shows it
-  on hover and keyboard focus; elements with `data-tip` show their own text (sidebar, example buttons).
+  on hover and keyboard focus; elements with `data-tip` show their own text (example buttons).
   Rules: definitions carry **clinical constants only, never dataset counts**; ambiguous words stay out of the surface
   lists (e.g. "baseline" also means "majority baseline", so only "ghost lane" phrasing is tagged); live readouts
   (`.livebox`), inputs, canvases, `.mono` and `[data-notip]` are never tagged.
@@ -351,10 +351,28 @@ No novelty claims ("new", "first", "unique") — they cannot be verified; descri
 "at a glance", "in 30 seconds". Safety statements stay explicit ("not a diagnosis", "failed validation").
 Text colour `--soft` is kept at ≥ 4.5:1 contrast on every background (WCAG 2.2 AA).
 
+## Design of the full app — ECG paper, as in Lite (owner, 2026-12-27)
+Same system as `lite/` (see "AuscultaDB Lite"): pink paper bands for the recording and each page's title, white for evidence, a dark wine
+band closes Home; Barlow / Barlow Semi Condensed; always light. `<h1>` + `.sub` at the top of a page become the paper band by CSS.
+- **Colour roles:** ink = the sound; cobalt `#1c46d6` = the current recording, measured, links; teal `#00866b` = normal / baseline;
+  red `#b8142c` = murmur, warnings, failed. Significant p-values are bold ink (`.sig`), not red. Labels: CAS `#7a35a8`, DAS `#d4621f`,
+  CAS & DAS ink. The set was checked for colour vision (dataviz validator); one pair (cobalt–purple) is close, so every mark also has text.
+- **Player:** `ecgGrid(ws,el,H,min)` draws a true time grid (150 px/s: one large box = 0.2 s; below 90 px/s one box = 1 s, `ECG_TXT`).
+  `laneMark` puts the detector's findings against the baseline in a lane above the sound and the expert's labels below (both on by default).
+  Site buttons `.siteBtn` sit above the player. The spectrogram and live waterfall share `SPEC_MAP`.
+- **Home strip** (`homePick`, `homeStrip`): the SPRSound recording with the most physician marks that include both crackles and wheeze —
+  chosen from the physicians' marks, not from the detector's success. Its upper marks are the detector's class for the *same* stretch
+  (`expertCompare`), not the findings against the baseline that the patient page shows. "Open this patient" opens the same recording.
+- `phaseTxt` / `detailTxt` clean the display of stored findings whose breath phase was not measured ("unassigned — expiration",
+  "mostly ."); the stored data and the analysis code are unchanged, so nothing had to be recomputed and `lite/engine.js` still matches.
+- Sentences corrected because newer results made them wrong: apnea scoring *has* been checked against sleep studies (it under-counts), adult
+  heart rate *has* been validated, the Datasets page no longer says the thresholds were not fitted to SPRSound, and it now lists the five
+  databases used for validation only (rule 3).
+
 ## No invented content
 There are no treating doctors in the open data, so none are shown. The former Doctors page is **Recording sites**
 (route `#doctors` kept): the three real institutions/devices, with every count, age range, release and diagnosis
-computed from the loaded index. Footer, sidebar data stamp ("data built … UTC · n min ago", from `index.json`
+computed from the loaded index. Footer and its data stamp ("data built … UTC · n min ago", from `index.json`
 `version`) and the patient-list summary are generated from the data. Don't reintroduce typed-in counts.
 
 ## Code map (web/index.html)
@@ -378,7 +396,7 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
   - `cachedFetch` (Cache Storage `auscultadb-<version>`), `getDetail` (shards), `fetchAudioBytes` (bundles);
   - `loadRealDataset` (l.~734), `ensureSite` (l.~757);
   - `isPre(p)` = precomputed dataset patient (sources `sprsound`, `kauh`); `SRC_META` = per-source credit and citation.
-- §6 views: `renderAnalyze` / `runAnalyze` / `modelCard` / `modelProba` (Analyze page), `renderValidation` (Validation page, `reportCard` / `mlCard`, CI charts), `renderLongevity` (Longevity page; reuses `ageCard` / `ageCharts`); app shell = fixed dark sidebar (`header`, collapses to a top bar < 900 px; neutral ink chrome so data colours stand out), patient list (filters `LF`, `AGE_GROUPS`), patient page (`.ptgrid`), `chestMapCard` / `kauhMapCard`, `fillHrAge` (CirCor heart rate for age), recording sites (`renderDoctors`), `ageCard`/`ageCharts` (Discoveries 16), `renderDiscover` (`DISCOVER_MAP` l.~1434), `renderDatasets` (l.~1583).
+- §6 views: `renderAnalyze` / `runAnalyze` / `modelCard` / `modelProba` (Analyze page), `renderValidation` (Validation page, `reportCard` / `mlCard`, CI charts), `renderLongevity` (Longevity page; reuses `ageCard` / `ageCharts`); app shell = sticky top bar (`header`, `#navToggle` menu < 900 px; see "Design of the full app"), patient list (filters `LF`, `AGE_GROUPS`), patient page (`.ptgrid`), `chestMapCard` / `kauhMapCard`, `fillHrAge` (CirCor heart rate for age), recording sites (`renderDoctors`), `ageCard`/`ageCharts` (Discoveries 16), `renderDiscover` (`DISCOVER_MAP` l.~1434), `renderDatasets` (l.~1583).
 - §7 live player: wavesurfer.js 7.12.12 (Regions, Spectrogram, Timeline, Minimap) plus AnalyserNode panels.
 - §8 flow / apnea:
   - `computeFlow` / `scoreFlow` implement the AASM rules: apnea ≥90 % drop, hypopnea ≥30 % drop, each against the 2 preceding breaths;
@@ -596,8 +614,9 @@ diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipel
   **Gemma 4 E4B (no medical training): AUC 0.551 (0.448–0.654) — not above chance; network 0.849 on the same 120;
   ΔAUC −0.298 (−0.404 to −0.184).** It said "No" to 74 of 120.
 - **MedGemma 2 4B (`google/medgemma-2-E4B-it`)**: its audio training is medical *speech* (dictations, clinician–patient
-  conversations), not auscultation. Still gated for the token's account — accept the HAI-DEF terms on its page, then
-  `python3 pipeline/audio_llm_probe.py medgemma2_e4b && python3 pipeline/audio_llm_probe.py --report` (same 120 recordings).
+  conversations), not auscultation. Access confirmed and run 2026-12-27 on the same 120 recordings: **AUC 0.493 (0.389–0.597) — chance;
+  ΔAUC vs the network −0.356 (−0.479 to −0.229).** It did not follow "Answer Yes or No": its most likely first word was "Based" every time,
+  so the score is only the relative weight of Yes and No. Hearing a murmur stays the network's job.
 - **Speech-to-notes (owner, 2026-12-09)** — the clinician listens and *says* what they hear; the model turns speech into
   fields; hearing the murmur stays with the network. `python3 pipeline/dictation.py NOTE.wav [--recording HEART.wav]`:
   transcribe (model-card prompt) → extract a fixed field set (murmur, timing, grade, location, pitch, quality, lungs, wheeze,

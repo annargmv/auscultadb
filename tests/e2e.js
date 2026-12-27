@@ -135,6 +135,11 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     });
     check(toc && toc.n >= 15 && toc.live >= 12 && toc.sticky === 'sticky' && toc.dead === 0,
       `contents rail: ${toc ? toc.n : 0} links, ${toc ? toc.live : 0} live, blocked ones disabled`);
+    // the rail scrolls sideways while the page scrolls down: a jump must still end at its section, below the sticky bars
+    const jump = await pg.evaluate(async () => { const el = document.querySelector('#d-apnea'); document.querySelector('#dToc a[data-jump="d-apnea"]').click();
+      let y = -1; for (let i = 0; i < 40 && y !== scrollY; i++) { y = scrollY; await new Promise(r => setTimeout(r, 250)) }
+      return { top: el.getBoundingClientRect().top, bar: document.querySelector('#dToc').getBoundingClientRect().bottom } });
+    check(jump.top >= jump.bar - 2 && jump.top < 260, `contents rail: a click on the apnea link ends at that section (${Math.round(jump.top)} px from the top)`);
     const cb = await pg.evaluate(() => { const c = document.querySelector('#d-cbemph'); return c && { rows: c.querySelectorAll('table tr').length, device: /no stethoscope confound/.test(c.innerText), caveat: /does not say which mode/.test(c.innerText) } });
     check(cb && cb.rows > 8 && cb.device && cb.caveat, `CB/emphysema section rendered (${cb ? cb.rows : 0} rows, device + filter-mode caveats present)`);
     // 12 · apnea / AHI on real nights (PSG-Audio): scored by the page's own code, audio never published
@@ -273,7 +278,19 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       failed: /failed — experimental/.test(document.body.innerText), validated: /validated/.test(document.body.innerText), pats: +document.querySelector('.kpi b').textContent }));
     check(ho.tracks === 4 && ho.rows >= 7 && ho.failed && ho.validated && ho.pats === await pg.evaluate(() => __app.patients.length),
       `home: 4 clinical tracks, trust table of ${ho.rows} capabilities (validated and failed both shown), live patient count`);
+    // Home strip: one recording, drawn once even if the page is drawn twice; marks = the stored labels; grid = a true time scale
+    await pg.evaluate(() => { window.__homeReady = false; renderHome(); renderHome() }); await pg.waitForFunction(() => window.__homeReady, null, { timeout: 30000 }); await pg.waitForTimeout(600);
+    const strip = await pg.evaluate(() => { const S = homePick(), W = homeWS.getWrapper(), cmp = S.p.detail.pairs[S.x.loc].cmp, dur = homeWS.getDuration();
+      const t = [...W.querySelectorAll('[title^="detector: "],[title^="physician: "]')].map(e => e.title.split(':')[0]);
+      return { strips: document.querySelectorAll('#hsPlot > div').length, det: t.filter(x => x === 'detector').length, phy: t.filter(x => x === 'physician').length,
+        wantDet: cmp.filter(e => e.ours !== 'Normal').length, wantPhy: cmp.filter(e => e.expert !== 'Normal').length, name: S.p.id, loc: S.x.loc,
+        said: document.querySelector('.read .fig').textContent, row: `${S.row.agree} of ${S.row.n}`, box: parseFloat(W.querySelector('.ecg').style.backgroundSize), want: 0.2 * Math.max(150, document.querySelector('#hsPlot').clientWidth / dur) } });
+    check(strip.strips === 1 && strip.det === strip.wantDet && strip.phy === strip.wantPhy && strip.said === strip.row && Math.abs(strip.box - strip.want) < 0.5,
+      `home strip: drawn once, ${strip.det} detector and ${strip.phy} physician marks as stored, "${strip.said}", one large box = 0.2 s`);
     await pg.screenshot({ path: path.join(OUT, 'home.png'), fullPage: true });
+    await pg.click('#hsOpen'); await pg.waitForFunction(() => document.querySelector('.siteBtn[aria-pressed="true"]'), null, { timeout: 30000 });
+    const op = await pg.evaluate(() => document.querySelector('.siteBtn[aria-pressed="true"]').dataset.loc);
+    check(op === strip.loc, `home strip: "Open this patient" opens on the same recording (${op})`);
 
     // Tooltips: terms explain themselves on hover, from one glossary
     await pg.goto(url('#validation')); await pg.waitForSelector('#v-murmur', { timeout: 30000 }); await pg.waitForTimeout(400);
