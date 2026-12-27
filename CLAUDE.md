@@ -581,8 +581,9 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifact: claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (published 2026-11-16 from `web/`; now 477 files after the CirCor
-  re-shard: page, 53 data files, 423 audio bundles; publish in batches of ≤ 58 MB). After a re-shard, remove the old shard
+- Current artifacts (both private to the owner, both updated 2026-12-27 to commit cf64be2): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (17 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 477 files after the CirCor
+  re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a
   pre-CirCor build from before the first commit; it is stale and was left untouched.
@@ -635,7 +636,12 @@ diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipel
   "wheeze absent" / "crackles absent" in 26 of 40 notes — all removed. Misses: grade 2, location 3 ("left upper sternal border"
   not mapped to pulmonic), pitch 2 ("low" heard as "slow"), timing 1 ("holosystolic" heard as "house asthmalic").
   **A clean synthetic voice and fixed phrasing make this optimistic** — real dictations (accents, ward noise, free wording) are
-  the missing test. → `meta/dictation_eval.json`. MedGemma 2: same command with `medgemma2_e4b` once its terms are accepted.
+  the missing test. → `meta/dictation_eval.json`. 
+  **MedGemma 2 4B (2026-12-27, same 40 notes): passed too** — murmur present/absent 40/40; 0 of 273 filled fields wrong after the word
+  check; word error rate 2.2 %. No measurable advantage over Gemma 4 (0 of 272, 1.2 %). Before the check: 6 wrong fields, and "wheeze absent" /
+  "crackles absent" invented in 39 of 40 notes — the check removed all of them. Two of the 6 were grades: "three over six" was heard as
+  "free over six" and the model wrote II/VI, so **never use its fields without `verify()`**. Misses: location 4 ("left upper sternal border"
+  not mapped to pulmonic), grade 2, quality 1. Do not tune the location wording on these 40 notes and re-report them.
 - Python packages live in a virtual environment (`python3 -m venv .venv`): Debian's system pip cannot build `autograd-gamma`
   (lifelines). The processor needs `torchvision`; large-model offload needs `accelerate` (both pinned in requirements.txt).
 
