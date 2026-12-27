@@ -49,5 +49,15 @@ check(not any(o['flag'] for c in L['cases'] if c['adult'] for o in c['outputs'] 
 names = [p.name for d in ('web/audio', 'lite/audio', 'lean/audio') for p in (ROOT / d).glob('*.json')]
 bad = [n for n in names if re.match(r'(icbhi|psg|\d{3}_\d)', n, re.I)]
 check(not bad and len(names) > 100, f'no research-only audio among the {len(names)} published bundles {bad}')
+# lung sounds by name, murmur character, body map, examination table
+SV, SW = J('meta/sounds_validation.json'), J('web/data/sounds.json'); base = lambda v: v['heldOut'] if v['basis'] == 'held-out' else v['crossValidated']
+bad = [(g, n) for g, q in SV['groups'].items() for n, v in q['sounds'].items() if v['reported'] != (base(v)['patients'][0] >= 10 and base(v).get('auc', 0) >= .8 and base(v)['ci'][0] >= .7) or SW['show'][g][n]['reported'] != v['reported']]
+check(not bad and set(L['validation']['sounds']) == {'children', 'adults'} and all(set(L['validation']['sounds'][g]) == {n for n, v in q['sounds'].items() if v['reported']} for g, q in SV['groups'].items()), f'a lung sound is named only where it passed its pre-set rule {bad}')
+HC, HW = J('meta/heart_character.json'), J('web/data/heart_character.json')
+check(all(q['pass'] == (q['auc'] >= .75 and q['ci'][0] >= .65) == HW['questions'][k]['pass'] for k, q in HC['character'].items()), 'murmur character follows its pre-set rule')
+AT, clips = J('web/data/atlas.json'), {v: J(f'web/data/atlas_{v}.json') for v in ('heart', 'children', 'adults')}; C = [(v, c) for v, q in AT['views'].items() for p in q['places'].values() for c in p['clips']]
+bad = [c['id'] for v, c in C if c['id'] not in clips[v] or not re.search('CirCor|SPRSound|KAUH|HF_Lung', c['source']) or re.search('ICBHI|BMD|PSG', c['source'])]
+check(not bad and len(C) >= 20 and sum(map(len, clips.values())) == len({(v, c['id']) for v, c in C}), f'body map: all {len(C)} recordings are there and come from sets that may be republished {bad[:3]}')
+check(all((ROOT / 'web' / 'data' / f).read_bytes() == (ROOT / 'lite' / 'data' / f).read_bytes() for f in ('atlas.json', 'exam.json', 'sounds.json', 'heart_character.json')) and (ROOT / 'web' / 'atlas.js').read_bytes() == (ROOT / 'lite' / 'atlas.js').read_bytes(), 'both apps show the same body map, examination table and sound models')
 V = J('web/data/index.json'); check(len(V['patients']) == len({p['key'] for p in V['patients']}), f"{len(V['patients'])} browsable patients, no duplicates")
 sys.exit(1 if fails else 0)

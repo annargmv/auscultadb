@@ -114,6 +114,14 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - Adult heart rate — **solved 2026-12-26** with a quality check (ICC 0.993; 19 % of recordings withheld). Irregular rhythms are withheld, not measured.
   HRV still fails against the ECG in adults (0.64 and 0.734). **To apply:** a beat finder trained on adult beats, tested on a new set.
 - S3: still no labelled set.
+- **Update 2026-12-27 (BMD-HS):** murmur network 0.934 for valve disease against healthy adults, but all healthy adults are 20–29 y; pure mitral stenosis is missed.
+
+### 10b. Lung sounds that did not pass: fine crackles, crackles in adults, wheeze in adults, stridor
+- **Status 2026-12-27:** tested with one fixed recipe (`pipeline/train_sounds.py`), below the pre-set level; the pages leave them to the listener.
+- **Missing:** new patients to test on (the held-out children and days are used), adult recordings that separate fine from coarse crackles, stridor recorded over the neck,
+  labelled pleural rub and bronchial breathing, third and fourth heart sounds.
+- **To apply:** choose a better recipe by cross-validation inside the training part only (sampling rate above 8 kHz where the source has it: fine crackles lose their sharp edge at 8 kHz),
+  then test once on a new set. Also needed: a flag level with fewer false alarms for rare sounds, because 9 in 10 flags for rhonchi or coarse crackles are wrong.
 
 ### 11. Longevity as an outcome
 - **Status:** the platform reports markers and references only; no risk score or biological age (no follow-up in any

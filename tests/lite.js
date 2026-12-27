@@ -37,7 +37,7 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     const pl = await pg.evaluate(() => document.querySelector('#pmark').textContent);
     const anl = await pg.evaluate(() => window.__annot);
     const ph = await pg.evaluate(() => ({ off: LAYERS.insp.on && !LAYERS.exp.on, said: /exhalation \(not validated\)/.test(document.querySelector('#plegend').textContent) }));
-    check(/inhalations found/.test(pl) && anl && anl.layers.includes('wz') && ph.off && ph.said, `inhalations marked, exhalation hidden and labelled not validated; lung patient annotated: ${anl && anl.layers.join(', ')} — ${pl.slice(0, 60)}…`);
+    check(/inhalations found/.test(pl) && anl && anl.layers.includes('insp') && ph.off && ph.said, `inhalations marked, exhalation hidden and labelled not validated; lung patient annotated: ${anl && anl.layers.join(', ')} — ${pl.slice(0, 60)}…`);
     await pg.waitForTimeout(2500); await pg.screenshot({ path: path.join(OUT, 'lite-patient-lung.png'), fullPage: true });
     // Analyze on batch recordings (playback MP3) agrees with the stored results from the original files
     for (const i of [1, ia]) {
@@ -72,6 +72,18 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
       const H = window.__lite.heard.person, X = H.check.x, lp = H.vars.reduce((s, v) => s + H.coef[v] * (X[v] || 0), 0); return { d, n, s: [10, 20].map(t => Math.pow(H.s0[t], Math.exp(lp))), want: H.check } }, bp).catch(e => ({ err: e.message }));
     check(!par.err && par.n >= 60 && par.d < 2e-3, `breath network in the page = PyTorch: largest difference ${par.err || par.d.toExponential(1)} over ${par.n} outputs`);
     check(!par.err && [].concat(par.want.s).every((v, k) => Math.abs(v - par.s[k]) < 1e-3), `survival curve in the page = lifelines: ${(par.s || []).map(v => v.toFixed(4)).join(', ')}`);
+    // lung sounds by name: the page's forward pass = PyTorch (meta/sounds_parity.json); murmur character = scikit-learn; only names that passed are printed
+    const sp = JSON.parse(fs.readFileSync(path.join(ROOT, 'meta', 'sounds_parity.json'), 'utf8'));
+    const sn = await pg.evaluate(async sp => { await ensureModels('lung'); await ensureModels('heart'); const P = breathForward(SOUNDS, f32(sp.z), sp.nF); let d = 0, n = 0, c = 0; sp.p.forEach((row, i) => row.forEach((v, k) => { d = Math.max(d, Math.abs(P[i][25 * k] - v)); n++ }));
+      for (const q of Object.values(CHARM.questions)) for (const [k, x] of (q.check.x[0].length ? q.check.x : [q.check.x]).entries()) c = Math.max(c, Math.abs(charProb(q, x) - [].concat(q.check.p)[k]));
+      const bad = []; for (const g of ['children', 'adults']) for (const F of [soundFindings(P, g === 'adults')]) F.forEach(f => { if (!SOUNDS.show[g][f.id].reported || !window.__lite.validation.sounds[g][f.id]) bad.push(g + ' ' + f.id) });
+      return { d, n, c, bad, names: soundFindings(P, false).map(f => f.name) } }, sp).catch(e => ({ err: e.message }));
+    check(!sn.err && sn.n >= 60 && sn.d < 2e-3 && sn.c < 1e-3 && !sn.bad.length, `lung-sound network in the page = PyTorch: largest difference ${sn.err || sn.d.toExponential(1)} over ${sn.n} outputs; murmur character = scikit-learn (${sn.err ? '' : sn.c.toExponential(0)}); children: ${(sn.names || []).join(', ')}`);
+    // body map: every view opens, a place says what lies under it and plays a real recording, its counts are those of the data file
+    const mp = []; for (const h of ['map-heart-AV', 'map-adults-bRL', 'map-children-p3']) { await pg.evaluate(() => { window.__atlasReady = 0 }).catch(() => {}); await go('#' + h); await pg.waitForFunction(() => window.__atlasReady >= 1, null, { timeout: 60000 }).catch(() => {});
+      mp.push(await pg.evaluate(() => { const t = document.querySelector('#view').innerText, P = Atlas.data.views[window.__atlas.view].places[window.__atlas.place]; return { ok: (window.__atlasReady || 0) >= 1 && t.includes(P.name) && t.includes(P.under) && P.clips.length > 0 && document.querySelectorAll('.bm-spot').length >= 4, place: P.name } })) }
+    await pg.screenshot({ path: path.join(OUT, 'lite-map.png'), fullPage: true });
+    check(mp.every(m => m.ok), `body map: ${mp.map(m => m.place).join(', ')} — anatomy, counts and a playing recording`);
     // your patients: a folder of files with a list → one line per patient, in order of attention → confirm by ear → next test, survival, what can change
     await go('#analyze'); await pg.evaluate(() => { window.__analyze = null; window.__card = null });
     const aud = id => Buffer.from(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'lite', 'audio', id + '.json'), 'utf8')))[0], 'base64'), wav2k = (() => { const n = 2000 * 8, b = Buffer.alloc(44 + 2 * n); b.write('RIFF', 0); b.writeUInt32LE(36 + 2 * n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(2000, 24); b.writeUInt32LE(4000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(2 * n, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(3000 * Math.sin(i / 4) * (i % 1700 < 200)), 44 + 2 * i); return b })();
@@ -81,23 +93,25 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     const wl = await pg.evaluate(() => ({ n: PT.P.length, two: PT.P.find(p => p.who === '12'), rows: [...document.querySelectorAll('#aOut tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), err: PT.P.find(p => p.who === 'broken').recs[0].err, k2: PT.P.find(p => p.who === '7').recs[0] }));
     check(wl.n === 3 && wl.two.recs.length === 2 && wl.two.age === 62 && wl.two.smk === 'now' && wl.two.recs[1].kind === 'lung' && !wl.k2.err && wl.err && wl.rows.some(r => /Record again/.test(r)), `batch: ${wl.n} patients from 4 files, heart and lung of patient 12 joined, list read, 2 kHz WAV accepted, unreadable file listed for repeating`);
     await pg.evaluate(() => openPatient(PT.P.findIndex(p => p.who === '12'))); await pg.waitForFunction(() => window.__card, null, { timeout: 60000 });
-    const before = await pg.textContent('#psurv'); await pg.click('[data-h="added"]');
-    const af = await pg.evaluate(() => ({ s: document.querySelector('#psurv').innerText, n: document.querySelector('#pnext').innerText, m: window.__meaning, first: document.querySelector('#aOut tbody tr').innerText, chart: document.querySelector('#pcv').width }));
+    const before = await pg.textContent('#psurv'); await pg.click('[data-h="wheeze"]');
+    const af = await pg.evaluate(() => ({ s: document.querySelector('#psurv').innerText, n: document.querySelector('#pnext').innerText, c: document.querySelector('#pchg').innerText, m: window.__meaning, first: document.querySelector('#aOut tbody tr').innerText, chart: document.querySelector('#pcv').width }));
     check(/only a finding you confirm/.test(before) && !/hazard ratio/.test(before), 'survival is not shown from a computed flag: it waits for the physician');
-    check(/Arrange spirometry/.test(af.first) && /Spirometry/.test(af.n) && /former smokers/.test(af.n) && af.m.B[20] < af.m.A[20] && af.m.A[0] > 99.9 && af.chart > 0, `confirmed finding: spirometry first on the list, of 100 people ${af.m.A[20].toFixed(0)} without and ${af.m.B[20].toFixed(0)} with it alive at 20 years`);
+    check(/Arrange spirometry/.test(af.first) && /Next: spirometry/.test(af.n) && /Asthma/.test(af.n) && /former smokers/.test(af.c) && af.m.B[20] < af.m.A[20] && af.m.A[0] > 99.9 && af.chart > 0, `confirmed finding: spirometry first on the list, of 100 people ${af.m.A[20].toFixed(0)} without and ${af.m.B[20].toFixed(0)} with it alive at 20 years`);
     await pg.click('#copyNote'); await pg.waitForFunction(() => window.__copied, null, { timeout: 10000 }); const nt = await pg.evaluate(() => window.__copied);
-    check(/Heard: added lung sounds/.test(nt) && /Next: Arrange spirometry/.test(nt) && /association/.test(nt) && /not a diagnosis/.test(nt), 'copied note: what was heard, measured, the next test and the limits');
-    await pg.fill('#pAge', '12'); await pg.dispatchEvent('#pAge', 'change'); await pg.waitForTimeout(1500);
+    check(/Heard: wheeze/.test(nt) && /Recorded at: .*right upper back/i.test(nt) && /Next: Arrange spirometry/.test(nt) && /association/.test(nt) && /not a diagnosis/.test(nt), 'copied note: what was heard, measured, the next test and the limits');
+    await pg.fill('#pAge', '12'); await pg.dispatchEvent('#pAge', 'change'); await pg.waitForFunction(() => /Not valid in children/.test(document.querySelector('#pfind').innerText), null, { timeout: 30000 }).catch(() => {});
     const kid = await pg.evaluate(() => document.querySelector('#psurv').innerText + document.querySelector('#pfind').innerText); check(/nothing is shown for a child/.test(kid) && /Not valid in children/.test(kid), 'age 12: no survival figures and no breathing rate');
     await go('#home'); await go('#analyze'); await pg.evaluate(() => { window.__analyze = null }); await pg.selectOption('#aCase', 'all'); await pg.waitForFunction(() => window.__analyze && window.__analyze.n === 7, null, { timeout: 120000 });
     const ex = await pg.evaluate(() => ({ hidden: [...document.querySelectorAll('#aOut .res')].every(t => /hidden/.test(t.innerText)), same: PT.P.every(p => p.recs.every(r => r.outs.every(o => { const c = r.stored.find(q => q.skill === o.skill); return !c || c.value === o.value }))) }));
     check(ex.hidden && ex.same, 'seven adult examples: results hidden until answered, and equal to the batch page');
     await pg.click('#blind'); await pg.screenshot({ path: path.join(OUT, 'lite-worklist.png'), fullPage: true });
-    await pg.evaluate(() => { window.__card = null; openPatient(PT.P.findIndex(p => /COPD\. /.test(p.ref))) }); await pg.waitForFunction(() => window.__card); await pg.click('[data-h="added"]'); await pg.waitForTimeout(500);
+    await pg.evaluate(() => { window.__card = null; openPatient(PT.P.findIndex(p => /COPD\. /.test(p.ref))) }); await pg.waitForFunction(() => window.__card); await pg.click('[data-h="wheeze"]'); await pg.waitForTimeout(500);
     check(/You and the expert agree/.test(await pg.textContent('#pref')), 'expert label revealed after the answer'); await pg.screenshot({ path: path.join(OUT, 'lite-card.png'), fullPage: true });
     await go('#conclusions'); await pg.waitForSelector('ol.concl li');
     const c = await pg.evaluate(() => ({ li: document.querySelectorAll('ol.concl li').length, charts: [...document.querySelectorAll('canvas')].filter(x => x.width).length }));
     check(c.li >= 5 && c.charts === 2, `conclusions: ${c.li} statements, ${c.charts} charts`);
+    await pg.waitForFunction(() => window.__exam, null, { timeout: 20000 }).catch(() => {}); const xm = await pg.evaluate(() => { const n = q => document.querySelectorAll('#examBand .bm-st.' + q).length; return { n: window.__exam || 0, rows: document.querySelectorAll('#examBand tbody tr').length, m: n('measured'), f: n('failed'), e: n('ear') } });
+    check(xm.rows === xm.n && xm.n >= 18 && xm.m >= 5 && xm.f >= 1 && xm.e >= 3, `examination table: ${xm.n} steps — ${xm.m} measured, ${xm.e} by ear, ${xm.f} tested and failed`);
     await pg.screenshot({ path: path.join(OUT, 'lite-conclusions.png'), fullPage: true });
     // disease atlas: result stated as failed validation when it failed, batch answers out-of-fold, two charts from the training result
     await go('#disease'); await pg.waitForSelector('#dLodo');
@@ -119,7 +133,7 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     await pg.screenshot({ path: path.join(OUT, 'lite-longevity.png'), fullPage: true });
     await pg.setViewportSize({ width: 400, height: 900 }); await go('#patient-1'); await pg.waitForTimeout(800);
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    let lbl = false; const over = []; for (const h of ['home', 'patients', 'analyze', 'disease', 'longevity', 'conclusions', 'data']) { await go('#' + h); await pg.waitForTimeout(400); const w = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) over.push(`${h} ${w}`); if (h === 'patients') lbl = await pg.$$eval('.stack td:not(.whole)', T => T.every(t => t.dataset.l)) }
+    let lbl = false; const over = []; for (const h of ['home', 'patients', 'analyze', 'map', 'disease', 'longevity', 'conclusions', 'data']) { await go('#' + h); await pg.waitForTimeout(400); const w = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 1) over.push(`${h} ${w}`); if (h === 'patients') lbl = await pg.$$eval('.stack td:not(.whole)', T => T.every(t => t.dataset.l)) }
     check(wide <= 1 && !over.length && lbl, `phone width: table cells carry their column names; no sideways scroll on any page${over.length ? ': ' + over.join(', ') : ''}`); await go('#patient-1'); await pg.waitForTimeout(800); await pg.screenshot({ path: path.join(OUT, 'lite-phone.png') });
     check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
   } catch (e) { check(false, 'lite: ' + e.message) } finally { await close() }

@@ -424,7 +424,8 @@ computed from the loaded index. Footer and its data stamp ("data built … UTC �
 | PhysioNet/CinC 2016 | in use: adult external test (murmur network, HR vs ECG); 3 recordings in the lean brief | ODC-By 1.0 | 3,240 recordings, 6 databases, 2 kHz, abnormal/normal labels; set a has ECG. Zip sha256 in meta/cinc2016_validation.json |
 | EPHNOGRAM 1.0.0 | in use: adult HR/HRV vs research-grade ECG, 14 resting records | ODC-By 1.0 | 8 kHz PCG + ECG, healthy men 23–29; checksums verified (SHA256SUMS.txt); analysis only |
 | RespiratoryDatabase@TR | in use: COPD severity test; 1 recording in the lean brief | CC BY 4.0 | 42 COPD adults GOLD 0–4, 12 channels, 4 kHz, Littmann 3200 |
-| HF_Lung_V1 (Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134) | in use: trains and internally tests the breath network; no audio published | **CC BY 4.0** (only the V1_IP extension is CC BY-NC, not used) | 9,765 clips of 15 s, 279 adult patients, inhalation / exhalation / added sounds marked by hand; gitlab.com/techsupportHF/HF_Lung_V1 → `raw/hf_lung`. Files of one day are likely one patient: split by day |
+| HF_Lung_V1 (Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134) | in use: trains and internally tests the breath and lung-sound networks; example clips on the body map | **CC BY 4.0** (only the V1_IP extension is CC BY-NC, not used) | 9,765 clips of 15 s, 279 adult patients, inhalation / exhalation / added sounds marked by hand; gitlab.com/techsupportHF/HF_Lung_V1 → `raw/hf_lung`. Files of one day are likely one patient: split by day |
+| BMD-HS (Ali et al. 2026, doi 10.1016/j.cmpbup.2026.100237) | in use: adult test of the murmur network and murmur timing | **CC BY-NC-ND 4.0 — analysis only**: no audio, no weights trained on it | github.com/sani002/BMD-HS-Dataset → `raw/bmdhs`; 108 adults, 87 with valve disease, 4 areas × 2 postures; all 21 healthy adults are 20–29 y |
 | NHANES III 1988–94 + NCHS linked mortality 2019 | in use: physician-heard findings and survival | public domain (cite NCHS) | `nhanes3_auscult.py`; raw in `raw/nhanes3`, sha256 in `meta/nhanes3_files.json` |
 | (models) Gemma 4 E4B, MedGemma 2 4B | zero-shot murmur test (`audio_llm_probe.py`) | Apache-2.0 / HAI-DEF terms | weights from the HF Hub, not data; see "Hugging Face models" |
 | NHANES 1999–2012 + NCHS Linked Mortality (2019) | in use: lite Longevity model | public domain (US government; cite NCHS) | pulse, self-reported wheeze, BMI, smoking; `nhanes_prep.py` |
@@ -582,8 +583,8 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifacts (both private to the owner, both updated 2026-12-27 to commit cf64be2): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
-  (17 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 477 files after the CirCor
+- Current artifacts (both private to the owner, both updated 2026-12-27 to commit c57f2cf): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (18 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 478 files after the CirCor
   re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a
@@ -702,8 +703,8 @@ All tests run the page's FROZEN code; rules are in each script's header and were
   changes a pass rule, never publishes or pushes.
 
 ## AuscultaDB Lite `lite/` (owner, 2026-11-22) — the app, lighter, for a clinician audience
-Same shell as the full app, eight pages: Home (validated measurements), Batch of 10 (the brief's pre-registered batch),
-patient pages (player with beat ticks or detected wheeze segments; each finding with its validation line), Analyze (only
+Same shell as the full app, nine pages (Body map: see "The whole examination"): Home (validated measurements), Batch of 10 (the brief's pre-registered batch),
+patient pages (player with S1/S2, or the stretches where a lung sound passed its flag level, marked "wheeze?"; crackle marks only in children; each finding with its validation line), Analyze (only
 validated models: murmur network, heart rate, HRV for children/adolescents, wheeze), Conclusions (data-driven, 2 charts),
 Which disease? (failed models, shown as such), Longevity, Data and methods. `lite/engine.js` is the full app's analysis code copied function by function by `pipeline/lite_engine.js`
 (headless Chromium, Function.prototype.toString, transitive closure) — rerun it after any analysis change; `npm run test:lite`
@@ -773,6 +774,29 @@ Asked for by the owner: act as a pulmonologist / longevity physician with a batc
 - **Contradictions fixed:** adult murmurs were flagged with the children's level on the batch page (now "no flag level for adults"); wheeze "14 %, not
   flagged" at a flag level of 14 % (now one decimal when they would look equal); 2 kHz WAV files were rejected (browser limit; `decodeToSR` falls back to
   `parseWav`); "pleural friction rub" is now "creaking sound (rub-like, not validated)": no dataset labels rubs and none of the 124 marks matches a physician.
+
+## The whole examination (2026-12-27) — more sounds by name, body map, critical review
+The owner's request: more than crackles and wheeze, where on the body each sound is heard and how it sounds, and a physician's critical review.
+Rules in each script header, written before its first run. `npm run build:sounds` (training ~25 min on 4 CPUs), then `npm run build:map`, then `npm run build:lite`.
+- **Lung sounds by name — `pipeline/sound_spec.js` → `train_sounds.py prep|train|test` → `meta/sounds_validation.json`, `web/data/sounds.json`.**
+  One network, six outputs (crackles, fine, coarse, wheeze, rhonchi, stridor), SPRSound + HF_Lung_V1. Reported only with AUC ≥ 0.80 and lower limit ≥ 0.70 on held-out patients.
+  Children: **coarse crackles 0.900, wheeze 0.816, rhonchi 0.961 pass; crackles 0.759, fine 0.741, stridor 0.808 (0.678–0.878, 6 children) do not.**
+  Adults: **only rhonchi pass (0.802)**; wheeze 0.644, crackles 0.609, stridor 0.572 do not. Other hospitals, wheeze and rhonchi together: KAUH 0.80, ICBHI 0.69 → not confirmed.
+  It replaces the earlier model only for continuous sounds in children (+0.121, CI 0.065–0.185).
+  **Rare sounds give mostly false alarms:** of the children's recordings flagged, 7 % had coarse crackles, 10 % rhonchi, 28 % wheeze. So the pages say "listen for this", never
+  "detected", and marks carry a question mark. The held-out sets are now used: a second attempt needs new patients or must be reported as a second look.
+- **The murmur in words — `heart_sites.js` → `heart_character.py` → `meta/heart_character.json`, `web/data/heart_character.json`.** Children: loud (grade III+) 0.912 and low pitch
+  0.932 pass; harsh 0.633, holosystolic 0.653, loudest valve (30 of 57) fail → not shown. Adults (BMD-HS): disease vs healthy 0.934, but age alone 0.851 (under 30: 0.916), pure
+  mitral stenosis 0.667, and the children's flag level flags 11 of 21 healthy adults. Systole vs diastole 0.912, yet 11 of 18 diastolic lesions are placed in systole; adults only,
+  because 14 of 132 systolic murmurs in children would be called diastolic. Which valve: cross-validated in one hospital, research only.
+- **Body map — `web/atlas.js` (copied to `lite/`), `pipeline/atlas_build.py` → `web/data/atlas*.json`.** Route `#map-<heart|adults|children>-<place>`: anatomy, what is normal, what to listen for,
+  counts per place, real clips with the experts' marks, "Is one place enough?" (one place misses 33–41 % of children with crackles). Clips only from CirCor, SPRSound, KAUH, HF_Lung_V1.
+- **Review — `pipeline/exam_review.py` → `web/data/exam.json`, `docs/CLINICAL_REVIEW.md`** (generated, never edit by hand): every step of the examination as measured / measured in part / by ear /
+  failed / research only. Shown on Validation (full app) and Conclusions (Lite).
+- **Corrected:** the rule-based detector's names did not match the physicians' ("fine" in 11 of 48 places called fine, "wheeze" in 8 of 27), so `TYPES` prints the family only;
+  CAS/DAS are shown in words (`REC_NAME`, `CLS_NAME`); the I:E ratio is gone; third sound, diastolic murmur, stridor, prolonged expiration from the old rules say "not validated".
+  Stored findings are unchanged (display only).
+- Page code: `soundNet`, `soundFindings`, `murmurPhase`, `murmurCharacter`, `namedCard` (web); `soundOuts`, `byEar`, `HEAR`, `drawWhere`, `canBe` (lite). Parity with PyTorch / scikit-learn is in `test:lite`.
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a

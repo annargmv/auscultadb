@@ -42,6 +42,8 @@
     "test:data": "python3 tests/data_rules.py",
     "test:all": "node tests/run_all.js",
     "build:nhanes3": "python3 pipeline/nhanes3_auscult.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
+    "build:sounds": "node pipeline/sound_spec.js && python3 pipeline/train_sounds.py prep && python3 pipeline/train_sounds.py train && python3 pipeline/train_sounds.py test && node pipeline/heart_sites.js && python3 pipeline/heart_character.py && npm run build:map",
+    "build:map": "python3 pipeline/atlas_build.py && python3 pipeline/exam_review.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
     "build:breath": "node pipeline/hf_spec.js && python3 pipeline/train_breath.py train && python3 pipeline/train_breath.py test && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
     "train:adult": "python3 pipeline/train_adult.py",
     "validate:code15": "python3 pipeline/code15_prep.py && python3 pipeline/code15_validate.py"

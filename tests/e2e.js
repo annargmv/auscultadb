@@ -208,6 +208,9 @@ const BREATH_TXT = /breath network|two ways of counting/;
     await pg.setInputFiles('#anFile', lungClip.f); await pg.selectOption('#anType', 'lung'); await pg.fill('#anAge', String(lungClip.age));
     await pg.click('#anGo'); await pg.waitForFunction(id => window.__analyze && window.__analyze.type === 'lung' && window.__analyze.done && document.querySelector('#ar-0'), null, { timeout: 60000 });
     const lr = await pg.evaluate(() => ({ r: window.__analyze.results, txt: document.querySelector('#anOut').innerText }));
+    // lung sounds by name: one row per sound that passed its pre-set rule in this age group, each with its measured accuracy
+    const nm = await pg.evaluate(() => { const c = document.querySelector('#namedCard'), F = window.__analyze.named.snd || []; return { rows: c ? c.querySelectorAll('tbody tr').length : 0, n: F.length, names: F.map(f => f.name), ok: F.every(f => SOUNDS.show.children[f.id].reported && f.flag === (f.p >= f.level)), auc: c ? (c.innerText.match(/AUC 0\.\d+/g) || []).length : 0 } });
+    check(nm.n >= 1 && nm.rows === nm.n && nm.ok && nm.auc >= nm.n, `sounds by name on a child's recording: ${nm.names.join(', ')}, each with its accuracy`);
     // experimental (failed-validation) models run only framed by their failure, and only inside their training ages
     const exp = await pg.evaluate(() => MODELS.models.filter(m => !m.gate.deploy && m.override && m.override.on).map(m => m.id));
     const ran = lr.r.filter(x => x.p).map(x => x.id), blocked = lr.r.filter(x => x.ageBlocked).map(x => x.id);
@@ -320,6 +323,17 @@ const BREATH_TXT = /breath network|two ways of counting/;
       `analyze: HRV line follows its validation (${an.band}: ${an.shown ? 'value from the learned beat finder' : 'no number, reason given'}); murmur card ${an.vs ? 'compares with the previous version on the same patients' : 'has no previous version'}`);
     await pg.waitForFunction(() => window.__anReady, null, { timeout: 30000 }); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, 'analyze-example.png'), fullPage: true });
+
+    // body map: opens on the asked place, plays a real recording; the examination table lists every step; expert labels are words, not codes
+    await pg.goto(url('#map-children-p3')); await pg.waitForFunction(() => window.__atlasReady >= 1, null, { timeout: 60000 }).catch(() => {});
+    const mp = await pg.evaluate(() => { const P = Atlas.data.views.children.places.p3, t = document.querySelector('#view').innerText; return { ok: window.__atlasReady >= 1 && window.__atlas.place === 'p3' && t.includes(P.under) && t.includes(P.name), n: document.querySelectorAll('.bm-spot').length, reach: /Is one place enough/.test(t) } });
+    check(mp.ok && mp.n >= 4 && mp.reach, `body map: right back of a child opens with anatomy, counts and a playing recording (${mp.n} places)`);
+    await pg.screenshot({ path: path.join(OUT, 'map.png'), fullPage: true });
+    await pg.goto(url('#validation')); await pg.waitForFunction(() => window.__exam, null, { timeout: 20000 }).catch(() => {});
+    const xm = await pg.evaluate(() => ({ n: window.__exam || 0, rows: document.querySelectorAll('#examCard tbody tr').length, failed: document.querySelectorAll('#examCard .bm-st.failed').length, ear: document.querySelectorAll('#examCard .bm-st.ear').length }));
+    check(xm.n >= 18 && xm.rows === xm.n && xm.failed >= 1 && xm.ear >= 3, `examination table: ${xm.n} steps, ${xm.ear} left to the ear, ${xm.failed} tested and failed`);
+    const lp = await pg.evaluate(() => { const p = __app.patients.find(q => q.source === 'kauh' || q.src === 'kauh'); return p && p.id }); await pg.goto(url('#patient-' + lp)); await pg.waitForFunction(() => document.querySelector('#view .kv') && /Expert label/.test(document.querySelector('#view').innerText), null, { timeout: 30000 }).catch(() => {});
+    const wd = await pg.evaluate(() => document.querySelector('#view').innerText); check(lp && wd.length > 500 && !/\b(CAS|DAS)\b/.test(wd) && !/I:E ratio 1|I:E 1:/.test(wd), 'patient page: expert labels in words, no I:E ratio');
 
     // no invented people: recording sites come from the datasets, with live counts
     await pg.goto(url('#doctors')); await pg.waitForTimeout(500);

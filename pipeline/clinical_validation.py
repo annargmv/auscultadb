@@ -617,10 +617,67 @@ def heard():
         'verdict': f"{sum(r['associated'] for r in H['findings'])} of {len(H['findings'])} findings go with a higher risk of death after adjustment. After lung function is taken into account the excess for added sounds is no longer significant, which makes spirometry the next test."}
 
 
+def lung_sounds():
+    """Lung sounds by name: fine and coarse crackles, wheeze, rhonchi, stridor (train_sounds.py)."""
+    f = META / 'sounds_validation.json'
+    if not f.exists(): return None
+    V = json.load(open(f)); G = V['groups']; N = {'crackles': 'Crackles', 'fine': 'Fine crackles', 'coarse': 'Coarse crackles', 'wheeze': 'Wheeze', 'rhonchi': 'Rhonchi', 'stridor': 'Stridor', 'cont': 'Wheeze or rhonchi'}; ex = []; no = []
+    for g, who in (('children', 'children'), ('adults', 'adults')):
+        for n, v in G[g]['sounds'].items():
+            b = v['heldOut'] if v['basis'] == 'held-out' else v['crossValidated']
+            if 'auc' not in b: continue
+            m = v.get('marks'); ex.append({'label': f"{N[n]}, {who} (AUC)", 'value': b['auc'], 'lo': b['ci'][0], 'hi': b['ci'][1], 'n': b['recordings'][1],
+                       'explain': f"{b['recordings'][0]} recordings with it" + (', cross-validated: too few held-out cases' if v['basis'] != 'held-out' else '') + (f"; at its flag level finds {b['sens'][0]} of {b['sens'][1]}, leaves {100 * b['spec'][0] / b['spec'][1]:.0f} % of the others unflagged" if 'sens' in b else '') + (f"; its marks overlap {m['found']:.0f} % of the experts' marks and {m['right']:.0f} % of them are right" if m else '') + ('' if v['reported'] else '. Not reported.')})
+            if not v['reported']: no.append(f"{N[n].lower()} in {who}")
+    for k, v in V['external'].items():
+        for n in ('crackles', 'cont'): ex.append({'label': f"{N[n]}, {k}, other hospitals (AUC)", 'value': v[n]['auc'], 'lo': v[n]['ci'][0], 'hi': v[n]['ci'][1], 'n': v[n]['recordings'][1], 'explain': f"never trained on; at the adult flag level finds {v[n]['sens'][0]} of {v[n]['sens'][1]}, leaves {100 * v[n]['spec'][0] / v[n]['spec'][1]:.0f} % of the others unflagged"})
+    for k, v in V['separable'].items(): ex.append({'label': f"Told apart, {k} (AUC on expert events)", 'value': v['auc'], 'lo': v['ci'][0], 'hi': v['ci'][1], 'n': sum(v['events']), 'explain': 'the two names are used' if v['pass'] else 'the two names are not used: the family name is shown'})
+    C = V['versusCurrent']; conf = V['confirmed']; h = lambda g: G[g]['held']
+    return {
+        'id': 'lung_sounds', 'title': 'Lung sounds by name: crackles, wheeze, rhonchi, stridor', 'discover': None, 'evidence': 'development',
+        'question': 'Can the added sounds be named separately, and not only as crackles and wheeze?',
+        'intendedUse': 'Names and marks the sounds in a new recording for a listener to confirm. Not a diagnosis.',
+        'population': {'n': h('children')[0] + h('adults')[0], 'text': f"Held out: {h('children')[0]:,} recordings of {h('children')[1]} children (SPRSound, CC BY 4.0) and {h('adults')[0]:,} recordings of adults in intensive or respiratory care, {h('adults')[1]} recording days (HF_Lung_V1, CC BY 4.0). Other hospitals: KAUH adults (CC BY 4.0) and ICBHI 2017 adults (analysed only)."},
+        'reference': 'Children: every breath event named by paediatric physicians. HF_Lung_V1: sounds marked in time by trained annotators; crackles not split into fine and coarse. KAUH: one label per recording. ICBHI: crackles and wheezes per breathing cycle.',
+        'indexTest': 'Convolutional network on the spectrogram with one output per sound every 40 ms; a recording is scored by the 95th percentile. One recipe, no tuning; flag level at 90 % specificity on training patients.',
+        'independence': 'Held-out patients or days of the training hospitals (internal), and two external adult databases. A sound is reported only with AUC of 0.80 or more and a lower limit of 0.70 or more, set before the first run.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Against the earlier sound model on the same recordings, crackles / continuous sounds: children AUC {C['children']['crackles']['network']} / {C['children']['cont']['network']} (earlier {C['children']['crackles']['current']} / {C['children']['cont']['current']}), KAUH adults {C['adults']['crackles']['network']} / {C['adults']['cont']['network']} (earlier {C['adults']['crackles']['current']} / {C['adults']['cont']['current']}).",
+                    'Children: sounds recorded on the back and sides only. Adults: mostly lying in intensive care, many ventilated.'],
+        'limits': ([f"Did not pass and not reported: {', '.join(no)}."] if no else []) + [f"Adults at other hospitals: crackles {'held up' if conf['crackles'] else 'did not hold up'}, wheeze and rhonchi {'held up' if conf['cont'] else 'did not hold up'} (AUC of 0.70 or more in both sets was required).", 'Pleural rub and bronchial breathing are not outputs: no open dataset labels them in sufficient number.', 'KAUH was tested on the MP3 copies of this site, because the original files cannot be fetched automatically.'],
+        'verdict': f"Reported: {', '.join(f'{N[n].lower()} ({g})' for g in G for n, v in G[g]['sounds'].items() if v['reported'] and n != 'cont')}."}
+
+
+def murmur_words():
+    """Murmur in words, adults with valve disease, timing (heart_character.py)."""
+    f = META / 'heart_character.json'
+    if not f.exists(): return None
+    H = json.load(open(f)); C, A, P, L, V = H['character'], H['adults'], H['phase'], H['lesion'], H['loudestValve']
+    row = lambda lab, q, n, e: {'label': lab, 'value': q['auc'], 'lo': q['ci'][0], 'hi': q['ci'][1], 'n': n, 'explain': e}
+    ex = [row(f"Children: {q['name']} (AUC)", q, q['test'][1], f"{q['sens'][0]} of {q['sens'][1]} and {q['spec'][0]} of {q['spec'][1]} of the others named right; {'shown' if q['pass'] else 'did not pass, not shown'}") for q in C.values()]
+    ex += [row('Adults: valve disease against healthy (AUC)', A, A['adults'], f"children's network, unchanged; age alone {A['ageAlone']}; under 30 years {A['under30']['auc']} ({A['under30']['n'][0]} of {A['under30']['n'][1]} diseased); mitral stenosis alone {A['byDisease']['MS alone']['auc']}"),
+           row('Adults: systole or diastole (AUC)', P, P['adults'], f"{P['systolicMeasured'][0]} of {P['systolicMeasured'][1]} systolic and {P['diastolicMeasured'][0]} of {P['diastolicMeasured'][1]} diastolic lesions placed right")]
+    ex += [row(f"Adults: {n} (AUC)", L[k], L['adults'], f"cross-validated in one hospital; {L[k]['n'][0]} have it. Research only, not in the app") for k, n in (('AS', 'aortic stenosis'), ('AR', 'aortic regurgitation'), ('MR', 'mitral regurgitation'), ('MS', 'mitral stenosis'))]
+    return {
+        'id': 'murmur_words', 'title': 'The murmur in words: loudness, pitch, timing, valve', 'discover': None, 'evidence': 'development',
+        'question': 'Once a murmur is found, can the sound also say how loud, how high, when in the beat, and from which valve?',
+        'intendedUse': 'Describes a flagged murmur in the terms of the examination. Children: loudness and pitch. Adults: timing.',
+        'population': {'n': C['loud']['test'][1] + A['adults'], 'text': f"{C['loud']['test'][1]} children with a murmur held out of training (CirCor, ODC-By 1.0) and {A['adults']} adults, {A['diseased']} with valve disease (BMD-HS; Ali et al. 2026, doi 10.1016/j.cmpbup.2026.100237; CC BY-NC-ND 4.0, analysed only)."},
+        'reference': 'CirCor: grade, pitch, quality, timing and loudest valve as described by an expert. BMD-HS: valve diagnosis given with the dataset.',
+        'indexTest': 'Murmur network, loudness in six parts of the heart cycle from the beat finder, and energy by frequency, combined by logistic regression.',
+        'independence': 'Held-out children; adults external to the network. A property is shown only with AUC of 0.75 or more and a lower limit of 0.65 or more, set before the result.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of {C['loud']['sens'][1]} loud murmurs (grade III or more) {C['loud']['sens'][0]} were called loud; of {C['loud']['spec'][1]} softer ones {C['loud']['spec'][0]} were called soft.",
+                    f"At the children's flag level the network finds {A['atChildrenLevel']['found'][0]} of {A['atChildrenLevel']['found'][1]} adults with valve disease but also flags {A['atChildrenLevel']['falseAlarm'][0]} of {A['atChildrenLevel']['falseAlarm'][1]} healthy ones: adults need their own level."],
+        'limits': ['In BMD-HS all healthy adults are aged 20–29, so age alone separates many of the patients.', f"The loudest valve was named right in {V['right']} of {V['patients']} children; always naming the commonest one gives {V['commonestValvePct']} %. Not shown.", 'Loudness and pitch are nearly one signal: soft murmurs are the low ones.',
+                   f"In children, {P['children']['systolicOnly'][1] - P['children']['systolicOnly'][0]} of {P['children']['systolicOnly'][1]} systolic murmurs measured louder in diastole, so timing is not shown for children."],
+        'verdict': 'Loudness and pitch can be named in children and timing in adults, with the error rates above. Harshness, length, loudest place and the diseased valve stay with the examiner and the echocardiogram.'}
+
+
 def main():
     I = json.load(open(WEB_DATA / 'index.json')); D = json.load(open(WEB_DATA / 'discover.json'))
     old = json.load(open(WEB_DATA / 'validation.json')) if (WEB_DATA / 'validation.json').exists() else {}
-    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear(), hr_adult(), hr_mortality(), murmur_adult(), breath_rate(), heard()) if r]
+    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear(), hr_adult(), hr_mortality(), murmur_adult(), breath_rate(), heard(), lung_sounds(), murmur_words()) if r]
     out = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(),
            'engine': 'Seismometer 0.5.0 (Epic, open source): Agresti–Coull and Hanley–McNeil intervals; likelihood ratios by the log method',
            'reports': reports, 'ml': old.get('ml')}

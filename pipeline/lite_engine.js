@@ -4,15 +4,15 @@
 // serialised (typed arrays rebuilt). Data holders filled by loaders (CNN, SEG, MODELS) are declared empty; lite/index.html fills them.
 //   node pipeline/lite_engine.js
 const { open, ROOT } = require('../tests/helpers'); const fs = require('fs'); const path = require('path');
-const ROOTS = ['parseWav', 'normalisePeak', 'decodeToSR', 'analyzeSignal', 'recordingFeatures', 'modelProba', 'cnnMurmur', 'segmentHeartSounds', 'hrvFromTimes', 'reliableHr', 'breathNet', 'breathEvents', 'breathRate'];
-const HOLDERS = ['CNN', 'SEG', 'MODELS', 'ICBHI', 'BREATH'];
+const ROOTS = ['parseWav', 'normalisePeak', 'decodeToSR', 'analyzeSignal', 'recordingFeatures', 'modelProba', 'cnnMurmur', 'segmentHeartSounds', 'hrvFromTimes', 'reliableHr', 'breathNet', 'breathEvents', 'breathRate', 'murmurCharacter', 'soundNet', 'soundFindings'];
+const HOLDERS = ['CNN', 'SEG', 'MODELS', 'ICBHI', 'BREATH', 'CHARM', 'SOUNDS'];
 (async () => {
   const { page: pg, url, close } = await open({ port: 8785 });
   await pg.goto('about:blank'); const builtins = new Set(await pg.evaluate(() => Object.getOwnPropertyNames(window)));
   await pg.goto(url('#none')); await pg.waitForFunction(() => typeof analyzeSignal === 'function');
   const res = await pg.evaluate(([roots, holders, builtins]) => {
     const B = new Set(builtins), seen = new Map(), queue = [...roots], skipped = [];
-    const KW = new Set('if else for while do return function const let var new typeof instanceof in of break continue switch case default try catch finally throw this null true false undefined async await class extends super yield delete void with'.split(' '));
+    const KW = new Set('if else for while do return function const let var new typeof instanceof in of break continue switch case default try catch finally throw this null true false undefined async await class extends super yield delete void with $ esc'.split(' '));
     const get = n => { try { return { ok: true, v: eval(n) } } catch (e) { return { ok: false } } };
     while (queue.length) {
       const n = queue.shift(); if (seen.has(n) || holders.includes(n) || KW.has(n) || B.has(n)) continue;
