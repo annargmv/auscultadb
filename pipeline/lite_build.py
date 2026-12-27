@@ -64,7 +64,7 @@ def main():
     SV = json.loads((ROOT / 'meta' / 'sounds_validation.json').read_text()); show = json.loads((WEB_DATA / 'sounds.json').read_text())['show']; X = SV['external']
     ext = lambda n: ' Other hospitals: ' + '; '.join(f"{k} AUC {v[n]['auc']}" for k, v in X.items()) + '.'
     B['validation']['sounds'] = {g: {n: f"AUC {v['auc']}. {v['text']}" + (ext('crackles') if n == 'crackles' else ext('cont').replace('hospitals:', 'hospitals (wheeze and rhonchi together):') if n in ('cont', 'wheeze', 'rhonchi') else '') if g == 'adults' else f"AUC {v['auc']}. {v['text']}" for n, v in q.items() if v['reported']} for g, q in show.items()}
-    B['sounds'] = {k: SV[k] for k in ('groups', 'separable', 'external', 'versusCurrent', 'confirmed')}
+    B['sounds'] = {k: SV[k] for k in ('groups', 'separable', 'external', 'versusCurrent', 'confirmed', 'stridorHeardAs')}
     if r['pass']: B['skills'].insert(6, {'skill': 'Breathing rate (adults)', 'evidence': f"{r['of']} recordings from other hospitals vs experts' breathing cycles", 'result': f"ICC {r['icc']}; {r['within3']:.0f} % within 3/min", 'status': 'works'})
     b_ = lambda g, n: (lambda v: v['heldOut'] if v['basis'] == 'held-out' else v['crossValidated'])(SV['groups'][g]['sounds'][n]); kids, big = show['children'], show['adults']
     names = [n for n in ('coarse', 'wheeze', 'rhonchi', 'fine', 'stridor') if kids[n]['reported']]

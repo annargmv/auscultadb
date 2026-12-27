@@ -18,7 +18,7 @@ let TR_THR=6;
 let SOUND_NAME={"crackles":"Crackles","fine":"Fine crackles","coarse":"Coarse crackles","wheeze":"Wheeze","rhonchi":"Rhonchi","stridor":"Stridor","cont":"Wheeze or rhonchi"};
 let player={"ctx":null,"src":null,"playing":false,"which":null,"startAt":0,"offset":0,"rate":1,"loop":false,"pos":0,"raf":0,"patientId":null,"segEnd":null};
 let FR={"N":256,"HOP":80};
-let LF={"dx":"","age":"","abn":"","src":"","sort":"severity"};
+let LF={"dx":"","age":"","abn":"","src":"","snd":"","sort":"severity"};
 let SEG_BANDS=[[25,60],[60,120],[120,250],[250,500],[500,1000]];
 let SEG_OFFS=[-20,-12,-6,-3,0,3,6,12,20];
 const clamp=(v, a, b) => Math.max(a, Math.min(b, v));

@@ -928,5 +928,28 @@
  "confirmed": {
   "crackles": false,
   "cont": false
+ },
+ "stridorHeardAs": {
+  "children": {
+   "recordings": 31,
+   "patients": 9,
+   "withoutPatientNumber": 2,
+   "named": [
+    "wheeze",
+    "rhonchi"
+   ],
+   "flagged": 23,
+   "text": "Stridor can appear under another name: of 31 children's recordings in which the experts marked stridor, 23 are flagged as wheeze or rhonchi."
+  },
+  "adults": {
+   "recordings": 265,
+   "recordingDays": 37,
+   "withoutPatientNumber": 0,
+   "named": [
+    "rhonchi"
+   ],
+   "flagged": 40,
+   "text": "Stridor can appear under another name: of 265 recordings of adults in which the experts marked stridor, 40 are flagged as rhonchi."
+  }
  }
 }

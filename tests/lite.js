@@ -38,6 +38,8 @@ const WAV = path.join(ROOT, 'raw', 'cinc2016', 'cinc', 'training-a');
     const anl = await pg.evaluate(() => window.__annot);
     const ph = await pg.evaluate(() => ({ off: LAYERS.insp.on && !LAYERS.exp.on, said: /exhalation \(not validated\)/.test(document.querySelector('#plegend').textContent) }));
     check(/inhalations found/.test(pl) && anl && anl.layers.includes('insp') && ph.off && ph.said, `inhalations marked, exhalation hidden and labelled not validated; lung patient annotated: ${anl && anl.layers.join(', ')} — ${pl.slice(0, 60)}…`);
+    const ear = await pg.evaluate(() => { const e = document.querySelector('.earOnly'); return e ? e.innerText : '' });
+    check(/stridor \(AUC 0\.\d+\)/.test(ear) && /marked stridor, \d+ are flagged as/.test(ear), 'lung patient: stridor left to the ear, with the names it is flagged under');
     await pg.waitForTimeout(2500); await pg.screenshot({ path: path.join(OUT, 'lite-patient-lung.png'), fullPage: true });
     // Analyze on batch recordings (playback MP3) agrees with the stored results from the original files
     for (const i of [1, ia]) {

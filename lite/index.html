@@ -306,7 +306,7 @@ const near=(p,lv)=>lv!=null&&Math.round(100*p)===Math.round(100*lv)?`${(100*p).t
 // the lung sounds by name (pipeline/train_sounds.py): only the sounds that passed in this age group; the earlier wheeze measure stays where the network is not shown to be better
 const soundOuts=(F,adult)=>F.map(q=>({skill:q.name,value:near(q.p,q.level),level:q.level,flag:q.flag,flagText:q.flag?'listen for this':'not flagged',validation:BR.validation.sounds[adult?'adults':'children'][q.id]}));
 // what was tested and did not pass in this age group stays with the ear, with its accuracy
-const byEar=adult=>{const G=BR.sounds.groups[adult?'adults':'children'].sounds,L=Object.entries(G).filter(([n,v])=>!v.reported&&n!=='cont'&&!(n==='crackles'&&G.fine));return L.length?`<p class="note earOnly"><b>Listen for these yourself:</b> ${L.map(([n,v])=>`${n==='wheeze'?'wheeze told apart from rhonchi':SOUND_NAME[n].toLowerCase()} (AUC ${(v.basis==='held-out'?v.heldOut:v.crossValidated).auc})`).join(', ')}. The network was tested on them and did not reach the level set in advance, so it does not report them. Bronchial breathing has too few labelled recordings to test, a pleural rub has none.</p>`:''};
+const byEar=adult=>{const G=BR.sounds.groups[adult?'adults':'children'].sounds,L=Object.entries(G).filter(([n,v])=>!v.reported&&n!=='cont'&&!(n==='crackles'&&G.fine));return L.length?`<p class="note earOnly"><b>Listen for these yourself:</b> ${L.map(([n,v])=>`${n==='wheeze'?'wheeze told apart from rhonchi':SOUND_NAME[n].toLowerCase()} (AUC ${(v.basis==='held-out'?v.heldOut:v.crossValidated).auc})`).join(', ')}. The network was tested on them and did not reach the level set in advance, so it does not report them. ${esc(BR.sounds.stridorHeardAs[adult?'adults':'children'].text)} Bronchial breathing has too few labelled recordings to test, a pleural rub has none.</p>`:''};
 const oldWheeze=adult=>!SOUNDS.replaces[adult?'adults':'children'].cont;
 async function measure(x,kind,age){
   await ensureModels(kind);const V=BR.validation,adult=age==='adult',outs=[],m={};
@@ -708,9 +708,9 @@ function renderLongevity(){
       options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:0,max:mx,title:{display:true,text:'predicted (%)'}},y:{min:0,max:mx,title:{display:true,text:'observed (%)'}}}}}))}
 }
 // ---- body map: places, what lies under them, what the experts heard there, real clips (atlas.js, pipeline/atlas_build.py)
-async function renderMap(spec){const [view,place]=(spec||'').split('-');
+async function renderMap(spec){
   $('#view').innerHTML='<section class="band paper"><h1>Body map: where to listen and what you hear there</h1><p class="lead">Choose a place on the chest. You see which valve or lobe lies under it, what the experts heard there, and you can play a real recording from that place.</p></section><section class="band"><div id="bmap"></div></section><section class="band tint"><h2>How each sound sounds</h2><div id="bsnd"></div></section><section class="band"><h2>Sources</h2><ul class="plain refs" id="bref"></ul></section>';
-  try{await Atlas.page($('#bmap'),getJSON,view&&place?{view,place,layer:null,clip:null}:{});if(!$('#bsnd'))return;$('#bsnd').innerHTML=Atlas.soundsTable();$('#bref').innerHTML=Atlas.refsHTML()+'<li>Counts and recordings: CirCor DigiScope 1.0.3 (ODC-By 1.0), SPRSound, KAUH and HF_Lung_V1 (CC BY 4.0). Texts: standard examination teaching, from the articles above.</li>';
+  try{await Atlas.page($('#bmap'),getJSON,Atlas.fromHash(spec));if(!$('#bsnd'))return;$('#bsnd').innerHTML=Atlas.soundsTable();$('#bref').innerHTML=Atlas.refsHTML()+'<li>Counts and recordings: CirCor DigiScope 1.0.3 (ODC-By 1.0), SPRSound, KAUH and HF_Lung_V1 (CC BY 4.0). Texts: standard examination teaching, from the articles above.</li>';
     $('#bsnd').querySelectorAll('[data-hear]').forEach(b=>b.onclick=()=>{const [view,place,clip]=b.dataset.hear.split(',');Atlas.page($('#bmap'),getJSON,{view,place,clip,layer:null});$('#bmap').scrollIntoView({block:'start'})})}
   catch(e){$('#bmap').innerHTML=`<div class="notice">Body map not loaded: ${esc(e.message)}</div>`}
 }

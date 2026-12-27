@@ -28,6 +28,7 @@ Rules fixed BEFORE the first training run
   .venv/bin/python pipeline/train_sounds.py prep     # normalised spectrograms and labels → build/snd/*.npy (~1 min)
   .venv/bin/python pipeline/train_sounds.py train    # 4 folds and the final network, one thread each, side by side
   .venv/bin/python pipeline/train_sounds.py test
+  .venv/bin/python pipeline/train_sounds.py stridor  # only: under which names stridor is flagged (also the last step of 'test')
 """
 import json, sys, time, datetime, glob, base64
 import numpy as np, torch, torch.nn as nn
@@ -225,4 +226,18 @@ def test():
     json.dump(W, open(WEB_DATA / 'sounds.json', 'w'), separators=(',', ':')); print('->', META / 'sounds_validation.json', WEB_DATA / 'sounds.json', (WEB_DATA / 'sounds.json').stat().st_size // 1024, 'KB')
 
 
+def heard_as():
+    """Added 2026-12-27 after the test, changes no rule: which names the apps give to recordings in which the experts marked stridor.
+    Every recording is scored by a network that never saw its patient (folds for the training part, the final network for the held-out part)."""
+    rows, Z, Y, M = data(); Q = {}; V = json.load(open(META / 'sounds_validation.json')); W = json.load(open(WEB_DATA / 'sounds.json')); out = {}
+    for k in range(5): q = np.load(D / f'pred_{k}.npz'); Q.update({int(i): p for i, p in zip(q['idx'], q['P'])})
+    for grp, d, who in (('children', 'spr', "children's recordings"), ('adults', 'hf', 'recordings of adults')):
+        I = [i for i in Q if rows[i]['ds'] == d and np.asarray(Y[i])[5].any()]; S = np.array([score(Q[i], rows[i]['nF']) for i in I]); L = V['groups'][grp]['sounds']
+        named = [n for n in ('wheeze', 'rhonchi') if L[n]['reported']]; hit = np.any([S[:, NAMES.index(n)] >= L[n]['level'] for n in named], 0); g = {rows[i]['g'] for i in I}
+        out[grp] = {'recordings': len(I), 'patients' if d == 'spr' else 'recordingDays': len(g - {'spr:0'}), 'withoutPatientNumber': sum(rows[i]['g'] == 'spr:0' for i in I), 'named': named, 'flagged': int(hit.sum()),
+                    'text': f"Stridor can appear under another name: of {len(I)} {who} in which the experts marked stridor, {int(hit.sum())} are flagged as {' or '.join(named)}."}
+    V['stridorHeardAs'] = W['stridorHeardAs'] = out; json.dump(V, open(META / 'sounds_validation.json', 'w'), indent=1, ensure_ascii=False); json.dump(W, open(WEB_DATA / 'sounds.json', 'w'), separators=(',', ':')); print(json.dumps(out, indent=1))
+
+
 if __name__ == '__main__' and sys.argv[1] == 'test': test()
+if __name__ == '__main__' and sys.argv[1] in ('test', 'stridor'): heard_as()

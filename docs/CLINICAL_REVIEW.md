@@ -30,7 +30,7 @@ Written by `pipeline/exam_review.py` from the result files on 2026-12-27; do not
 | Coarse crackles | measured in part | Children: AUC 0.9 (0.822–0.954), reported. | Rare in children. Of the children's recordings flagged for it, 7 % had it: a flag means listen again. |
 | Wheeze | measured in part | Children: AUC 0.816 (0.749–0.873), reported; adults in intensive care: AUC 0.644 (0.58–0.818), did not pass. | Of the children's recordings flagged for it, 28 % had it: a flag means listen again. In adults the earlier wheeze measure stays (AUC 0.771 in KAUH adults). |
 | Rhonchi | measured in part | Children: AUC 0.961 (0.905–0.992), reported; adults in intensive care: AUC 0.802 (0.753–0.851), reported. | Of the children's recordings flagged for it, 10 % had it: a flag means listen again. In adults the flag finds only 50 of 296. In other hospitals wheeze and rhonchi together reached AUC 0.8 and 0.69; 0.70 was required in both, so it is not confirmed there. |
-| Stridor | tested, did not pass | Children: AUC 0.808 (0.678–0.878), did not pass, cross-validated (few cases); adults in intensive care: AUC 0.572 (0.522–0.695), did not pass, cross-validated (few cases). | Only 6 children had it. Recorded on the chest; no open recordings over the neck, where it is loudest. |
+| Stridor | tested, did not pass | Children: AUC 0.808 (0.678–0.878), did not pass, cross-validated (few cases); adults in intensive care: AUC 0.572 (0.522–0.695), did not pass, cross-validated (few cases). | Only 9 children with a patient number had it, 6 of them in the part it was tested on; 10 were required. Recorded on the chest; no open recordings over the neck, where it is loudest. Stridor can appear under another name: of 31 children's recordings in which the experts marked stridor, 23 are flagged as wheeze or rhonchi. |
 | Pleural rub | by ear | You choose it; next is a chest X-ray. | No dataset labels it. The older rule is marked as not validated. |
 | All places, side against side | measured | Of 187 children with crackles, 57 had them at one of four places only; the best single place finds 67 %. | No open set recorded the same adults at several places. |
 
@@ -40,3 +40,4 @@ Written by `pipeline/exam_review.py` from the result files on 2026-12-27; do not
 - Expert labels were shown as CAS and DAS. They now appear in words, with the physicians’ own names.
 - The I:E ratio was shown although the start of expiration is not found reliably. It was removed.
 - Third heart sound, diastolic murmur, stridor and prolonged expiration from the older rules are now marked as not validated.
+- The older detector's name for a continuous sound was “wheeze or rhonchi”, also in children with stridor. It now says “wheeze, rhonchi or stridor”, because it cannot tell them apart.

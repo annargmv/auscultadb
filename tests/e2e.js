@@ -209,8 +209,12 @@ const BREATH_TXT = /breath network|two ways of counting/;
     await pg.click('#anGo'); await pg.waitForFunction(id => window.__analyze && window.__analyze.type === 'lung' && window.__analyze.done && document.querySelector('#ar-0'), null, { timeout: 60000 });
     const lr = await pg.evaluate(() => ({ r: window.__analyze.results, txt: document.querySelector('#anOut').innerText }));
     // lung sounds by name: one row per sound that passed its pre-set rule in this age group, each with its measured accuracy
-    const nm = await pg.evaluate(() => { const c = document.querySelector('#namedCard'), F = window.__analyze.named.snd || []; return { rows: c ? c.querySelectorAll('tbody tr').length : 0, n: F.length, names: F.map(f => f.name), ok: F.every(f => SOUNDS.show.children[f.id].reported && f.flag === (f.p >= f.level)), auc: c ? (c.innerText.match(/AUC 0\.\d+/g) || []).length : 0 } });
+    const nm = await pg.evaluate(() => { const c = document.querySelector('#namedCard'), F = window.__analyze.named.snd || []; return { rows: c ? c.querySelectorAll('tbody tr[data-app]').length : 0, n: F.length, names: F.map(f => f.name), ok: F.every(f => SOUNDS.show.children[f.id].reported && f.flag === (f.p >= f.level)), auc: c ? (c.innerText.match(/AUC 0\.\d+/g) || []).length : 0 } });
     check(nm.n >= 1 && nm.rows === nm.n && nm.ok && nm.auc >= nm.n, `sounds by name on a child's recording: ${nm.names.join(', ')}, each with its accuracy`);
+    // stridor did not pass its test: it is named as such with its accuracy, never flagged, and a held-out child with stridor can be opened in one click
+    await pg.click('#exStridor'); await pg.waitForFunction(() => window.__example && window.__example.snd === 'stridor' && window.__analyze && window.__analyze.done && /stridor/.test(document.querySelector('#anExample').innerText), null, { timeout: 60000 });
+    const sd = await pg.evaluate(() => { const r = document.querySelector('#namedCard tr[data-ear="stridor"]'), p = patients.find(q => q.id === window.__example.id), m = MODELS.models.find(q => q.id === 'lung_sound'); return { txt: r ? r.innerText.replace(/\s+/g, ' ') : '', link: r && (r.querySelector('a') || {}).hash, held: m.testPids.includes(p.name.split('-').slice(1).join('-')), flagged: window.__analyze.named.snd.some(f => f.id === 'stridor') } });
+    check(sd.held && !sd.flagged && /by your ear/.test(sd.txt) && /AUC 0\.\d+/.test(sd.txt) && /flagged as wheeze or rhonchi/.test(sd.txt) && sd.link === '#map-children-p1-stridor', `stridor example: left to the ear with its accuracy, not flagged (${sd.txt.slice(0, 60)}…)`);
     // experimental (failed-validation) models run only framed by their failure, and only inside their training ages
     const exp = await pg.evaluate(() => MODELS.models.filter(m => !m.gate.deploy && m.override && m.override.on).map(m => m.id));
     const ran = lr.r.filter(x => x.p).map(x => x.id), blocked = lr.r.filter(x => x.ageBlocked).map(x => x.id);
@@ -287,6 +291,15 @@ const BREATH_TXT = /breath network|two ways of counting/;
       failed: /failed — experimental/.test(document.body.innerText), validated: /validated/.test(document.body.innerText), pats: +document.querySelector('.kpi b').textContent }));
     check(ho.tracks === 4 && ho.rows >= 7 && ho.failed && ho.validated && ho.pats === await pg.evaluate(() => __app.patients.length),
       `home: 4 clinical tracks, trust table of ${ho.rows} capabilities (validated and failed both shown), live patient count`);
+    // every lung sound by name on Home, stridor included: how it sounds, its test result, the children who have it (filtered list) and a real recording (map)
+    const homeSnd = await pg.evaluate(() => { const T = document.querySelector('#homeSounds'), r = T && T.querySelector('[data-snd="stridor"]'), a = r ? [...r.querySelectorAll('a')] : []; return { n: T ? T.querySelectorAll('tbody tr').length : 0, txt: r ? r.innerText.replace(/\s+/g, ' ') : '', links: a.map(x => x.getAttribute('href')), truth: patients.filter(p => (p.sites || []).some(s => (s.events || []).some(e => e.type === 'Stridor'))).length } });
+    await pg.goto(url('#patients-stridor')); await pg.waitForFunction(() => document.querySelector('#fSnd') && document.querySelector('#fSnd').value === 'stridor', null, { timeout: 20000 }).catch(() => {});
+    const sndList = await pg.evaluate(() => [...document.querySelectorAll('tr.click')].map(r => /stridor/i.test(r.innerText)));
+    await pg.selectOption('#fSnd', ''); const nAll = await pg.evaluate(() => document.querySelectorAll('tr.click').length);
+    await pg.goto(url('#map-children-p1-stridor')); await pg.waitForFunction(() => window.__atlas && window.__atlas.clip === 'p1_stridor', null, { timeout: 20000 }).catch(() => {});
+    const sndMap = await pg.evaluate(() => window.__atlas && window.__atlas.view === 'children' && window.__atlas.layer === 'stridor');
+    check(homeSnd.n === 7 && /Tested, did not pass/.test(homeSnd.txt) && homeSnd.txt.includes(homeSnd.truth + ' children') && homeSnd.links.join() === '#patients-stridor,#map-children-p1-stridor' && sndList.length === homeSnd.truth && sndList.every(Boolean) && nAll > 400 && sndMap, `stridor on Home: test result, ${homeSnd.truth} children in the filtered list, and a recording on the body map`);
+    await pg.goto(url('#home')); await pg.waitForSelector('.hero', { timeout: 30000 });
     // Home strip: one recording, drawn once even if the page is drawn twice; marks = the stored labels; grid = a true time scale
     await pg.evaluate(() => { window.__homeReady = false; renderHome(); renderHome() }); await pg.waitForFunction(() => window.__homeReady, null, { timeout: 30000 }); await pg.waitForTimeout(600);
     const strip = await pg.evaluate(() => { const S = homePick(), W = homeWS.getWrapper(), cmp = S.p.detail.pairs[S.x.loc].cmp, dur = homeWS.getDuration();

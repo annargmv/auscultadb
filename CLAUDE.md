@@ -583,8 +583,8 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifacts (both private to the owner, both updated 2026-12-27 to commit c57f2cf): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
-  (18 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 478 files after the CirCor
+- Current artifacts (both private to the owner, both updated 2026-12-27 to commit d57218c): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (26 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 486 files after the CirCor
   re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a
@@ -785,6 +785,10 @@ Rules in each script header, written before its first run. `npm run build:sounds
   It replaces the earlier model only for continuous sounds in children (+0.121, CI 0.065–0.185).
   **Rare sounds give mostly false alarms:** of the children's recordings flagged, 7 % had coarse crackles, 10 % rhonchi, 28 % wheeze. So the pages say "listen for this", never
   "detected", and marks carry a question mark. The held-out sets are now used: a second attempt needs new patients or must be reported as a second look.
+- **Stridor (2026-12-27, asked by the owner)** is visible but never detected: Home table "Lung sounds by name" (`homeSounds`), `#patients-stridor` (filter `LF.snd`,
+  `SND`, `marked`: 4 browsable children), `#map-children-p1-stridor` (`Atlas.fromHash`), an Analyze example and a "by your ear" row. `train_sounds.py stridor` (`heard_as`, descriptive,
+  added after the test) measures the danger: **of 31 children's recordings with stridor, 23 are flagged as wheeze or rhonchi** (adults: 40 of 265 as rhonchi), so every wheeze / rhonchi flag
+  says "it can also be stridor". The older detector's family name is now "wheeze, rhonchi or stridor"; expert labels are shown by their own name (`recName`).
 - **The murmur in words — `heart_sites.js` → `heart_character.py` → `meta/heart_character.json`, `web/data/heart_character.json`.** Children: loud (grade III+) 0.912 and low pitch
   0.932 pass; harsh 0.633, holosystolic 0.653, loudest valve (30 of 57) fail → not shown. Adults (BMD-HS): disease vs healthy 0.934, but age alone 0.851 (under 30: 0.916), pure
   mitral stenosis 0.667, and the children's flag level flags 11 of 21 healthy adults. Systole vs diastole 0.912, yet 11 of 18 diastolic lesions are placed in systole; adults only,

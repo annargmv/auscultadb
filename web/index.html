@@ -297,13 +297,13 @@ summary{cursor:pointer;min-height:28px}
 const SR = 8000;           // sample rate of all analysed audio
 const SYN_DUR = 12;        // seconds per synthetic recording
 let DUR = 12;              // duration of the recording(s) currently being analysed / displayed
-// The rule-based detector finds crackles and continuous sounds but its fine/coarse and wheeze/rhonchi names do not match the physicians' names
+// The rule-based detector finds crackles and continuous sounds but its fine/coarse and wheeze/rhonchi/stridor names do not match the physicians' names
 // (pipeline/exam_review.py: naming), so it shows the family only. Fine, coarse, wheeze and rhonchi are named by the experts or by the lung-sound network.
 const TYPES = {
   fine_crackle:  {label:'Crackles',           color:'#d4621f', kind:'discontinuous'},
   coarse_crackle:{label:'Crackles',         color:'#9a3412', kind:'discontinuous'},
-  wheeze:        {label:'Wheeze or rhonchi',                  color:'#7a35a8', kind:'continuous'},
-  rhonchus:      {label:'Wheeze or rhonchi',                 color:'#a86bcf', kind:'continuous'},
+  wheeze:        {label:'Wheeze, rhonchi or stridor',         color:'#7a35a8', kind:'continuous'},
+  rhonchus:      {label:'Wheeze, rhonchi or stridor',        color:'#a86bcf', kind:'continuous'},
   stridor:       {label:'Stridor (not validated)',                 color:'#4d1f6b', kind:'continuous'},
   rub:           {label:'Creaking sound (rub-like, not validated)',    color:'#a07a14', kind:'discontinuous'},
   murmur:        {label:'Systolic murmur',         color:'#b8142c', kind:'cardiac'},
@@ -1000,7 +1000,8 @@ function play(p, which, from=0, until=null){
    ===================================================================== */
 function route(scroll=true){
   const h=(location.hash||'#home').slice(1);
-  $('#nav-patients').classList.toggle('active',h==='patients'||h.startsWith('patient-'));
+  $('#nav-patients').classList.toggle('active',h==='patients'||h.startsWith('patients-')||h.startsWith('patient-'));
+  if(h.startsWith('patients-')&&scroll!==false)Object.assign(LF,{dx:'',age:'',abn:'',src:'',snd:h.slice(9)}); // '#patients-stridor': only children in whom physicians marked it
   $('#nav-home').classList.toggle('active',h==='home');
   $('#nav-map').classList.toggle('active',h==='map'||h.startsWith('map-'));
   $('#nav-glossary').classList.toggle('active',h==='glossary');
@@ -1038,8 +1039,9 @@ function findingSummary(p){
   return {n:r.findings.length,types};
 }
 // the experts' label in words: the names of the marked sounds where the dataset gives them, otherwise the family
-const REC_NAME={'CAS':'wheeze or rhonchi','DAS':'crackles','CAS & DAS':'crackles and wheeze or rhonchi'},EV_NAME={'Wheeze+Crackle':'wheeze with crackles'};
-const recName=x=>{const E=[...new Set((x.events||[]).map(e=>e.type).filter(t=>t&&t!=='Normal'))].map(t=>EV_NAME[t]||(/crackle$/i.test(t)?t.toLowerCase()+'s':t.toLowerCase()));return x.record==='Normal'||!E.length?REC_NAME[x.record]||x.record:E.join(', ')};
+const REC_NAME={'CAS':'wheeze, rhonchi or stridor','DAS':'crackles','CAS & DAS':'crackles and a continuous sound'},KAUH_NAME={'CAS':'wheeze','CAS & DAS':'crackles and wheeze'}, // KAUH labels the whole recording: W = wheeze
+  EV_NAME={'Wheeze+Crackle':'wheeze with crackles'};
+const recName=x=>{const E=[...new Set((x.events||[]).map(e=>e.type).filter(t=>t&&t!=='Normal'))].map(t=>EV_NAME[t]||(/crackle$/i.test(t)?t.toLowerCase()+'s':t.toLowerCase()));return x.record==='Normal'||!E.length?(x.zone&&KAUH_NAME[x.record])||REC_NAME[x.record]||x.record:E.join(', ')};
 const REC_COL={'Normal':'#00866b','CAS':'#7a35a8','DAS':'#d4621f','CAS & DAS':'#26101c','Bronchial':'#1c46d6','Murmur':'#b8142c','Unknown':'#7d6873'};
 // darker text shade of each label colour: ≥ 5.8:1 on its own 12 % tint (WCAG 2.2 AA needs 4.5:1)
 const REC_TXT={'Normal':'#00604c','CAS':'#5b2580','DAS':'#8f3c0c','CAS & DAS':'#26101c','Bronchial':'#1538b0','Murmur':'#a01226','Unknown':'#5a4650'};
@@ -1056,14 +1058,17 @@ function paintStamp(){const el=$('#dataStamp');if(el)el.textContent=dataStamp();
     f.innerHTML=`AuscultaDB · ${patients.length} patients from ${used.length} open datasets: ${used.map(k=>esc(SRC_META[k].cite)).join(' · ')}. Analysis precomputed from the original WAV files.`}}
 setInterval(paintStamp,60000);
 const srcPill=p=>SRC_META[p.source]?`<span class="src real">real · ${SRC_META[p.source].tag}</span>`:'<span class="src syn">your upload</span>';
-const LF={dx:'',age:'',abn:'',src:'',sort:'severity'};
+const LF={dx:'',age:'',abn:'',src:'',snd:'',sort:'severity'};
+// sounds the physicians marked and named, breath by breath (SPRSound children)
+const SND={fine:['Fine crackles','Fine Crackle'],coarse:['Coarse crackles','Coarse Crackle'],wheeze:['Wheeze','Wheeze','Wheeze+Crackle'],rhonchi:['Rhonchi','Rhonchi'],stridor:['Stridor','Stridor']};
+const marked=(p,k)=>!!SND[k]&&!!p.sites&&p.sites.some(x=>(x.events||[]).some(e=>SND[k].slice(1).includes(e.type)));
 const AGE_GROUPS=[['','All ages'],['0-1','< 1 year'],['1-3','1–3 y'],['3-6','3–6 y'],['6-12','6–12 y'],['12-18','12–18 y'],['18-40','18–40 y'],['40-65','40–65 y'],['65-200','65+ y']];
 const dxRank=p=>p.severe?0:/Control/i.test(p.diagnosis)?3:/Pneumonia \(non|Asthma|Bronchitis$/.test(p.diagnosis)?2:1;
 function renderPatients(){
   const q=($('#q').value||'').toLowerCase().trim();
   const inAge=p=>{if(!LF.age)return true;if(p.age==null)return false;const [lo,hi]=LF.age.split('-').map(Number);return p.age>=lo&&p.age<hi};
   const abnOf=p=>p.sites?p.sites.some(x=>x.record!=='Normal'):true;
-  const list=patients.filter(p=>(!q||[p.name,p.mrn,p.diagnosis,docOf(p.doctorId).name,p.site].join(' ').toLowerCase().includes(q))&&(!LF.dx||p.diagnosis===LF.dx)&&inAge(p)&&(!LF.src||(p.source||'upload')===LF.src)&&(!LF.abn||(LF.abn==='abn'?abnOf(p):!abnOf(p))))
+  const list=patients.filter(p=>(!q||[p.name,p.mrn,p.diagnosis,docOf(p.doctorId).name,p.site].join(' ').toLowerCase().includes(q))&&(!LF.dx||p.diagnosis===LF.dx)&&inAge(p)&&(!LF.src||(p.source||'upload')===LF.src)&&(!LF.snd||marked(p,LF.snd))&&(!LF.abn||(LF.abn==='abn'?abnOf(p):!abnOf(p))))
     .sort((a,b)=>LF.sort==='age'?a.age-b.age:LF.sort==='dx'?a.diagnosis.localeCompare(b.diagnosis)||a.age-b.age:dxRank(a)-dxRank(b)||a.diagnosis.localeCompare(b.diagnosis)||a.age-b.age);
   const dxCount={}; patients.forEach(p=>dxCount[p.diagnosis]=(dxCount[p.diagnosis]||0)+1);
   const rows=list.map(p=>{const s=findingSummary(p);const d=docOf(p.doctorId);
@@ -1090,12 +1095,13 @@ function renderPatients(){
         const c=o=>o?patients.filter(p=>(p.source||'upload')===o).length:patients.length;
         return `<select class="f" id="fSrc" style="width:auto" aria-label="Filter by dataset">${SRCS.filter(([v])=>!v||c(v)).map(([v,l])=>`<option value="${v}" ${LF.src===v?'selected':''}>${l} (${c(v)})</option>`).join('')}</select>`})()}
       <select class="f" id="fAbn" style="width:auto" aria-label="Filter by finding"><option value="">All patients</option><option value="abn" ${LF.abn==='abn'?'selected':''}>≥1 abnormal site (expert)</option><option value="norm" ${LF.abn==='norm'?'selected':''}>All sites normal</option></select>
+      <select class="f" id="fSnd" style="width:auto" aria-label="Filter by the sound physicians marked"><option value="">Any sound marked by physicians</option>${Object.entries(SND).map(([k,v])=>`<option value="${k}" ${LF.snd===k?'selected':''}>${v[0]} (${patients.filter(p=>marked(p,k)).length})</option>`).join('')}</select>
       <select class="f" id="fSort" style="width:auto" aria-label="Sort patients"><option value="severity" ${LF.sort==='severity'?'selected':''}>Sort: severe & rare first</option><option value="age" ${LF.sort==='age'?'selected':''}>Sort: age</option><option value="dx" ${LF.sort==='dx'?'selected':''}>Sort: diagnosis</option></select>
       <span class="hint">${list.length} shown</span></div>
     <div class="card tablecard"><table><thead><tr><th>Patient</th><th>Age · Sex</th><th>Diagnosis · expert label per site</th><th>Recorded at</th><th>Release</th><th>Analysis</th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="empty">No patients match.</td></tr>`}</tbody></table></div>`;
   $('#view').querySelectorAll('tr.click').forEach(tr=>{tr.onclick=()=>location.hash='#patient-'+tr.dataset.id;
     tr.onmouseenter=()=>{const p=patients.find(x=>x.id===tr.dataset.id);if(p&&isPre(p)&&!p.detail)getDetail(p).then(d=>{p.detail=p.detail||d}).catch(()=>{})}});
-  for(const [id,k] of [['fDx','dx'],['fAge','age'],['fAbn','abn'],['fSrc','src'],['fSort','sort']]){const el=$('#'+id);if(el)el.onchange=e=>{LF[k]=e.target.value;renderPatients()}}
+  for(const [id,k] of [['fDx','dx'],['fAge','age'],['fAbn','abn'],['fSrc','src'],['fSnd','snd'],['fSort','sort']]){const el=$('#'+id);if(el)el.onchange=e=>{LF[k]=e.target.value;renderPatients()}}
 }
 function renderDoctors(){
   // Every number on this page is counted from the loaded index — nothing typed in.
@@ -1164,8 +1170,8 @@ function renderPatient(id){
           <div id="liveRoot">
             <div id="liveFallback" class="notice" style="display:none"></div>
             <div id="lanes" class="grid">
-              <div class="lane" id="lanePath"><div class="lhead"><b>Current</b><span class="tag">${esc(p.expert?REC_NAME[p.expert.path.record]||p.expert.path.record:'pathological')}</span><span class="hint">${esc(p.site)}</span><span class="spacer"></span><span class="hint" id="lanePathSt"></span><span class="hint" id="gridTxt"></span></div><div id="minimapPath"></div><div id="wsPath"></div></div>
-              <div class="lane ghost" id="laneNorm"><div class="lhead"><b>Baseline ghost</b><span class="tag">${esc(p.expert?REC_NAME[p.expert.normal.record]||p.expert.normal.record:'normal')}</span><span class="hint">${esc(isReal?p.baseSite:p.site)}</span><span class="spacer"></span><span class="hint" id="laneNormSt"></span></div><div id="wsNorm"></div></div>
+              <div class="lane" id="lanePath"><div class="lhead"><b>Current</b><span class="tag">${esc(p.expert?recName(p.expert.path):'pathological')}</span><span class="hint">${esc(p.site)}</span><span class="spacer"></span><span class="hint" id="lanePathSt"></span><span class="hint" id="gridTxt"></span></div><div id="minimapPath"></div><div id="wsPath"></div></div>
+              <div class="lane ghost" id="laneNorm"><div class="lhead"><b>Baseline ghost</b><span class="tag">${esc(p.expert?recName(p.expert.normal):'normal')}</span><span class="hint">${esc(isReal?p.baseSite:p.site)}</span><span class="spacer"></span><span class="hint" id="laneNormSt"></span></div><div id="wsNorm"></div></div>
             </div>
             <p style="margin:14px 0 26px">${isCardiacOnly(p)?'The view scrolls with the sound. The baseline is the same valve of a murmur-free child in the same age band.':(p.expert&&p.expert.path.events.length?'Marks above the sound are the detector’s findings against the baseline, marks below it the expert’s labels. ':'Marks above the sound are the detector’s findings against the baseline. ')+'The view scrolls with the sound; the baseline follows the same breath, aligned cycle by cycle.'}</p>
             <div class="livegrid">
@@ -1399,7 +1405,7 @@ function reportText(p,r){
     `Baseline: RR ≈ ${Math.round(r.normA.rr||0)}/min, HR ≈ ${Math.round(r.normA.heart.hr||0)} bpm`,
     `Current:  RR ≈ ${Math.round(r.pathA.rr||0)}/min, HR ≈ ${Math.round(r.pathA.heart.hr||0)} bpm`,``,`Anomalies (${r.findings.length}):`,
     ...r.findings.map((f,i)=>`${i+1}. ${TYPES[f.type].label}${f.poly?' (polyphonic)':''} — ${f.phase==='unassigned'?'breath phase ':''}${phaseTxt(f,', ')}; site: ${f.site}; ${f.t0.toFixed(2)}–${f.t1.toFixed(2)} s; ${f.count} events; confidence ${Math.round(f.conf*100)}%\n   ${detailTxt(f)}`),
-    ...(isPre(p)?['',`Expert record labels: baseline "${REC_NAME[p.expert.normal.record]||p.expert.normal.record}", current "${REC_NAME[p.expert.path.record]||p.expert.path.record}".`,`Source: ${SRC_META[p.source].cite}. Analysis is decision support, not a diagnosis.`]:['','Uploaded recording.'])].join('\n');
+    ...(isPre(p)?['',`Expert record labels: baseline "${recName(p.expert.normal)}", current "${recName(p.expert.path)}".`,`Source: ${SRC_META[p.source].cite}. Analysis is decision support, not a diagnosis.`]:['','Uploaded recording.'])].join('\n');
 }
 function updatePlayerUI(){
   const lbl=$('#timeLbl'); if(!lbl)return; lbl.textContent=`${player.pos.toFixed(2)} s / ${(current?current.dur:DUR).toFixed(2)} s${player.playing?(player.which==='path'?' · current':' · baseline'):''}`;
@@ -2314,10 +2320,10 @@ function heardCard(R){const X=R.extra.filter(e=>!/grade/.test(e.label));
     <div class="grid g2" style="gap:20px"><div style="height:280px"><canvas id="lgHeard" aria-label="Hazard ratio for death by finding heard by a physician"></canvas></div><ul class="bedside" style="margin:0">${R.bedside.map(b=>`<li>${esc(b)}</li>`).join('')}<li>${esc(R.verdict)}</li></ul></div>
     <p class="hint">Bars: 95 % interval; dots: hazard ratio, adjusted for age, sex, ethnicity, smoking, BMI, blood pressure, diabetes and pulse. ${R.limits.slice(0,2).map(esc).join(' ')} Full report on <a href="#validation">Validation</a>.</p></div>`}
 // ---------- Body map (atlas.js, data from pipeline/atlas_build.py): places, what lies under them, what experts heard, real clips
-// '#map-<view>-<place>' opens a place directly (view: heart | adults | children)
-async function renderMap(spec){const get=u=>cachedFetch(u,'json'),[view,place]=(spec||'').split('-');
+// '#map-<view>-<place>-<sound>' opens a place and a sound directly (view: heart | adults | children)
+async function renderMap(spec){const get=u=>cachedFetch(u,'json');
   $('#view').innerHTML='<h1>Body map: where to listen and what you hear there</h1><p class="sub">Choose a place on the chest. You see which valve or lobe lies under it, what the experts heard there, and you can play a real recording from that place.</p><div id="bmap" data-notip></div><h2 class="sec">How each sound sounds</h2><div id="bsnd" data-notip></div><h2 class="sec">Sources</h2><ul id="bref"></ul>';
-  try{if(!window.Atlas)throw new Error('atlas.js missing');await Atlas.page($('#bmap'),get,view&&place?{view,place,layer:null,clip:null}:{});if(!$('#bsnd'))return;$('#bsnd').innerHTML=Atlas.soundsTable();
+  try{if(!window.Atlas)throw new Error('atlas.js missing');await Atlas.page($('#bmap'),get,Atlas.fromHash(spec));if(!$('#bsnd'))return;$('#bsnd').innerHTML=Atlas.soundsTable();
     $('#bref').innerHTML=Atlas.refsHTML()+'<li>Counts and recordings: CirCor DigiScope 1.0.3 (ODC-By 1.0), SPRSound, KAUH and HF_Lung_V1 (CC BY 4.0). Texts: standard examination teaching, from the articles above.</li>';
     $('#bsnd').querySelectorAll('[data-hear]').forEach(b=>b.onclick=()=>{const [view,place,clip]=b.dataset.hear.split(',');Atlas.page($('#bmap'),get,{view,place,clip,layer:null});$('#bmap').scrollIntoView({block:'start'})})}
   catch(e){$('#bmap').innerHTML=`<div class="notice">Body map not loaded: ${esc(e.message)}</div>`}
@@ -2402,7 +2408,7 @@ const tocLabel=q=>{const t=q.replace(/\?$/,'').split(/[,—:]/)[0].trim();return
 async function renderHome(){
   $('#view').innerHTML='<div class="empty">Loading…</div>';
   const get=async u=>{try{return await cachedFetch(u,'json')}catch(e){return null}};
-  const [V,Mo,D]=await Promise.all([get('data/validation.json'),get('data/models.json'),get('data/discover.json'),ensureIcbhi()]);
+  const [V,Mo,D,,XM]=await Promise.all([get('data/validation.json'),get('data/models.json'),get('data/discover.json'),ensureIcbhi(),get('data/exam.json'),window.Atlas?Atlas.load(u=>cachedFetch(u,'json')).catch(()=>null):null]);
   if(location.hash!=='#home'&&location.hash!=='')return;
   window.__DISC=window.__DISC||D; MODELS=MODELS||Mo; VAL=VAL||V;
   const ready=REAL.status==='ready', nRec=patients.reduce((a,p)=>a+(p.sites?p.sites.length:2),0);
@@ -2445,9 +2451,10 @@ async function renderHome(){
       <div class="kpi"><b>${ready?nRec.toLocaleString():'…'}</b><span>recordings</span></div>
       <div class="kpi"><b>${hours.length?Math.round(hours.reduce((a,b)=>a+b,0)):'…'} h</b><span>of audio analysed</span></div>
       <div class="kpi" style="max-width:44ch"><b>${srcs.length}</b><span>open datasets: ${srcs.map(esc).join(', ')}</span></div></div></section>
+    ${homeSounds(XM)}
     <h2 class="sec">Clinical areas</h2>
     <div class="tracks">
-      ${track('Lungs','Wheezes and crackles in children and adults, compared with the patient’s normal breathing.',ls?`AUC ${ls.test.macroAuc}`:'—','breath-sound type, held-out','#analyze','Analyze a recording')}
+      ${track('Lungs','Crackles, wheeze and rhonchi in children and adults, compared with the patient’s normal breathing.',ls?`AUC ${ls.test.macroAuc}`:'—','breath-sound type, held-out','#analyze','Analyze a recording')}
       ${track('Heart','Murmurs at the four valve sites, graded against expert annotation.',mu?`LR+ ${mu.lrPos.value}`:'—','positive flags are usually right; a negative result does not rule out','#validation','Validation report')}
       ${track('Sleep apnea','Apneas and hypopneas from overnight breath sound, scored by AASM rules against a sleep lab.',ap?`${met(ap,'Event sensitivity').value} %`:'—','of scored events found — pilot, under-counts','#discover','Apnea results')}
       ${track('Longevity','Sound-derived markers with a published mortality link, and whether this data can measure them.',AG?`${AG.adults.mae} vs ${AG.adults.maeNull} y`:'—','age error vs the average: no age signal in adult breath sounds','#longevity','Longevity page')}
@@ -2462,6 +2469,13 @@ async function renderHome(){
   if(S)$('#hsOpen').onclick=()=>{S.p.curLoc=S.x.loc}; // opens on the recording shown here
   if(S)homeStrip(S).catch(e=>{const el=$('#hsPlot');if(el)el.innerHTML=`<p style="padding:20px var(--pad);margin:0">The recording could not be loaded: ${esc(e.message)}</p>`});
 }
+// Lung sounds by name: how each one sounds, who names it (exam_review.py), the children in whom physicians marked it, and a real recording (atlas_build.py)
+function homeSounds(XM){const A=window.Atlas&&Atlas.data; if(!A||!XM)return '';
+  const STEP={fine:'Fine crackles',coarse:'Coarse crackles',wheeze:'Wheeze',rhonchi:'Rhonchi',stridor:'Stridor',bronchial:'Breath sounds: quiet or bronchial',rub:'Pleural rub'};
+  const rows=Object.entries(STEP).map(([k,step])=>{const s=A.sounds[k],x=XM.rows.find(r=>r.step===step),w=Atlas.whereOf(k); if(!x)return '';
+    const n=patients.filter(p=>marked(p,k)).length;
+    return `<tr data-snd="${k}"><td><b>${esc(s?s.name:step)}</b></td><td data-l="How it sounds">${s?`${esc(s.like)}<div class="hint">Think of: ${esc(s.sign)}</div>`:'<span class="hint">No open recording.</span>'}</td><td data-l="The app"><span class="bm-st ${x.status}">${Atlas.EX[x.status]}</span><div class="hint">${esc(k==='stridor'?x.missing:x.status==='ear'?x.missing:x.found)}</div></td><td data-l="Marked by physicians">${n?`<a href="#patients-${k}">${n} ${n===1?'child':'children'}</a>`:'—'}</td><td>${w?`<a class="btn small" style="white-space:nowrap" href="#map-${w.v}-${w.k}-${k}">Hear it</a>`:''}</td></tr>`}).join('');
+  return `<h2 class="sec">Lung sounds by name</h2><div class="bm-tbl" id="homeSounds"><table><thead><tr><th>Sound</th><th>How it sounds</th><th>Can the app name it?</th><th>Marked by physicians</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}
 /* The recording on the home page: the child's recording with the most physician-marked sounds that include both crackles
    and wheeze. The rule looks at the physicians' marks only, not at how well the detector did. */
 let homeWS=null;
@@ -2896,7 +2910,8 @@ async function renderAnalyze(){
       <div style="grid-column:2/5;align-self:end" class="row"><button class="btn primary" id="anGo">Analyze</button><span class="hint" id="anStatus"></span></div></div>
       <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span class="hint">No file at hand? Try a real recording from a patient the models <b>never saw</b> during training:</span>
         <button class="btn small" id="exHeart" data-tip="A held-out child whose expert annotation has a murmur at this valve — compare the model with the expert.">♥ Heart murmur example</button>
-        <button class="btn small" id="exLung" data-tip="A held-out child whose expert label for this site is crackles — compare the model with the expert.">Breath sounds with crackles</button></div></div>
+        <button class="btn small" id="exLung" data-tip="A held-out child whose expert label for this site is crackles — compare the model with the expert.">Breath sounds with crackles</button>
+        <button class="btn small" id="exStridor" data-tip="A held-out child in whom the physicians marked stridor. The app does not name stridor: this shows what it does say.">Child with stridor</button></div></div>
     <div id="anExample"></div>
     <div id="anOut"></div>
     <h2 class="sec">How the models were validated</h2>
@@ -2905,7 +2920,7 @@ async function renderAnalyze(){
   const setSites=()=>{const t=$('#anType').value;$('#anSite').innerHTML=(t==='heart'?HEART_SITES:LUNG_SITES.map(x=>[x,x])).map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')};
   $('#anType').onchange=setSites; setSites();
   $('#anGo').onclick=()=>runAnalyze();
-  $('#exHeart').onclick=()=>loadExample('heart'); $('#exLung').onclick=()=>loadExample('lung');
+  $('#exHeart').onclick=()=>loadExample('heart'); $('#exLung').onclick=()=>loadExample('lung'); $('#exStridor').onclick=()=>loadExample('lung','stridor');
   anCharts.forEach(c=>{try{c.destroy()}catch(e){}});anCharts=[];
   MODELS.models.forEach(drawModelCharts);
 }
@@ -2937,23 +2952,24 @@ function drawModelCharts(m){const el=$('#mc-'+m.id); if(!el||!window.Chart)retur
     options:{animation:false,responsive:true,maintainAspectRatio:false,scales:{y:{min:0,max:100,title:{display:true,text:'%'}},x:{title:{display:true,text:'model confidence'}}},
       plugins:{legend:{labels:{boxWidth:10}},tooltip:{callbacks:{afterLabel:c=>'n = '+b[c.dataIndex].n}}}}}))}
 // A real recording of a held-out patient (never seen in training), with the expert's label shown beside the model.
-async function loadExample(kind){
+async function loadExample(kind,snd){
   const st=$('#anStatus'); if(REAL.status!=='ready'){st.textContent='Recordings are still loading…';return}
   const m=MODELS.models.find(x=>x.id===(kind==='heart'?'heart_murmur':'lung_sound')), held=new Set(m.testPids||[]);
   const pidOf=p=>p.name.split('-').slice(1).join('-');
   const cand=patients.filter(p=>p.age!=null).filter(p=>kind==='heart'?(p.source==='circor'&&p.murmur==='Present'&&p.audible&&held.has(pidOf(p)))
-    :(p.source==='sprsound'&&p.sites.some(x=>x.record==='DAS')&&held.has(pidOf(p)))).sort((a,b)=>a.name.localeCompare(b.name));
+    :(p.source==='sprsound'&&(snd?marked(p,snd):p.sites.some(x=>x.record==='DAS'))&&held.has(pidOf(p)))).sort((a,b)=>a.name.localeCompare(b.name));
+  const secs=x=>snd?(x.events||[]).filter(e=>SND[snd].includes(e.type)).reduce((a,e)=>a+e.end-e.start,0):0,most=p=>Math.max(...p.sites.map(secs)); if(snd)cand.sort((a,b)=>most(b)-most(a)); // the recording with the most seconds marked by the physicians
   if(!cand.length){st.textContent='No held-out example among the browsable patients.';return}
-  const p=cand[0], site=kind==='heart'?(p.sites.find(x=>x.loc===p.audible)||p.sites[0]):p.sites.find(x=>x.record==='DAS');
+  const p=cand[0], site=kind==='heart'?(p.sites.find(x=>x.loc===p.audible)||p.sites[0]):snd?[...p.sites].sort((a,b)=>secs(b)-secs(a))[0]:p.sites.find(x=>x.record==='DAS');
   st.textContent='Loading the example recording…';
   try{
     const buf=await fetchAudioBytes(site.file), name=site.file.split('#')[1];
     const file=new File([buf],name,{type:'audio/mpeg'});
     $('#anType').value=kind; $('#anType').onchange(); const opt=[...$('#anSite').options].find(o=>o.value===(kind==='heart'?site.loc:site.site)); if(opt)$('#anSite').value=opt.value;
     $('#anAge').value=p.age??''; 
-    const truth=kind==='heart'?`expert annotation at this valve: <b>${esc(recName(site))}</b>${p.sys&&p.sys.grading?` (grade ${esc(p.sys.grading)}, ${esc((p.sys.timing||'').toLowerCase())})`:''}`:`expert label for this site: <b>${esc(recName(site))}</b> — ${esc(site.record==='DAS'?'crackles':site.record)}`;
+    const truth=kind==='heart'?`expert annotation at this valve: <b>${esc(recName(site))}</b>${p.sys&&p.sys.grading?` (grade ${esc(p.sys.grading)}, ${esc((p.sys.timing||'').toLowerCase())})`:''}`:`expert label for this site: <b>${esc(recName(site))}</b>`;
     $('#anExample').innerHTML=`<div class="notice" style="margin-top:12px;background:#e6ebfd;border-color:#1c46d6;color:#1538b0"><b>Example:</b> ${esc(p.name)}, ${esc(p.ageLabel||'')} — ${esc(kind==='heart'?(HEART_SITES.find(h=>h[0]===site.loc)||[0,site.loc])[1]:site.site)}. This patient was <b>held out</b>: the model never saw them in training. ${truth}. <a href="#patient-${p.id}">Open the patient →</a></div>`;
-    window.__example={id:p.id,kind,truth:site.record};
+    window.__example={id:p.id,kind,truth:site.record,snd};
     await runAnalyze(file);
   }catch(e){st.textContent='Could not load the example: '+e.message}
 }
@@ -2990,7 +3006,10 @@ function namedCard(NS,type,site,age){const D=window.Atlas&&Atlas.data,ad=age>=18
     else if(!ad)T.push(`<p>Loudness: <b>${h.loud>=.5?'grade III or more likely':'softer than grade III likely'}</b> (${Q.loud.test.sens[0]} of ${Q.loud.test.sens[1]} loud and ${Q.loud.test.spec[0]} of ${Q.loud.test.spec[1]} softer murmurs named right in held-out children). Pitch: <b>${h.low>=.5?'low':'medium or high'}</b> (${Q.low.test.sens[0]} of ${Q.low.test.sens[1]} and ${Q.low.test.spec[0]} of ${Q.low.test.spec[1]}).</p><p class="hint">Harsh or blowing (AUC ${Q.harsh.test.auc}) and through all of systole (AUC ${Q.holo.test.auc}) did not pass, so they are not reported: judge them by ear.</p>`);
     else T.push(`<p>Timing: <b>mostly in ${h.when||'—'}</b>. In ${ph.adults} adults with one valve lesion ${ph.systolicMeasured[0]} of ${ph.systolicMeasured[1]} systolic lesions were louder in systole and ${ph.diastolicMeasured[0]} of ${ph.diastolicMeasured[1]} diastolic ones in diastole: a diastolic murmur can be missed.</p>`)}
   else if(!NS.snd||!NS.snd.length)T.push('<p>Not available for this recording.</p>');
-  else T.push(`<table><thead><tr><th>Sound</th><th>Score</th><th></th><th>On recordings it never saw</th><th>Think of</th></tr></thead><tbody>${NS.snd.map(q=>{const s=D&&D.sounds[q.id==='cont'?'wheeze':q.id],v=SOUNDS.show[ad?'adults':'children'][q.id];return `<tr><td><b>${esc(q.name)}</b></td><td class="mono">${(Math.round(100*q.p)===Math.round(100*q.level)?(100*q.p).toFixed(1):Math.round(100*q.p))} %</td><td>${q.flag?'<b class="bad-t">listen for this</b>':'not flagged'}<div class="hint">level ${(Math.round(100*q.p)===Math.round(100*q.level)?(100*q.level).toFixed(1):Math.round(100*q.level))} %</div></td><td>AUC ${v.auc}${v.text?`<div class="hint">${esc(v.text)}</div>`:''}</td><td>${q.flag&&s?esc(s.sign):'—'}</td></tr>`}).join('')}</tbody></table>${(L=>L.length?`<p class="hint">Listen for these yourself: ${L.map(([n,v])=>`${n==='wheeze'?'wheeze told apart from rhonchi':SOUND_NAME[n].toLowerCase()} (AUC ${v.auc})`).join(', ')}. The network was tested on them and did not reach the level set in advance. Bronchial breathing has too few labelled recordings to test, a pleural rub has none. Marks on the waveform are places to listen to, not confirmed sounds.</p>`:'')(Object.entries(SOUNDS.show[ad?'adults':'children']).filter(([n,v],i,A)=>!v.reported&&n!=='cont'&&!(n==='crackles'&&A.some(z=>z[0]==='fine'))))}`);
+  else{const hear=k=>{const w=D&&Atlas.whereOf(k,ad?['adults','children']:['children','adults']);return w?` <a style="white-space:nowrap" href="#map-${w.v}-${w.k}-${k}">Hear it</a>`:''},about=(k,sign)=>{const s=D&&D.sounds[k];return s?`${esc(s.like)}${sign&&s.sign?` <b>Think of:</b> ${esc(s.sign)}`:''}${sign&&SH.named.includes(k)?' It can also be stridor: listen over the neck.':''}${hear(k)}`:'—'},SH=SOUNDS.stridorHeardAs[ad?'adults':'children'];
+    // tested and below the level set in advance: named here, left to the listener
+    const byEar=Object.entries(SOUNDS.show[ad?'adults':'children']).filter(([n,v],i,A)=>!v.reported&&n!=='cont'&&!(n==='crackles'&&A.some(z=>z[0]==='fine'))).map(([n,v])=>`<tr data-ear="${n}"><td><b>${n==='wheeze'?'Wheeze told apart from rhonchi':SOUND_NAME[n]}</b></td><td data-l="Score">—</td><td><b>by your ear</b></td><td data-l="On recordings it never saw">AUC ${v.auc}<div class="hint">Tested, did not pass${v.sens?`: it would find ${v.sens[0]} of ${v.sens[1]} recordings`:''}. ${n==='stridor'?esc(SH.text):'The app does not report it.'}</div></td><td data-l="How it sounds">${about(n,true)}</td></tr>`).join('');
+    T.push(`<div class="bm-tbl"><table><thead><tr><th>Sound</th><th>Score</th><th></th><th>On recordings it never saw</th><th>How it sounds</th></tr></thead><tbody>${NS.snd.map(q=>{const v=SOUNDS.show[ad?'adults':'children'][q.id];return `<tr data-app="${q.id}"><td><b>${esc(q.name)}</b></td><td class="mono" data-l="Score">${(Math.round(100*q.p)===Math.round(100*q.level)?(100*q.p).toFixed(1):Math.round(100*q.p))} %</td><td>${q.flag?'<b class="bad-t">listen for this</b>':'not flagged'}<div class="hint">level ${(Math.round(100*q.p)===Math.round(100*q.level)?(100*q.level).toFixed(1):Math.round(100*q.level))} %</div></td><td data-l="On recordings it never saw">AUC ${v.auc}${v.text?`<div class="hint">${esc(v.text)}</div>`:''}</td><td data-l="How it sounds">${about(q.id==='cont'?'wheeze':q.id,q.flag)}</td></tr>`}).join('')}${byEar}</tbody></table></div><p class="hint" style="margin-top:14px">Bronchial breathing has too few labelled recordings to test, a pleural rub has none. Marks on the waveform are places to listen to, not confirmed sounds.</p>`)}
   return `<div class="card" style="margin-top:16px" id="namedCard"><h2>${type==='heart'?'The murmur in words':'Sounds by name'}</h2>${T.join('')}${place}</div>`}
 function renderAnalyzeOut(file,x,srcDur,A,f,type,site,age,res,hrv,IR,CR,NS={}){
   const siteName=type==='heart'?(HEART_SITES.find(s=>s[0]===site)||[0,site])[1]:site, n1=v=>v==null?'—':v;
