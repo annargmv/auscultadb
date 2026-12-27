@@ -17,11 +17,11 @@ const RIB = { R: ['FMA7857', 'FMA7882', 'FMA7909', 'FMA7957', 'FMA8066', 'FMA817
   L: ['FMA7987', 'FMA8012', 'FMA8039', 'FMA8148', 'FMA8093', 'FMA8202', 'FMA8256', 'FMA8310', 'FMA8391', 'FMA8472', 'FMA8532', 'FMA8534'] };
 const CART = { R: ['FMA7875', 'FMA7886', 'FMA7913', 'FMA7976', 'FMA8070', 'FMA8194', 'FMA8248'], L: ['FMA8005', 'FMA8031', 'FMA8058', 'FMA8167', 'FMA8112', 'FMA8221', 'FMA8275'] };
 const T = ['FMA9165', 'FMA9187', 'FMA9209', 'FMA9248', 'FMA9922', 'FMA9945', 'FMA9968', 'FMA9991', 'FMA10014', 'FMA10037', 'FMA10059', 'FMA10081'];
-const C = ['FMA12521', 'FMA12522', 'FMA12523', 'FMA12524', 'FMA12525'], L = ['FMA13072', 'FMA13073'];
+const C = ['FMA12521', 'FMA12522', 'FMA12523', 'FMA12524', 'FMA12525'], L = ['FMA13072', 'FMA13073', 'FMA13074'];
 const DISK = ['FMA10458', 'FMA13495', 'FMA13500', 'FMA13501', 'FMA13502', 'FMA13503', 'FMA13504', 'FMA13505', 'FMA13506', 'FMA13507', 'FMA13508', 'FMA13509'];
 const LOBE = { RUL: ['FMA7333', 'right upper lobe'], RML: ['FMA7383', 'right middle lobe'], RLL: ['FMA7337', 'right lower lobe'], LUL: ['FMA7370', 'left upper lobe'], LLL: ['FMA7371', 'left lower lobe'] };
 const SCAP = { R: 'FMA13395', L: 'FMA13396' }, CLAV = { R: 'FMA13322', L: 'FMA13323' }, HUM = { R: 'FMA23130', L: 'FMA23131' };
-const Z0 = 1040, ZARM = 1240;            // cut heights (mm above the soles): below the ribs; below the armpit
+const Z0 = 990, ZARM = 1240;             // cut heights (mm above the soles): below the 10th rib space at the side; below the armpit
 // name, ids, triangles to keep, clip(x,y,z) = keep this side
 const armCut = (x, y) => Math.min(Math.abs(x) - 162, ((Math.abs(x) - 162) * 0.5 - (y - ZARM)) / Math.hypot(0.5, 1));   // > 0 = remove: beside the chest wall (162 mm from the midline) and below a plane across the upper arm
 const PARTS = [
@@ -89,7 +89,7 @@ function envelope(m, armCut, cage, h = 2.5, GAP = 9, WALL = 28) {
   while (st.length) { const i = st.pop(), x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / nx / ny); for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < nx - 1], [i - nx, y > 0], [i + nx, y < ny - 1], [i - nx * ny, z > 0], [i + nx * ny, z < nz - 1]]) if (ok && G[j] && F[j] > g2) { G[j] = 0; st.push(j) } }
   edt(G); for (let i = 0; i < N; i++) G[i] = Math.sqrt(G[i]) * h - GAP;     // > 0 inside the body
   const Q = new Float32Array(N).fill(1e7), W = cage.pos; for (let i = 0; i < W.length; i += 3) { const q = [0, 1, 2].map(k => Math.round((W[i + k] - lo[k]) / h)); if (q.every((v, k) => v >= 0 && v < n[k])) Q[at(...q)] = 0 } edt(Q);
-  for (let i = 0; i < N; i++) { const x = Math.abs(lo[0] + h * (i % nx)), y = lo[1] + h * (Math.floor(i / nx) % ny); G[i] = Math.min(G[i], -armCut(x, y), Math.max(WALL + 1.2 * Math.max(0, 140 - x) - Math.sqrt(Q[i]) * h, (y - ZARM) * 0.9 - (x - 162) * 0.45)) }
+  for (let i = 0; i < N; i++) { const x = Math.abs(lo[0] + h * (i % nx)), y = lo[1] + h * (Math.floor(i / nx) % ny); G[i] = Math.min(G[i], -armCut(x, y), Math.max(WALL + 1.2 * Math.max(0, 140 - x) + Math.max(0, 1050 - y) - Math.sqrt(Q[i]) * h, (y - ZARM) * 0.9 - (x - 162) * 0.45)) }
   // naive surface nets on the zero level
   const id = new Int32Array(N).fill(-1), pos = [], idx = [], off = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], ed = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) { const c = off.map(o => G[at(x + o[0], y + o[1], z + o[2])]); let k = 0; const s = [0, 0, 0]; for (const [a, e] of ed) if ((c[a] > 0) !== (c[e] > 0)) { const t = c[a] / (c[a] - c[e]); k++; for (let d = 0; d < 3; d++) s[d] += off[a][d] + t * (off[e][d] - off[a][d]) } if (k) { id[at(x, y, z)] = pos.length / 3; pos.push(lo[0] + h * (x + s[0] / k), lo[1] + h * (y + s[1] / k), lo[2] + h * (z + s[2] / k)) } }
@@ -140,10 +140,15 @@ function ray(m, o, d, far = 1e9) { let best = null; const P = m.pos; for (let i 
   for (const s of ['L', 'R']) { const k = sgn[s], inter = k * (scap[s].med + 12) / 1.6;
     place['A' + s + 'U'] = front(s, 2, clav(s)); place['A' + s + 'M'] = front(s, 4, clav(s)); place['A' + s + 'L'] = front(s, 6, clav(s) + k * 30);
     place['P' + s + 'U'] = back(inter, spin(3)); place['P' + s + 'M'] = back(inter, spin(6)); place['P' + s + 'L'] = back(scap[s].lx, scap[s].low - 35);
-    place['X' + s + 'M'] = sideAt(s, 5, midZ) }
+    place['X' + s + 'M'] = sideAt(s, 5, midZ); place['A' + s + '5'] = front(s, 5, clav(s));
+    // 10th space in the mid-axillary line: rib 11 ends just behind it, so half the height of the 9th space below rib 10
+    const rib = k => band([RIB[s][k - 1]], (X, Y, Z) => Math.abs(Z - midZ) < 4 && X * sgn[s] > 60), y10 = rib(10).lo - (rib(9).lo - rib(10).hi) / 2;
+    place['X' + s + 'L'] = onSkin([sgn[s] * 60, y10, midZ], [sgn[s], 0, 0]); console.log('10th space, side', s, y10.toFixed(0)) }
   // which lobe lies first under each place, straight in from the skin
   const under = pl => { let best = null; for (const [k] of Object.entries(LOBE)) { const h = ray(mesh[k], pl.p, pl.n.map(v => -v), 120); if (h && (!best || h.t < best.t)) best = { k, t: h.t } } return best };
-  for (const [k, v] of Object.entries(place)) { const u = under(v); v.under = u && u.k; v.depth = u && Math.round(u.t); console.log(k, v.p.map(q => q.toFixed(0)).join(' '), '| under:', v.under, v.depth + ' mm') }
+  for (const [k, v] of Object.entries(place)) { const u = under(v); v.under = u && u.k; v.depth = u && Math.round(u.t);
+    if (k[0] === 'X' && !u) { const m = mesh[k[1] === 'L' ? 'LLL' : 'RLL'].pos; let low = 1e9; for (let i = 0; i < m.length; i += 3) if (Math.abs(m[i + 2] - v.p[2]) < 6 && m[i + 1] < low) low = m[i + 1]; v.edge = [k[1] === 'L' ? 'LLL' : 'RLL', Math.round(low - v.p[1])] }   // the resting lung ends this many mm above
+    console.log(k, v.p.map(q => q.toFixed(0)).join(' '), '| under:', v.under, v.depth + ' mm', v.edge || '') }
   const centre = m => { const b = bbox(m); return b.lo.map((v, i) => (v + b.hi[i]) / 2) }, valve = { TV: centre(raw.FMA7234), PV: centre(raw.FMA7246), MV: centre(raw.FMA7235) };
   { const P = raw.FMA3736.pos, lo = bbox(raw.FMA3736).lo[1]; let n = 0, c = [0, 0, 0]; for (let i = 0; i < P.length; i += 3) if (P[i + 1] < lo + 6) { n++; for (let k = 0; k < 3; k++) c[k] += P[i + k] } valve.AV = c.map(v => v / n) }  // the release has no aortic valve part: the root of the ascending aorta
 
@@ -153,7 +158,7 @@ function ray(m, o, d, far = 1e9) { let best = null; const P = m.pos; for (let i 
   const out = { about: 'Upper body of one adult man, cut and reduced from BodyParts3D for AuscultaDB. Units: mm; X = the body\'s left, Y = up, Z = front.',
     credit: 'BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution-Share Alike 2.1 Japan', licence: 'CC BY-SA 2.1 JP (this derived file is under the same licence)', licenceUrl: 'https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en',
     source: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/', paper: 'Mitsuhashi N et al., Nucleic Acids Res 2009;37:D782-5, doi 10.1093/nar/gkn613', changes: 'cut below the ribs and across the upper arms, outer envelope of the skin, chest wall under the arms rebuilt from the rib cage, smoothed, triangles reduced',
-    scale, lobes: Object.fromEntries(Object.entries(LOBE).map(([k, v]) => [k, v[1]])), places: Object.fromEntries(Object.entries(place).map(([k, v]) => [k, { p: r1(v.p), n: v.n.map(q => +q.toFixed(3)), under: v.under, depth: v.depth }])), valves: Object.fromEntries(Object.entries(valve).map(([k, v]) => [k, r1(v)])),
+    scale, lobes: Object.fromEntries(Object.entries(LOBE).map(([k, v]) => [k, v[1]])), places: Object.fromEntries(Object.entries(place).map(([k, v]) => [k, { p: r1(v.p), n: v.n.map(q => +q.toFixed(3)), under: v.under, depth: v.depth, ...(v.edge && { edge: v.edge }) }])), valves: Object.fromEntries(Object.entries(valve).map(([k, v]) => [k, r1(v)])),
     parts: Object.fromEntries(Object.entries(meta).map(([k, m]) => [k, { pos: b64(Int16Array.from(m.pos.map((v, i) => Math.round((v - mid[i % 3]) / scale)))), nor: b64(Int8Array.from(m.nor.map(v => Math.round(v * 127)))), idx: b64(Uint16Array.from(m.idx)) }])) };
   const f = path.join(ROOT, 'web/data/body3d.json'); fs.writeFileSync(f, JSON.stringify(out));
   fs.writeFileSync(path.join(ROOT, 'meta/body3d_sources.json'), JSON.stringify({ source: 'BodyParts3D 3.0 (STL copy)', repository: 'https://github.com/Kevin-Mattheus-Moerman/bodyparts3d', commit: COMMIT, licence: out.licence, files }, null, 1));

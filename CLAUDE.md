@@ -428,7 +428,7 @@ computed from the loaded index. Footer and its data stamp ("data built … UTC �
 | HF_Lung_V1 (Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134) | in use: trains and internally tests the breath and lung-sound networks; example clips on the body map | **CC BY 4.0** (only the V1_IP extension is CC BY-NC, not used) | 9,765 clips of 15 s, 279 adult patients, inhalation / exhalation / added sounds marked by hand; gitlab.com/techsupportHF/HF_Lung_V1 → `raw/hf_lung`. Files of one day are likely one patient: split by day |
 | BMD-HS (Ali et al. 2026, doi 10.1016/j.cmpbup.2026.100237) | in use: adult test of the murmur network and murmur timing | **CC BY-NC-ND 4.0 — analysis only**: no audio, no weights trained on it | github.com/sani002/BMD-HS-Dataset → `raw/bmdhs`; 108 adults, 87 with valve disease, 4 areas × 2 postures; all 21 healthy adults are 20–29 y |
 | NHANES III 1988–94 + NCHS linked mortality 2019 | in use: physician-heard findings and survival | public domain (cite NCHS) | `nhanes3_auscult.py`; raw in `raw/nhanes3`, sha256 in `meta/nhanes3_files.json` |
-| BodyParts3D 3.0 (Mitsuhashi 2009, doi 10.1093/nar/gkn613) | in use: the 3D body on the chest maps | CC BY-SA 2.1 Japan | not sound data; one man, MRI completed by illustrators; `meta/body3d_sources.json` |
+| BodyParts3D 3.0 (Mitsuhashi 2009, doi 10.1093/nar/gkn613) | in use: the 3D body on the chest maps and the body map, both apps | CC BY-SA 2.1 Japan | not sound data; one man, MRI completed by illustrators; `meta/body3d_sources.json` |
 | (models) Gemma 4 E4B, MedGemma 2 4B | zero-shot murmur test (`audio_llm_probe.py`) | Apache-2.0 / HAI-DEF terms | weights from the HF Hub, not data; see "Hugging Face models" |
 | NHANES 1999–2012 + NCHS Linked Mortality (2019) | in use: lite Longevity model | public domain (US government; cite NCHS) | pulse, self-reported wheeze, BMI, smoking; `nhanes_prep.py` |
 
@@ -585,8 +585,8 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifacts (both private to the owner, both updated 2026-12-27 to commit 1cb687f): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
-  (26 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 486 files after the CirCor
+- Current artifacts (both private to the owner, updated 2026-12-27; Lite = commit 1cb687f, the full app = a1b800f): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (26 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 488 files after the CirCor
   re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a
@@ -804,17 +804,21 @@ Rules in each script header, written before its first run. `npm run build:sounds
   Stored findings are unchanged (display only).
 - Page code: `soundNet`, `soundFindings`, `murmurPhase`, `murmurCharacter`, `namedCard` (web); `soundOuts`, `byEar`, `HEAR`, `drawWhere`, `canBe` (lite). Parity with PyTorch / scikit-learn is in `test:lite`.
 
-## 3D body on the chest maps (2026-12-27)
+## 3D body on the chest maps, the body map and in Lite (2026-12-27)
 The owner asked for a real anatomical body instead of the drawn torso. `web/body3d.js` (three.js 0.187.0, loaded with `import()` from jsDelivr only when a
 patient page needs it) shows `web/data/body3d.json` (1.4 MB) in all three cards of the patient page: `chestMapCard` (SPRSound), `heartMapCard` (CirCor), `kauhMapCard`.
 - **Model:** BodyParts3D 3.0, © The Database Center for Life Science, **CC BY-SA 2.1 Japan** (the derived file keeps that licence and carries it inside; credit under every map, Datasets
-  page, README). `npm run build:body3d` = `pipeline/body3d_build.js`: downloads 97 parts at a pinned commit, cuts below the ribs and across the upper arms, wraps the skin (the source
+  page, README). `npm run build:body3d` = `pipeline/body3d_build.js`: downloads 98 parts at a pinned commit, cuts below the 10th rib space and across the upper arms, wraps the skin (the source
   skin has an inner sheet and gaps), rebuilds the chest wall under the arms from the rib cage, reduces to ~98,000 triangles. Source sha256 in `meta/body3d_sources.json`.
 - **Places are computed, not drawn:** rib spaces from the ribs and cartilages of the same body, mid-clavicular line from the clavicles, back places from the shoulder blades and vertebrae,
   then the first point on the skin. `under` = the lobe straight below; `test:data` checks it against the body-map page. SPRSound gives a side but no height: the page says so. A KAUH recording without a side gets no mark.
 - Marks are real buttons (class `site`, wired with the rows) placed over the canvas; far-side marks fade. Selecting a place tints its lobe, or joins the valve to its listening place. One WebGL
   context is kept and moved between pages (`Body3D.kill()` on route change). Drawn on demand, no animation loop. Without WebGL or the library the list still works.
-- The body map page (`web/atlas.js`) and Lite still use the drawn torso.
+- **Body map page and Lite:** `Atlas.body` / `Atlas.mountBody` (`web/atlas.js`) put every place of a view on the same body, coloured by its share; places on the far side are hidden, and `placeList` beside it shows
+  all of them with counts (also the way in without WebGL). Lite's patient card ("Where was it recorded?") uses the same two functions. The drawn torso (`Atlas.svg`) and its x, y in `atlas_build.py` are gone.
+- `Body3D.AT` (`web/body3d.js`) is the only table from a page's place to a place on the model. The body map's middle front is the 5th rib space (`AR5` / `AL5`), KAUH's on the patient page the 4th (`ARM` / `ALM`).
+- 10th space in the mid-axillary line (`XLL` / `XRL`): rib 11 ends just behind that line, so the place is half the height of the 9th space below rib 10. No lobe lies there on this body: `edge` = how far above it the lung ends (9–10 cm).
+- `lite_build.py` copies `atlas.js`, `body3d.js` and `body3d.json`; `test:data` checks that both apps have the same files.
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a

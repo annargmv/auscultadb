@@ -130,7 +130,7 @@ details{border:1.5px solid var(--line);border-radius:6px;padding:14px 18px}summa
 /* work list and patient card */
 .step{display:inline-block;font:600 18px/1.25 var(--d);padding-left:14px;border-left:6px solid var(--line)}.step.s1{border-color:var(--flag)}.step.s2{border-color:var(--accent)}td .step+.sub{padding-left:20px}
 .ckl{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:16px}.hear{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.pmap{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:16px 28px;align-items:start}.pmap.two{grid-template-columns:minmax(280px,350px) minmax(0,1fr)}.pmap .bm-maps{min-width:0}.pmap .bm-maps svg{max-width:240px;margin:0 auto}@media (max-width:1100px){.pmap,.pmap.two{grid-template-columns:minmax(0,1fr)}.pmap .bm-maps{flex-direction:row}}
+.pmap .b3-stage{height:clamp(380px,36vw,470px)}.pmap>div+div{margin-top:20px}
 .lnk{background:none;border:0;padding:6px 0;font:500 16px var(--f);text-decoration:underline;text-underline-offset:3px;cursor:pointer}h2.big{font-size:clamp(28px,3.4vw,42px);margin-bottom:6px}
 .pager{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .err{color:var(--flag)}
@@ -162,6 +162,7 @@ new MutationObserver(()=>document.querySelectorAll('.stack td:not([data-l])').fo
 <script src="https://unpkg.com/wavesurfer.js@7.12.12/dist/plugins/timeline.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 <script src="engine.js"></script>
+<script src="body3d.js"></script>
 <script src="atlas.js"></script>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -467,16 +468,18 @@ function drawFindings(p){
   const t=p.truth,a=t&&agree(p);$('#pref').innerHTML=!p.heard.size?`<span class="sub">Play the recording, then choose. More than one answer is possible.</span>`:p.ref?`${t?`<b>${a?'You and the expert agree.':'The expert label differs.'}</b> `:''}On record: ${esc(p.ref)}.`:'';
   if(p.redraw)p.redraw();
 }
-// where the recording was made: a small map, what lies under the place, and how much is missed when other places are not listened to
+// where the recording was made: the place on the 3D body, what lies under the place, and how much is missed when other places are not listened to
 const missed=()=>{const R=Atlas.data.views.children.reach.crackles,v=Object.values(R.one).map(n=>Math.round(100*(1-n/R.n)));return `${Math.min(...v)}–${Math.max(...v)} %`};
 function drawWhere(p,k){
   const o=$('#pwhere'),r=p.recs[k],v=viewOf(p,r);if(!o)return;if(!Atlas.data){o.innerHTML='';return}
-  const P=Atlas.data.views[v].places,done=[...new Set(p.recs.filter(q=>viewOf(p,q)===v&&q.place&&P[q.place]).map(q=>q.place))],here=P[r.place],sides=[...new Set(Object.values(P).map(q=>q.side))].sort(),low=q=>P[q].name.replace(' (apex)','').toLowerCase(),R=done.length&&done.length<Object.keys(P).length?Atlas.reach(v,done):[];
-  o.innerHTML=`<h2>Where was it recorded?</h2><div class="pmap ${sides.length>1?'two':''}"><div class="bm-maps">${sides.map(side=>`<figure>${Atlas.svg(v,side,{sel:r.place,value:q=>({t:done.includes(q)?1:0,text:done.includes(q)?'✓':'',say:done.includes(q)?'recorded':'not recorded'})})}<figcaption>${side==='front'?'Front':'Back'}</figcaption></figure>`).join('')}</div>
+  const P=Atlas.data.views[v].places,done=[...new Set(p.recs.filter(q=>viewOf(p,q)===v&&q.place&&P[q.place]).map(q=>q.place))],here=P[r.place],R=done.length&&done.length<Object.keys(P).length?Atlas.reach(v,done):[];
+  o.innerHTML=`<h2>Where was it recorded?</h2><div class="pmap"><div id="pBody">${Atlas.body(v,{sel:r.place,compact:true,value:q=>({t:done.includes(q)?1:0,text:v==='heart'?q:done.includes(q)?'✓':'',say:done.includes(q)?'recorded':'not recorded'})})}</div>
     <div><label class="ckl" for="pPlace" style="margin-bottom:10px">Place <select id="pPlace"><option value="">not known</option>${Object.entries(P).map(([q,x])=>`<option value="${q}">${esc(x.name)}</option>`).join('')}</select></label>
     ${here?`<p><b>${esc(here.under)}.</b> ${esc(here.where)}.</p><p><b>Listen for:</b> ${esc(here.listen)}</p>`:'<p>Choose the place, here or on the map, to see what lies under it.</p>'}<p><a href="#map-${v}${here?'-'+r.place:''}">Hear real recordings from ${here?'this place':'each place'}</a></p></div></div>
     ${R.length?`<p class="note">Recorded at ${done.length} of ${Object.keys(P).length} places. ${R.map(q=>`Of ${q.n} children with ${q.finding}, listening only there would have found ${q.found}`).join('; ')}. Listen at the other places before you call the chest clear.</p>`:done.length&&v==='adults'?'<p class="note">How much is missed at the other places is not known for adults: no open dataset recorded the same adults at several places. In children, one place alone missed '+missed()+' of those with crackles.</p>':''}`;
-  $('#pPlace').value=here?r.place:'';const set=q=>{r.place=q||null;drawWhere(p,k);drawMeaning(p)};$('#pPlace').onchange=e=>set(e.target.value);o.querySelectorAll('[data-place]').forEach(g=>{g.onclick=()=>set(g.dataset.place);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(g.dataset.place)}}});
+  $('#pPlace').value=here?r.place:'';const set=q=>{r.place=q||null;drawWhere(p,k);drawMeaning(p)};$('#pPlace').onchange=e=>set(e.target.value);
+  o.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const f=document.activeElement===b;set(b.dataset.place);if(f){const n=o.querySelector(`[data-place="${b.dataset.place}"]`);if(n)n.focus({preventScroll:true})}});
+  Atlas.mountBody($('#pBody'),v,{sel:r.place,key:`patient-${PT.open}-${v}`,getJSON});
 }
 // what a confirmed finding can be: how it sounds, what to think of, and the diagnoses people with it had in the open data
 function canBe(p,k){const D=Atlas.data,v=HEAR[k],ad=ageGroup(p)==='adult',s=D&&D.sounds[k],V=D&&D.views[ad?'adults':'children'],key=ad&&(k==='fine'||k==='coarse')?'crackles':k,H=V&&V.had&&V.had[key],nm=q=>q.replace(' (adult)','').replace('Bronchiectasia','Bronchiectasis').replace(/^([A-Z])(?=[a-z])/,c=>c.toLowerCase()),
@@ -570,7 +573,8 @@ function renderData(){
     <li>Held-out tests use patients whose recordings were never used in training; external tests use databases from other hospitals and devices.</li>
     <li>Statistics: AUC with Hanley–McNeil 95 % CI; agreement by ICC(2,1), bias and 95 % limits; proportions with Agresti–Coull CIs.</li>
     <li>The analysis code in this app is copied from the full application, so the results here and there come from the same functions.</li></ul></div>
-  <div><h2>Data and licences</h2><ul class="plain">${B.sources.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+  <div><h2>Data and licences</h2><ul class="plain">${B.sources.map(s=>`<li>${esc(s)}</li>`).join('')}
+    <li id="body3dSrc">3D body: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener">CC BY-SA 2.1 Japan</a>, from the whole-body MRI of a male volunteer (<a href="https://doi.org/10.1093/nar/gkn613" target="_blank" rel="noopener">doi 10.1093/nar/gkn613</a>). Cut below the ribs and across the upper arms and reduced for this site; the places to listen were computed from its ribs, clavicles, shoulder blades and vertebrae.</li></ul>
     <p class="note">Full application: <a href="https://claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW" target="_blank" rel="noopener">AuscultaDB</a>. Built ${esc(B.generated.slice(0,10))}.</p></div></div></section>`;
 }
 // ---- Disease: multi-database training, children and adults (pipeline/disease_train.py → meta/disease_model.json)

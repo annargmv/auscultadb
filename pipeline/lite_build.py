@@ -34,7 +34,8 @@ def main():
     ls = next(m for m in MO['models'] if m['id'] == 'lung_sound')
     (LITE / 'data' / 'lung_sound.json').write_text(json.dumps(ls, separators=(',', ':')))
     for f in ('cnn_murmur.json', 'segmenter.json', 'breath.json', 'heart_character.json') + (('sounds.json',)): shutil.copy(WEB_DATA / f, LITE / 'data' / f)
-    shutil.copy(ROOT / 'web' / 'atlas.js', LITE / 'atlas.js'); [shutil.copy(f, LITE / 'data' / f.name) for f in [*sorted(WEB_DATA.glob('atlas*.json')), WEB_DATA / 'exam.json']]   # body map (pipeline/atlas_build.py)
+    for f in ('atlas.js', 'body3d.js'): shutil.copy(ROOT / 'web' / f, LITE / f)
+    [shutil.copy(f, LITE / 'data' / f.name) for f in [*sorted(WEB_DATA.glob('atlas*.json')), WEB_DATA / 'exam.json', WEB_DATA / 'body3d.json']]   # body map (pipeline/atlas_build.py) on the 3D body (pipeline/body3d_build.js)
     # disease atlas (pipeline/disease_train.py) and longevity model (pipeline/longevity_train.py): copied as computed
     DM = json.loads((ROOT / 'meta' / 'disease_model.json').read_text()); oof = DM['populations']['adults']['batchOof']
     for c in B['cases']:

@@ -23,32 +23,32 @@ from encode_audio import FFMPEG
 CC = ROOT / 'raw/circor/the-circor-digiscope-phonocardiogram-dataset-1.0.3'; HF = ROOT / 'raw/hf_lung'; D = ROOT / 'build' / 'snd'; SEED = 20261228; CLIP = 8.
 SPR = {'Fine Crackle': ('fine',), 'Coarse Crackle': ('coarse',), 'Wheeze': ('wheeze',), 'Rhonchi': ('rhonchi',), 'Stridor': ('stridor',), 'Wheeze+Crackle': ('wheeze', 'crackles')}
 
-# What lies under each place (surface anatomy, standard examination teaching; sources in REFS). x, y = position on a 200 × 230 torso drawing.
+# What lies under each place (surface anatomy, standard examination teaching; sources in REFS). Where each lies on the 3D body: `AT` in web/body3d.js.
 PLACES = {
  'heart': [
-  ('AV', 'Aortic area', 'front', 84, 62, '2nd right intercostal space, beside the sternum', 'Aortic valve, heard over the ascending aorta', 'The second heart sound is louder than the first.', 'Aortic stenosis: harsh, rises and falls in systole, carried to the neck.'),
-  ('PV', 'Pulmonary area', 'front', 116, 62, '2nd left intercostal space, beside the sternum', 'Pulmonary valve and trunk', 'The second heart sound splits in inspiration.', 'Innocent flow murmur; pulmonary stenosis; atrial septal defect (fixed split of the second sound).'),
-  ('TV', 'Tricuspid area', 'front', 114, 104, '4th to 5th left intercostal space, beside the sternum', 'Tricuspid valve and right ventricle', 'The first heart sound is louder than the second.', 'Tricuspid regurgitation, louder in inspiration; ventricular septal defect; innocent vibratory murmur. Aortic regurgitation is heard one space higher, leaning forward.'),
-  ('MV', 'Mitral area (apex)', 'front', 138, 118, '5th left intercostal space, mid-clavicular line', 'Mitral valve and tip of the left ventricle', 'The first heart sound is louder than the second.', 'Mitral regurgitation: blowing, all through systole, carried to the axilla. Mitral stenosis: low rumble in diastole, with the bell, lying on the left side. Third and fourth heart sounds.')],
+  ('AV', 'Aortic area', 'front', '2nd right intercostal space, beside the sternum', 'Aortic valve, heard over the ascending aorta', 'The second heart sound is louder than the first.', 'Aortic stenosis: harsh, rises and falls in systole, carried to the neck.'),
+  ('PV', 'Pulmonary area', 'front', '2nd left intercostal space, beside the sternum', 'Pulmonary valve and trunk', 'The second heart sound splits in inspiration.', 'Innocent flow murmur; pulmonary stenosis; atrial septal defect (fixed split of the second sound).'),
+  ('TV', 'Tricuspid area', 'front', '4th to 5th left intercostal space, beside the sternum', 'Tricuspid valve and right ventricle', 'The first heart sound is louder than the second.', 'Tricuspid regurgitation, louder in inspiration; ventricular septal defect; innocent vibratory murmur. Aortic regurgitation is heard one space higher, leaning forward.'),
+  ('MV', 'Mitral area (apex)', 'front', '5th left intercostal space, mid-clavicular line', 'Mitral valve and tip of the left ventricle', 'The first heart sound is louder than the second.', 'Mitral regurgitation: blowing, all through systole, carried to the axilla. Mitral stenosis: low rumble in diastole, with the bell, lying on the left side. Third and fourth heart sounds.')],
  'children': [
-  ('p1', 'Left back', 'back', 74, 118, 'Left side of the back; the dataset does not give the height', 'Mostly the left lower lobe', 'Soft, longer in inspiration.', 'Crackles of pneumonia and bronchiolitis.'),
-  ('p2', 'Left side', 'back', 36, 134, 'Left side of the chest', 'Left upper and lower lobe', 'Soft, longer in inspiration.', 'Wheeze heard on one side only: think of an inhaled object.'),
-  ('p3', 'Right back', 'back', 126, 118, 'Right side of the back; the dataset does not give the height', 'Mostly the right lower lobe', 'Soft, longer in inspiration.', 'Crackles of pneumonia and bronchiolitis.'),
-  ('p4', 'Right side', 'back', 164, 134, 'Right side of the chest', 'Right middle and lower lobe', 'Soft, longer in inspiration.', 'Wheeze heard on one side only: think of an inhaled object.')],
+  ('p1', 'Left back', 'back', 'Left side of the back; the dataset does not give the height', 'Mostly the left lower lobe', 'Soft, longer in inspiration.', 'Crackles of pneumonia and bronchiolitis.'),
+  ('p2', 'Left side', 'back', 'Left side of the chest', 'Left upper and lower lobe', 'Soft, longer in inspiration.', 'Wheeze heard on one side only: think of an inhaled object.'),
+  ('p3', 'Right back', 'back', 'Right side of the back; the dataset does not give the height', 'Mostly the right lower lobe', 'Soft, longer in inspiration.', 'Crackles of pneumonia and bronchiolitis.'),
+  ('p4', 'Right side', 'back', 'Right side of the chest', 'Right middle and lower lobe', 'Soft, longer in inspiration.', 'Wheeze heard on one side only: think of an inhaled object.')],
  'adults': [
-  ('bLU', 'Left upper back', 'back', 74, 66, 'Above and beside the upper shoulder blade', 'Left upper lobe; the lower lobe begins just below', 'Breath sounds louder and harsher near the spine.', 'Crackles at the top: tuberculosis, sarcoidosis.'),
-  ('bRU', 'Right upper back', 'back', 126, 66, 'Above and beside the upper shoulder blade', 'Right upper lobe; the lower lobe begins just below', 'Breath sounds louder and harsher near the spine.', 'Crackles at the top: tuberculosis, sarcoidosis.'),
-  ('bLM', 'Left middle back', 'back', 74, 104, 'Between the shoulder blade and the spine', 'Left lower lobe, upper part', 'Soft, longer in inspiration.', 'Bronchial breathing here means solid lung, as in pneumonia.'),
-  ('bRM', 'Right middle back', 'back', 126, 104, 'Between the shoulder blade and the spine', 'Right lower lobe, upper part', 'Soft, longer in inspiration.', 'Bronchial breathing here means solid lung, as in pneumonia.'),
-  ('bLL', 'Left base', 'back', 74, 146, 'Below the shoulder blade', 'Left lower lobe, base', 'Soft; the first place to become quiet when fluid collects.', 'Fine crackles at both bases: heart failure, lung fibrosis. On one side: pneumonia, fluid.'),
-  ('bRL', 'Right base', 'back', 126, 146, 'Below the shoulder blade', 'Right lower lobe, base', 'Soft; the first place to become quiet when fluid collects.', 'Fine crackles at both bases: heart failure, lung fibrosis. On one side: pneumonia, fluid.'),
-  ('fRU', 'Right upper front', 'front', 70, 62, '2nd right intercostal space, mid-clavicular line', 'Right upper lobe', 'Louder than at the bases.', 'Wheeze is heard widely in asthma; at one place only it needs an explanation.'),
-  ('fLU', 'Left upper front', 'front', 130, 62, '2nd left intercostal space, mid-clavicular line', 'Left upper lobe', 'Louder than at the bases; heart sounds mix in.', 'Wheeze is heard widely in asthma; at one place only it needs an explanation.'),
-  ('fRM', 'Right middle front', 'front', 68, 108, '5th right intercostal space, mid-clavicular line', 'Right middle lobe — heard only from the front and the side', 'Soft.', 'Middle-lobe pneumonia is missed when only the back is examined.'),
-  ('fLM', 'Left middle front', 'front', 134, 112, '5th left intercostal space, mid-clavicular line', 'Lingula, over the heart', 'Heart sounds are loud here.', 'Crackles in time with the heartbeat come from the lung moved by the heart.'),
-  ('fRL', 'Right lower front', 'front', 64, 140, 'Lower right chest', 'Edge of the right lower and middle lobe; the liver begins below', 'Quiet.', 'No breath sounds: a raised diaphragm or fluid.'),
-  ('sR10', 'Right side, low', 'front', 42, 158, '10th right intercostal space, mid-axillary line', 'Lowest edge of the right lower lobe', 'Quiet, present only in a deep breath.', 'Lost early when fluid collects.'),
-  ('sL10', 'Left side, low', 'front', 158, 158, '10th left intercostal space, mid-axillary line', 'Lowest edge of the left lower lobe', 'Quiet, present only in a deep breath.', 'Lost early when fluid collects.')]}
+  ('bLU', 'Left upper back', 'back', 'Above and beside the upper shoulder blade', 'Left upper lobe; the lower lobe begins just below', 'Breath sounds louder and harsher near the spine.', 'Crackles at the top: tuberculosis, sarcoidosis.'),
+  ('bRU', 'Right upper back', 'back', 'Above and beside the upper shoulder blade', 'Right upper lobe; the lower lobe begins just below', 'Breath sounds louder and harsher near the spine.', 'Crackles at the top: tuberculosis, sarcoidosis.'),
+  ('bLM', 'Left middle back', 'back', 'Between the shoulder blade and the spine', 'Left lower lobe, upper part', 'Soft, longer in inspiration.', 'Bronchial breathing here means solid lung, as in pneumonia.'),
+  ('bRM', 'Right middle back', 'back', 'Between the shoulder blade and the spine', 'Right lower lobe, upper part', 'Soft, longer in inspiration.', 'Bronchial breathing here means solid lung, as in pneumonia.'),
+  ('bLL', 'Left base', 'back', 'Below the shoulder blade', 'Left lower lobe, base', 'Soft; the first place to become quiet when fluid collects.', 'Fine crackles at both bases: heart failure, lung fibrosis. On one side: pneumonia, fluid.'),
+  ('bRL', 'Right base', 'back', 'Below the shoulder blade', 'Right lower lobe, base', 'Soft; the first place to become quiet when fluid collects.', 'Fine crackles at both bases: heart failure, lung fibrosis. On one side: pneumonia, fluid.'),
+  ('fRU', 'Right upper front', 'front', '2nd right intercostal space, mid-clavicular line', 'Right upper lobe', 'Louder than at the bases.', 'Wheeze is heard widely in asthma; at one place only it needs an explanation.'),
+  ('fLU', 'Left upper front', 'front', '2nd left intercostal space, mid-clavicular line', 'Left upper lobe', 'Louder than at the bases; heart sounds mix in.', 'Wheeze is heard widely in asthma; at one place only it needs an explanation.'),
+  ('fRM', 'Right middle front', 'front', '5th right intercostal space, mid-clavicular line', 'Right middle lobe — heard only from the front and the side', 'Soft.', 'Middle-lobe pneumonia is missed when only the back is examined.'),
+  ('fLM', 'Left middle front', 'front', '5th left intercostal space, mid-clavicular line', 'Lingula, over the heart', 'Heart sounds are loud here.', 'Crackles in time with the heartbeat come from the lung moved by the heart.'),
+  ('fRL', 'Right lower front', 'front', 'Lower right chest', 'Edge of the right lower and middle lobe; the liver begins below', 'Quiet.', 'No breath sounds: a raised diaphragm or fluid.'),
+  ('sR10', 'Right side, low', 'front', '10th right intercostal space, mid-axillary line', 'Lowest edge of the right lower lobe', 'Quiet, present only in a deep breath.', 'Lost early when fluid collects.'),
+  ('sL10', 'Left side, low', 'front', '10th left intercostal space, mid-axillary line', 'Lowest edge of the left lower lobe', 'Quiet, present only in a deep breath.', 'Lost early when fluid collects.')]}
 KZ = {'PLU': ['bLU'], 'PRU': ['bRU'], 'PLM': ['bLM'], 'PRM': ['bRM'], 'PLL': ['bLL'], 'PRL': ['bRL'], 'PBL': ['bLL', 'bRL'], 'ARU': ['fRU'], 'ALU': ['fLU'], 'ARM': ['fRM'], 'ARL': ['fRL']}
 HL = {'L1': 'fRU', 'L2': 'fRM', 'L4': 'sR10', 'L5': 'fLU', 'L6': 'fLM', 'L8': 'sL10'}
 # How each sound is described at the bedside, and what it is a sign of; measured values are added from the experts' marks below.
@@ -94,7 +94,7 @@ def coverage(P, places):   # P: one set of places per person in whom the finding
 
 def main():
     out = {'generated': datetime.date.today().isoformat(), 'seed': SEED, 'views': {}, 'sounds': {k: dict(zip(('name', 'like', 'why', 'sign'), v)) for k, v in SOUNDS.items()}}; audio = {v: {} for v in PLACES}; rng = np.random.default_rng(SEED)
-    for v, P in PLACES.items(): out['views'][v] = {'places': {p[0]: dict(zip(('name', 'side', 'x', 'y', 'where', 'under', 'normal', 'listen'), p[1:])) | {'counts': {}, 'clips': []} for p in P}}
+    for v, P in PLACES.items(): out['views'][v] = {'places': {p[0]: dict(zip(('name', 'side', 'where', 'under', 'normal', 'listen'), p[1:])) | {'counts': {}, 'clips': []} for p in P}}
     def add(view, place, sound, x, sr, t0, marks, who, src, lic):
         k = f'{place}_{sound}'; audio[view][k] = base64.b64encode(mp3(x[int(t0 * sr):int((t0 + CLIP) * sr)], sr)).decode(); L = min(CLIP, len(x) / sr - t0)
         out['views'][view]['places'][place]['clips'].append({'id': k, 'sound': sound, 'who': who, 'source': src, 'licence': lic, 'dur': round(L, 2), 'marks': [[m, round(max(0, a - t0), 2), round(min(L, b - t0), 2)] for m, a, b in marks if b > t0 + .02 and a < t0 + L]})
