@@ -123,6 +123,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--tint)}
 .tablecard{border-top:0;padding-top:0}.tablecard table{margin:0}
 .mono{font-variant-numeric:tabular-nums}pre.mono,span.mono[style*="word"]{font-family:ui-monospace,Menlo,Consolas,monospace}
 .cm td,.cm th{text-align:center}.cm td.diag{background:var(--accent-soft);font-weight:700}
+.cm.heat td{font-weight:600;background:none}.cm.heat td.diag{outline:2px solid var(--base);outline-offset:-2px}.cm.heat td.z{color:var(--muted);font-weight:400}
+.cmkey{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14.5px;color:var(--muted);margin-top:8px}.cmkey i{width:16px;height:12px}.cmkey i.d{display:inline-block;outline:2px solid var(--base);outline-offset:-2px;margin:0 3px 0 8px}
+/* a model's accuracy against always answering the commonest class; blue only when the whole validation gate was passed */
+.gap{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:14px;padding:12px 16px;border-radius:var(--radius);background:var(--tint)}
+.gap b.n{font:700 28px/1.05 var(--d);font-variant-numeric:tabular-nums;color:var(--cur)}.gap.part b.n{color:var(--warn)}.gap.fail{background:var(--flag-soft)}.gap.fail b.n{color:var(--bad)}.gap span{flex:1 1 24ch}
 .kv{display:grid;grid-template-columns:150px 1fr;gap:7px 16px;margin:0;font-size:15.5px}
 .kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 @media(max-width:560px){.kv{grid-template-columns:1fr!important;gap:0}.kv dd{margin-bottom:10px}}
@@ -1840,6 +1845,14 @@ const DISCOVER_MAP=[
 const ST={result:['pill ok','result below'],adults:['pill warn','needs adult data — waiting for site access'],sleep:['pill warn','needs overnight data — waiting for site access'],hear:['pill warn','needs Hugging Face access (HAI-DEF terms + token)'],physio:['pill warn','needs PhysioNet data — run the download on your computer and attach']};
 function dChart(id,cfg){const el=$('#'+id);if(!el||!window.Chart)return;discoverCharts.push(new Chart(el,{...cfg,options:{animation:false,responsive:true,maintainAspectRatio:false,...cfg.options}}))}
 // ---- 12 · apnea / AHI on real nights (PSG-Audio). Text chosen by the numbers in discover.json['apnea'].
+const SEV=['normal','mild','moderate','severe'];
+function sevTable(C){if(!C)return '';
+  const N=(a,b)=>(C[a]&&C[a][b])||0,mx=Math.max(1,...SEV.flatMap(a=>SEV.map(b=>N(a,b)))),bg=f=>`background:rgba(28,70,214,${(.12+.53*f).toFixed(2)})`; // ≤ .65, so ink text stays above 4.5:1
+  let milder=0,worse=0,tot=0; SEV.forEach((a,i)=>SEV.forEach((b,j)=>{const v=N(a,b);tot+=v;if(j<i)milder+=v;if(j>i)worse+=v}));
+  const top=SEV.reduce((t,b)=>t+N('severe',b),0);
+  return `<table class="cm heat"><thead><tr><th>PSG ↓ · sound →</th>${SEV.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${SEV.map(a=>`<tr><th>${a}</th>${SEV.map(b=>{const v=N(a,b);return `<td class="${a===b?'diag ':''}${v?'hm':'z'}"${v?` style="${bg(v/mx)}"`:''} title="${v} patient${v===1?'':'s'}: sleep lab ${a}, sound ${b}">${v||'·'}</td>`}).join('')}</tr>`).join('')}</tbody></table>
+      <div class="cmkey"><span>fewer</span>${[0,.33,.67,1].map(f=>`<i style="${bg(f)}"></i>`).join('')}<span>more patients</span><span style="white-space:nowrap"><i class="d"></i> same class as the sleep lab</span></div>
+      ${tot?`<p class="hint" style="margin-top:6px"><b>${milder} of ${tot}</b> patients fall in a milder class than the sleep lab scored and ${worse} in a more severe one.${milder&&!worse?' In these patients every error under-reads the severity.':''}${top>tot/2?` ${top} of the ${tot} are severe, the highest class, so most of them could only be misread as milder.`:''}</p>`:''}`}
 function apneaCard(A){
   const n=DISCOVER_MAP.findIndex(x=>x.id==='apnea')+1; if(!A||!A.channels||!A.channels.trach)return '';
   const C=A.channels, T=C.trach, M=C.mic, lab={trach:'Tracheal contact mic',mic:'Ambient mic (~1 m)'};
@@ -1855,7 +1868,7 @@ function apneaCard(A){
         <p class="hint">Each dot is one patient. PSG AHI = expert events per hour of scored sleep; acoustic AHI = events per hour of recording, because sound alone cannot tell sleep from wake. Dashed: perfect agreement; dotted lines: severity cut-offs 5 / 15 / 30.</p></div>
       <div><h3>Which expert events the sound finds</h3><table><thead><tr><th>Expert type</th><th>Events</th><th>Found</th></tr></thead><tbody>${['OA','CA','MA','H'].filter(k=>BT[k]&&BT[k].n).map(k=>`<tr><td>${tn[k]}</td><td class="mono">${BT[k].n}</td><td class="mono">${pc(BT[k].sens)}</td></tr>`).join('')}</tbody></table>
         <h3 style="margin-top:12px">Severity class (adult 5 / 15 / 30 per h)</h3>
-        <table class="cm"><thead><tr><th>PSG ↓ · sound →</th>${['normal','mild','moderate','severe'].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${['normal','mild','moderate','severe'].map(a=>`<tr><th>${a}</th>${['normal','mild','moderate','severe'].map(b=>`<td class="${a===b?'diag':''}">${(sv.confusion&&sv.confusion[a][b])||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+        ${sevTable(sv.confusion)}</div></div>
     <div class="notice" style="margin-top:10px"><b>What this shows.</b> ${ah.rho==null?'Too few patients for an AHI comparison yet.':good?`The tracheal acoustic AHI tracks the sleep-lab AHI across patients (ρ = ${ah.rho.toFixed(2)}, ${fmtP(ah.p)}), `:`Across patients the tracheal acoustic AHI ${ah.p<0.05?'only loosely tracks':'does not significantly track'} the sleep-lab AHI (ρ = ${ah.rho.toFixed(2)}, ${fmtP(ah.p)}, ${T.patients} patients)${M&&M.ahi&&M.ahi.p<0.05?`; the ambient microphone ranks patients better (ρ = ${M.ahi.rho.toFixed(2)}, ${fmtP(M.ahi.p)})`:''}. `}${ah.bias!=null?`It <b>${under?'under':'over'}-counts</b>: mean bias ${ah.bias>0?'+':''}${ah.bias} events/h (95 % limits ${ah.loa[0]} to ${ah.loa[1]})${(()=>{const P=T.perPatient,u=P.filter(q=>q.ahiAcousticPerSleepH<q.ahiPsg).length;return under?`, and ${u} of ${P.length} patients stay under even per hour of PSG sleep — so it is missed events, not the missing sleep time`:''})()}. `:''}${T.events.sens!=null?`At event level the tracheal channel finds ${T.events.sens} % of scored events${M?` (ambient ${M.events.sens} %)`:''}, and ${T.events.ppv} % of what it scores is a real event${M?` (ambient ${M.events.ppv} %)`:''}.`:''}
       ${T.headroom&&T.headroom.p<0.05?`<br><b>Why it misses.</b> Detection depends on how far quiet breathing sits above the microphone’s noise floor: in tracheal hours below the median headroom it finds ${T.headroom.sensLow} % of events, above it ${T.headroom.sensHigh} % (ρ = ${T.headroom.rho.toFixed(2)}, ${fmtP(T.headroom.p)}, ${T.headroom.hours} hours). When normal breathing is barely above the hiss, a 30 % drop cannot be seen — the flow proxy was built for stethoscope clips, where breath sound is loud. A noise-floor correction is the obvious next step, and must be fitted on other PSG-Audio patients than these.`:''}
       <br><b>Limits.</b> A pilot of ${T.patients} patients; PSG-Audio is ~89 % severe obstructive apnea, so specificity on healthy sleepers is barely tested. Adults only — the paediatric rule (≥ 2 breaths) is untested. Sound cannot separate obstructive from central events and has no SpO₂, so neither is attempted. Only the diagnostic part of each night is in the dataset (the rest was CPAP titration).</div>
@@ -1873,18 +1886,37 @@ function apneaChart(A){
 }
 // ---- 16 · age signal. Every sentence below is chosen by the numbers in discover.json['age'].
 const ageVerdict=c=>c.significant?'<span class="pill ok">signal on held-out data</span>':c.pPerm<0.05?'<span class="pill warn">weak — CI includes zero</span>':'<span class="pill">no signal</span>';
+/* Estimate and 95 % interval, one row per group, with an optional reference line (chance, no difference). Used by the subgroup plots,
+   the per-class AUC plots and the HeAR comparison. rows: {label,value,lo,hi,tip,color}. */
+function ivCfg(rows,{title,min,max,ref,refText}){
+  const line={id:'refLine',afterDraw(c){const x=c.scales.x,a=c.chartArea,px=x.getPixelForValue(ref);if(px<a.left||px>a.right)return;const g=c.ctx;g.save();
+    g.strokeStyle='#26101c';g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(px,a.top);g.lineTo(px,a.bottom);g.stroke();
+    g.setLineDash([]);g.fillStyle='#26101c';g.font=`500 13.5px ${Chart.defaults.font.family}`;g.textAlign='center';g.fillText(refText,px,a.top-6);g.restore()}};
+  return {type:'bar',data:{labels:rows.map(r=>r.label),datasets:[
+    {label:'95 % CI',data:rows.map(r=>[r.lo,r.hi]),backgroundColor:rows.map(r=>(r.color||'#1c46d6')+'2e'),borderColor:rows.map(r=>(r.color||'#1c46d6')+'8c'),borderWidth:1,borderSkipped:false,barThickness:14},
+    {label:'estimate',type:'scatter',clip:false,data:rows.map((r,i)=>({x:r.value,y:i})),backgroundColor:'#26101c',pointRadius:5,pointStyle:'rectRot'}]},
+    plugins:ref==null?[]:[line],
+    options:{indexAxis:'y',animation:false,responsive:true,maintainAspectRatio:false,layout:{padding:{top:ref==null?0:20}},
+      scales:{x:{min,max,title:{display:true,text:title}},y:{grid:{display:false},ticks:{autoSkip:false}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rows[c.dataIndex].tip}}}}}}
+let HEARCMP=[];
+function hearDiffChart(){const col={better:'#1c46d6',worse:'#b8142c'}; // by verdict, not by the sign of the point: an interval that includes 0 stays grey
+  const rows=HEARCMP.filter(r=>r.v.ci&&r.v.delta!=null).map(({label,v})=>({label,value:v.delta,lo:v.ci[0],hi:v.ci[1],color:col[v.verdict]||'#6b5560',tip:`${v.delta>0?'+':''}${v.delta.toFixed(3)} (95 % CI ${v.ci[0]} to ${v.ci[1]}): ${v.verdict}`}));
+  if(rows.length>1)dChart('c-heardiff',ivCfg(rows,{title:'AUC, HeAR minus ours',ref:0,refText:'no difference'}))}
 // ---- 9 · Google HeAR embeddings vs this platform's models (research only; HeAR cannot run in the page). Words follow the numbers.
 function hearCard(H){if(!H||!(H.icbhi||H.circor))return '';const n=DISCOVER_MAP.findIndex(x=>x.id==='hear')+1;
   const ci=a=>a?`${a.value} (${a.lo}–${a.hi})`:'—',sgn=v=>(v>0?'+':'')+v.toFixed(3),cap=t=>String(t||'').replace(/^./,c=>c.toUpperCase());
   const word=v=>v.verdict==='better'?'<span class="pill ok">HeAR better</span>':v.verdict==='worse'?'<span class="pill bad">HeAR worse</span>':'<span class="pill warn">no clear difference</span>';
-  const rows=[];
-  if(H.icbhi)for(const q of ['crackles','wheezes']){const r=H.icbhi[q];if(!r)continue;for(const [k,v] of Object.entries(r.vs))rows.push(`<tr><td>ICBHI · ${q} per breath cycle</td><td class="mono">${r.n.toLocaleString()} cycles · ${r.patients} patients</td><td class="mono">${ci(r.auc)}</td><td>${esc(k)}</td><td class="mono">${ci(v.auc)}</td><td class="mono">${sgn(v.delta)} (${v.ci[0]} to ${v.ci[1]})</td><td>${word(v)}</td></tr>`)}
-  if(H.circor){const r=H.circor;for(const [k,v] of Object.entries(r.vs))rows.push(`<tr><td>CirCor · murmur per valve recording</td><td class="mono">${r.n.toLocaleString()} recordings · ${r.patients} patients</td><td class="mono">${ci(r.auc)}</td><td>${esc(k)}</td><td class="mono">${ci(v.auc)}</td><td class="mono">${sgn(v.delta)} (${v.ci[0]} to ${v.ci[1]})</td><td>${word(v)}</td></tr>`)}
+  const rows=[]; HEARCMP=[];
+  if(H.icbhi)for(const q of ['crackles','wheezes']){const r=H.icbhi[q];if(!r)continue;for(const [k,v] of Object.entries(r.vs))HEARCMP.push({label:[cap(q),`vs ${k}`],v}),rows.push(`<tr><td>ICBHI · ${q} per breath cycle</td><td class="mono">${r.n.toLocaleString()} cycles · ${r.patients} patients</td><td class="mono">${ci(r.auc)}</td><td>${esc(k)}</td><td class="mono">${ci(v.auc)}</td><td class="mono">${sgn(v.delta)} (${v.ci[0]} to ${v.ci[1]})</td><td>${word(v)}</td></tr>`)}
+  if(H.circor){const r=H.circor;for(const [k,v] of Object.entries(r.vs))HEARCMP.push({label:['Murmur',`vs ${k.replace(/ \(.*$/,'')}`],v}),rows.push(`<tr><td>CirCor · murmur per valve recording</td><td class="mono">${r.n.toLocaleString()} recordings · ${r.patients} patients</td><td class="mono">${ci(r.auc)}</td><td>${esc(k)}</td><td class="mono">${ci(v.auc)}</td><td class="mono">${sgn(v.delta)} (${v.ci[0]} to ${v.ci[1]})</td><td>${word(v)}</td></tr>`)}
   const all=[...(H.icbhi?['crackles','wheezes'].map(q=>H.icbhi[q]).filter(Boolean):[]),...(H.circor?[H.circor]:[])].flatMap(r=>Object.values(r.vs));
   const nb=all.filter(v=>v.verdict==='better').length,nw=all.filter(v=>v.verdict==='worse').length;
   const dv=H.icbhi&&H.icbhi.deviceFromEmbedding;
   return `<div class="card" id="d-hear"><h2>${n} · Google HeAR embeddings against this platform's models</h2>
     <p class="hint" style="margin-top:0">${esc(H.model)}. ${esc(cap(H.input.icbhi))} (ICBHI); ${esc(H.input.circor)} (CirCor). ${esc(cap(H.probe))}. Each comparison uses the same held-out patients as the model it is compared with; the difference in AUC has a patient-bootstrap 95 % CI, and “better” means the whole interval is above 0. Rules were fixed before the embeddings were scored.</p>
+    ${HEARCMP.length>1?`<div style="position:relative;height:${46*HEARCMP.length+82}px;max-width:860px;margin:6px 0 2px"><canvas id="c-heardiff" role="img" aria-label="Difference in AUC between HeAR and this platform’s models, with 95 % intervals; the same numbers are in the table below"></canvas></div>
+    <p class="hint" style="margin-top:0">Difference in AUC between HeAR and this platform’s model: right of the dashed line HeAR is better, left of it this platform’s model is. An interval that crosses the line means these data do not separate the two.</p>`:''}
     <div style="overflow-x:auto"><table><thead><tr><th>Question</th><th>Held out</th><th>HeAR + linear probe, AUC</th><th>Compared with</th><th>Its AUC (same cases)</th><th>Difference, 95 % CI</th><th><span class="sr-only">Verdict</span></th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
     <p>${nb===all.length?'HeAR with a linear probe beat every comparison model on the same held-out patients.':nb?`HeAR beat ${nb} of ${all.length} comparisons; ${nw?`it was worse in ${nw}, and `:''}the rest show no clear difference.`:nw?`HeAR was worse in ${nw} of ${all.length} comparisons and showed no clear advantage in the others.`:'No comparison shows a clear difference: the confidence intervals include 0.'}
       ${dv?` The embedding also carries the stethoscope: a linear probe names the ICBHI recording device correctly in ${Math.round(100*dv.accuracy)} % of held-out cycles (always guessing the commonest device: ${Math.round(100*dv.majority)} %). In ICBHI the device tracks diagnosis and age, so any sound model there can partly learn the device.`:''}${(()=>{const w=H.icbhi&&H.icbhi.wheezes&&H.icbhi.wheezes.byDevice;if(!w||!w.length)return '';const b=w.reduce((a,x)=>x.cycles>a.cycles?x:a);return b.auc?` Within the largest device group (${esc(b.device)}, ${b.cycles.toLocaleString()} held-out cycles) HeAR's wheeze AUC is ${b.auc.value} (${b.auc.lo}–${b.auc.hi}).`:''})()}</p>
@@ -2173,6 +2205,7 @@ async function renderDiscover(){
     const GR=['I/VI','II/VI','III/VI'], pr=g=>{const v=CV.byGrade[g];return v&&v[1]?100*v[0]/v[1]:0};
     dChart('c-heart',{type:'bar',data:{labels:GR.map(g=>`grade ${g}`),datasets:[{label:'murmurs found (%)',data:GR.map(pr),backgroundColor:['#e8a9b2','#d25a6b','#b8142c']}]},
       options:{plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:c=>{const v=CV.byGrade[GR[c.dataIndex]];return v?`${v[0]} of ${v[1]} patients`:''}}}},scales:{y:{beginAtZero:true,max:100,title:{display:true,text:'% of annotated murmurs found'}}}}})})();
+  hearDiffChart();
   dChart('c-spatial',{type:'bar',data:{labels:sp.map(x=>`${x.dx} (${x.children})`),datasets:[['bilateral','#1c46d6'],['left only','#d9577a'],['right only','#a07a14'],['none','#dcc6c3']].map(([k,c])=>({label:k,data:sp.map(x=>100*(x.sides[k]||0)/x.children),backgroundColor:c}))},
     options:{indexAxis:'y',scales:{x:{stacked:true,max:100,title:{display:true,text:'% of children'}},y:{stacked:true}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.x.toFixed(0)} %`}}}}});
   const pal={'Asthma':'#7a35a8','Bronchiolitis':'#d4621f','Bronchitis':'#00866b','Pneumonia (non-severe)':'#1c46d6','Pneumonia (severe)':'#b8142c'};
@@ -2203,9 +2236,23 @@ function valMetricRows(ms){return ms.map(m=>`<tr><td><b>${esc(m.label)}</b>${m.e
 function lrBlock(r){if(!r.lrPos)return '';const w=v=>v>=10?'large':v>=5?'moderate':v>=2?'small':'minimal',wn=v=>v<=0.1?'large':v<=0.2?'moderate':v<=0.5?'small':'minimal';
   return `<tr><td><b>Positive likelihood ratio (LR+)</b><div class="hint">how much a positive result raises the odds — ${w(r.lrPos.value)} effect</div></td><td class="mono">${r.lrPos.value}</td><td class="mono">${r.lrPos.lo} – ${r.lrPos.hi}</td><td></td></tr>
     <tr><td><b>Negative likelihood ratio (LR−)</b><div class="hint">how much a negative result lowers the odds — ${wn(r.lrNeg.value)} effect</div></td><td class="mono">${r.lrNeg.value}</td><td class="mono">${r.lrNeg.lo} – ${r.lrNeg.hi}</td><td></td></tr>`}
-function subTable(g){const hasSpec=g.rows.some(r=>r.spec);
-  return `<h3 style="margin-top:12px">${esc(g.group)}</h3><table><thead><tr><th>Subgroup</th><th>Sensitivity (95 % CI)</th>${hasSpec?'<th>Specificity (95 % CI)</th>':''}</tr></thead><tbody>${g.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="mono">${ciTxt(r)} <span class="hint">${r.lo!=null?'('+ciRange(r)+') ':''}${r.k!=null?r.k+'/'+r.n:''}</span></td>${hasSpec?`<td class="mono">${r.spec?ciTxt(r.spec)+' <span class="hint">('+ciRange(r.spec)+') '+r.spec.k+'/'+r.spec.n+'</span>':'—'}</td>`:''}</tr>`).join('')}</tbody></table>
-    ${(()=>{const tot=g.rows.reduce((a,r)=>a+(r.n||0),0);return g.rows.every(r=>r.n!=null)&&tot?`<p class="hint">Counts cover patients with this field recorded (${tot}).</p>`:''})()}`}
+let FORESTS=[];
+function subTable(g){const hasSpec=g.rows.some(r=>r.spec),iv=g.rows.filter(r=>r.value!=null&&r.lo!=null),id=iv.length>1?'forest'+(FORESTS.length+1):null;
+  if(id)FORESTS.push({id,rows:iv});
+  return `<h3 style="margin-top:12px">${esc(g.group)}</h3><div class="${id?'grid g2':''}"><div style="overflow-x:auto"><table><thead><tr><th>Subgroup</th><th>Sensitivity (95 % CI)</th>${hasSpec?'<th>Specificity (95 % CI)</th>':''}</tr></thead><tbody>${g.rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="mono">${ciTxt(r)} <span class="hint">${r.lo!=null?'('+ciRange(r)+') ':''}${r.k!=null?r.k+'/'+r.n:''}</span></td>${hasSpec?`<td class="mono">${r.spec?ciTxt(r.spec)+' <span class="hint">('+ciRange(r.spec)+') '+r.spec.k+'/'+r.spec.n+'</span>':'—'}</td>`:''}</tr>`).join('')}</tbody></table>
+    ${(()=>{const tot=g.rows.reduce((a,r)=>a+(r.n||0),0);return g.rows.every(r=>r.n!=null)&&tot?`<p class="hint">Counts cover patients with this field recorded (${tot}).</p>`:''})()}</div>
+    ${id?`<div style="position:relative;height:${34*iv.length+62}px"><canvas id="${id}" role="img" aria-label="${esc(g.group)}: sensitivity with 95 % interval, the numbers in the table beside it"></canvas></div>`:''}</div>`}
+function forestChart({id,rows}){const el=$('#'+id);if(!el||!window.Chart)return;
+  valCharts.push(new Chart(el,ivCfg(rows.map(r=>({label:r.label.length>24?r.label.replace(/ \(.*$/,''):r.label,value:r.value,lo:r.lo,hi:r.hi,tip:`${r.value} % (95 % CI ${r.lo}–${r.hi})${r.k!=null&&r.n!=null?`, ${r.k} of ${r.n}`:''}`})),{title:((rows[0]||{}).kind||'value')+' (%)',min:0,max:100})))}
+/* What a result does to the probability: the report's two likelihood ratios applied to every probability before the test. */
+const postP=(p,lr)=>{const o=p/(1-p)*lr;return 100*o/(1+o)};
+function ptpChart(r){const el=$('#ptp-'+r.id);if(!el||!window.Chart)return;
+  const xs=Array.from({length:99},(_,i)=>i+1),line=(label,lr,color)=>({label,data:xs.map(p=>({x:p,y:postP(p/100,lr)})),borderColor:color,backgroundColor:color,borderWidth:2.5,pointRadius:0});
+  const pos=line('after a positive result',r.lrPos.value,'#1c46d6'),neg=line('after a negative result',r.lrNeg.value,'#00866b');
+  valCharts.push(new Chart(el,{type:'line',data:{datasets:[pos,neg,{label:'no information',data:[{x:0,y:0},{x:100,y:100}],borderColor:'#6b5560',borderWidth:1.5,borderDash:[5,4],pointRadius:0}]},
+    options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',axis:'x',intersect:false},
+      scales:{x:{type:'linear',min:0,max:100,ticks:{stepSize:20},title:{display:true,text:'probability before the test (%)'}},y:{min:0,max:100,ticks:{stepSize:20},title:{display:true,text:'probability after the result (%)'}}},
+      plugins:{legend:{position:'bottom'},tooltip:{filter:c=>c.datasetIndex<2,callbacks:{title:c=>c.length?`${c[0].parsed.x} % before the test`:'',label:c=>`${c.dataset.label}: ${Math.round(c.parsed.y)} %`}}}}}))}
 function reportCard(r,i){const E=EVID[r.evidence]||EVID.research;
   return `<div class="card vrep" id="v-${r.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><h2 style="margin:0">${i+1} · ${esc(r.title)}</h2><span class="${E[0]}" title="${esc(E[2])}">${E[1]}</span></div>
     <dl class="kv" style="margin-top:12px;grid-template-columns:190px 1fr">
@@ -2218,6 +2265,10 @@ function reportCard(r,i){const E=EVID[r.evidence]||EVID.research;
     </dl>
     ${r.metrics.length||r.lrPos||(r.extra||[]).length?`<h3 style="margin-top:14px">Results</h3><div class="grid g2"><div style="overflow-x:auto"><table><thead><tr><th>Measure</th><th>Value</th><th>95 % CI</th><th>Count</th></tr></thead><tbody>${valMetricRows(r.metrics)}${lrBlock(r)}${valMetricRows(r.extra||[])}</tbody></table></div>
       <div>${r.metrics.some(m=>m.lo!=null)?`<div style="position:relative;height:${Math.max(150,r.metrics.filter(m=>m.lo!=null).length*34+50)}px"><canvas id="vc-${r.id}"></canvas></div><p class="hint">Bars = 95 % confidence interval, dot = estimate. A wide bar means the data cannot pin the number down.</p>`:''}</div></div>`:''}
+    ${r.lrPos&&r.lrNeg?`<h3 style="margin-top:14px">What a result does to the probability</h3>
+      <div class="grid g2"><div style="position:relative;height:290px"><canvas id="ptp-${r.id}" role="img" aria-label="Probability after a positive and after a negative result, for every probability before the test"></canvas></div>
+      <div><p style="margin-top:0">At a pre-test probability of 20 %, the probability is <b>${Math.round(postP(.2,r.lrPos.value))} %</b> after a positive result and <b>${Math.round(postP(.2,r.lrNeg.value))} %</b> after a negative one.</p>
+      <p class="hint">How far a result moves the probability depends on how likely the finding was before the test. Find that value on the horizontal axis and read the result on the vertical axis. The dashed diagonal is a test that gives no information; the closer a curve lies to it, the less the result says. The curves use the estimates of LR+ and LR−; their 95 % intervals are in the table above.</p></div></div>`:''}
     ${(r.subgroups||[]).map(subTable).join('')}
     <h3 style="margin-top:14px">What this means at the bedside</h3><ul class="bedside">${r.bedside.map(b=>`<li>${b}</li>`).join('')}</ul>
     <h3>Limits</h3><ul class="hint">${r.limits.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
@@ -2242,6 +2293,7 @@ let VAL=null;
 async function examCard(){const g=u=>cachedFetch(u,'json');try{await Atlas.load(g);const X=await g('data/exam.json'),el=$('#examCard');if(!el)return;el.innerHTML=`<h2>The examination, step by step</h2><p>What the platform measures, what stays with the physician's ear, what was tested and did not pass, and what is missing.</p>${Atlas.examHTML(X)}`;window.__exam=X.rows.length}
   catch(e){const el=$('#examCard');if(el)el.innerHTML=`<h2>The examination, step by step</h2><p class="err">Not loaded: ${esc(e.message)}</p>`}}
 async function renderValidation(){
+  FORESTS=[];
   $('#view').innerHTML='<h1>Validation</h1><div class="empty">Loading validation reports…</div>';
   try{VAL=await cachedFetch('data/validation.json','json')}catch(e){$('#view').innerHTML=`<h1>Validation</h1><div class="notice">Validation reports not available: ${esc(e.message)}</div>`;return}
   if(location.hash!=='#validation')return;
@@ -2268,6 +2320,8 @@ async function renderValidation(){
   $('#view').querySelectorAll('.toDisc').forEach(a=>a.onclick=e=>{e.preventDefault();location.hash='#discover';const go=()=>{const t=document.getElementById(a.dataset.d);if(t)t.scrollIntoView();else setTimeout(go,150)};setTimeout(go,300)});
   examCard();
   valCharts.forEach(c=>{try{c.destroy()}catch(e){}}); valCharts=[];
+  for(const fp of FORESTS)forestChart(fp);            // subgroup point-and-interval plots
+  for(const r of R)if(r.lrPos&&r.lrNeg)ptpChart(r);   // what a result does to the probability
   if(window.Chart)for(const r of R){const ms=r.metrics.filter(m=>m.lo!=null), el=$('#vc-'+r.id); if(!el||!ms.length)continue;
     valCharts.push(new Chart(el,{type:'bar',data:{labels:ms.map(m=>m.label),datasets:[
       {label:'95 % CI',data:ms.map(m=>[m.lo,m.hi]),backgroundColor:'rgba(28,70,214,.18)',borderColor:'rgba(28,70,214,.55)',borderWidth:1,borderSkipped:false,barThickness:14},
@@ -2892,6 +2946,10 @@ async function renderAnalyze(){
   MODELS.models.forEach(drawModelCharts);
 }
 const isExp=m=>!m.gate.deploy&&!!(m.override&&m.override.on), runs=m=>m.gate.deploy||isExp(m);
+// Accuracy minus always answering the commonest class. Colour follows the whole gate: a model can clear this one criterion and still fail.
+function gapLine(m){const a=m.test.accuracy,b=m.majority;if(!a||!b||b.value==null)return '';
+  const g=+(a.value-b.value).toFixed(1),clear=a.lo>b.value,ok=!!m.gate.deploy;
+  return `<div class="gap ${ok?'pass':clear?'part':'fail'}"><b class="n">${g>0?'+':g<0?'−':''}${Math.abs(g)} points</b><span>${clear?'more often right than always answering the commonest class':g>0?'about as often right as always answering the commonest class: the difference is within the 95 % interval':'not more often right than always answering the commonest class'} (${a.value} % against ${b.value} %).${ok?'':` <b>This model failed validation</b>: ${esc(m.gate.reasons.join('; '))}.`}</span></div>`}
 function modelCard(m){const t=m.test,st=m.gate.deploy?'<span class="pill ok">switched on</span>':isExp(m)?'<span class="pill bad">failed validation — on as experimental (owner’s choice)</span>':'<span class="pill bad">failed validation — switched off</span>';
   const pc=v=>v&&v.value!=null?`${v.value} % <span class="hint">(${v.lo}–${v.hi})</span>`:'—';
   return `<div class="card vrep" id="m-${m.id}"><div class="row" style="justify-content:space-between;align-items:flex-start"><h2 style="margin:0">${esc(m.title)}</h2>${st}</div>
@@ -2900,6 +2958,7 @@ function modelCard(m){const t=m.test,st=m.gate.deploy?'<span class="pill ok">swi
       ${m.gate.deploy?'':`<dt>${isExp(m)?'Why it failed':'Why it is off'}</dt><dd class="bad-t" style="font-weight:500">${m.gate.reasons.map(esc).join('; ')}</dd>`}
       ${m.ageGate?`<dt>Runs only for</dt><dd>${m.ageRange[0]===0?'patients under '+m.ageRange[1]:'patients aged '+m.ageRange[0]+'–'+m.ageRange[1]} — the ages it was trained on</dd>`:''}
       ${isExp(m)?`<dt>Status</dt><dd>Switched on by the owner on ${esc(m.override.date)} despite failing validation. Its output is research-only and is shown with these failures beside it.</dd>`:''}</dl>
+    ${gapLine(m)}
     <div class="grid g2" style="margin-top:8px"><div style="overflow-x:auto"><table><thead><tr><th>Held-out</th><th>Value (95 % CI)</th></tr></thead><tbody>
       <tr><td>Top answer correct</td><td class="mono">${pc(t.accuracy)}</td></tr><tr><td>Baseline: always answering the commonest class</td><td class="mono">${pc(m.majority)}</td></tr>
       ${m.confound?`<tr><td>${esc(m.confound.what)}</td><td class="mono">${pc(m.confound)}</td></tr>`:''}
@@ -2911,8 +2970,10 @@ function modelCard(m){const t=m.test,st=m.gate.deploy?'<span class="pill ok">swi
         return `<tr><td>Compressed audio (${rb.recordings} recordings as 32 kbps MP3 vs original WAV)</td><td class="mono">median shift ≤ ${Math.max(...rb.perClass.map(c=>c.medianAbsShift))} pts · 95th pct ${w.p95AbsShift} pts · a flag changed in ${fl} of ${rb.recordings*rb.perClass.length} class decisions</td></tr>`})()}</tbody></table>
       <table style="margin-top:10px"><thead><tr><th>Class</th><th>AUC (95 % CI)</th><th>When flagged: sensitivity</th><th>specificity</th></tr></thead><tbody>${t.perClass.map((c,k)=>{const f=t.flags&&t.flags[k];return `<tr><td>${esc(c.class)} <span class="hint">n=${c.n}</span></td><td class="mono">${c.auc?`${c.auc.value} <span class="hint">(${c.auc.lo}–${c.auc.hi})</span>`:'—'}</td><td class="mono">${f?pc(f.sens):'—'}</td><td class="mono">${f?pc(f.spec):'—'}</td></tr>`}).join('')}</tbody></table>
       <p class="hint">“Flagged” = score at or above a level fixed on the training patients so that 90 % of those without the class stay unflagged.</p></div>
-      <div><div style="position:relative;height:200px"><canvas id="mc-${m.id}"></canvas></div><p class="hint">Calibration on held-out recordings: when the model’s top answer has a given confidence (x), how often it is right (bars). Bars at the diagonal mean its probabilities can be taken at face value. Brier score ${t.brier}.</p></div></div></div>`}
-function drawModelCharts(m){const el=$('#mc-'+m.id); if(!el||!window.Chart)return; const b=m.test.calibration;
+      <div>${t.perClass.filter(c=>c.auc&&c.auc.lo!=null).length>1?`<div style="position:relative;height:${36*t.perClass.length+82}px"><canvas id="mauc-${m.id}" role="img" aria-label="AUC per class with 95 % interval, the numbers in the table beside it"></canvas></div><p class="hint">AUC per class with its 95 % interval. A class whose interval reaches the dashed line cannot be told apart from chance.</p>`:''}<div style="position:relative;height:200px"><canvas id="mc-${m.id}"></canvas></div><p class="hint">Calibration on held-out recordings: when the model’s top answer has a given confidence (x), how often it is right (bars). Bars at the diagonal mean its probabilities can be taken at face value. Brier score ${t.brier}.</p></div></div></div>`}
+function drawAucChart(m){const el=$('#mauc-'+m.id);if(!el||!window.Chart)return;const cs=m.test.perClass.filter(c=>c.auc&&c.auc.lo!=null);
+  anCharts.push(new Chart(el,ivCfg(cs.map(c=>({label:c.class,value:c.auc.value,lo:c.auc.lo,hi:c.auc.hi,tip:`AUC ${c.auc.value} (95 % CI ${c.auc.lo}–${c.auc.hi})${c.auc.lo<=.5?', not above chance':''}`})),{title:'ROC AUC',min:Math.min(.4,...cs.map(c=>Math.floor(10*c.auc.lo)/10)),max:1,ref:.5,refText:'chance'})))}
+function drawModelCharts(m){drawAucChart(m); const el=$('#mc-'+m.id); if(!el||!window.Chart)return; const b=m.test.calibration;
   anCharts.push(new Chart(el,{type:'bar',data:{labels:b.map(x=>`${Math.round(100*x.range[0])}–${Math.round(100*x.range[1])} %`),datasets:[
     {label:'how often right',data:b.map(x=>Math.round(1000*x.accuracy)/10),backgroundColor:'rgba(28,70,214,.55)'},
     {label:'mean confidence',type:'line',data:b.map(x=>Math.round(1000*x.meanConf)/10),borderColor:'#26101c',borderDash:[4,3],pointRadius:3}]},

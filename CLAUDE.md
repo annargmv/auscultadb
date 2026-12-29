@@ -370,6 +370,12 @@ band closes Home; Barlow / Barlow Semi Condensed; always light. `<h1>` + `.sub` 
   heart rate *has* been validated, the Datasets page no longer says the thresholds were not fitted to SPRSound, and it now lists the five
   databases used for validation only (rule 3).
 
+- **Interval plots (merged from `main` 2026-12-29):** `ivCfg` is the one chart form for "estimate and 95 % interval per row, optional reference line": subgroups on
+  Validation (`forestChart`), AUC per class on Analyze (`drawAucChart`), HeAR minus our model on Discoveries (`hearDiffChart`, coloured by the stored verdict).
+  `ptpChart` draws the probability after a result from LR+ and LR−. `gapLine` = accuracy minus always answering the commonest class; it is blue only if the whole gate
+  passed, and says "about as often right" when the baseline lies inside the 95 % interval. `sevTable` shades the apnea severity table and writes its sentence from the
+  counts, including that 9 of the 10 patients are severe and so could only be misread as milder.
+
 ## No invented content
 There are no treating doctors in the open data, so none are shown. The former Doctors page is **Recording sites**
 (route `#doctors` kept): the three real institutions/devices, with every count, age range, release and diagnosis
@@ -585,8 +591,8 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifacts (both private to the owner, updated 2026-12-27; Lite = commit 1cb687f, the full app = a1b800f): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
-  (26 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 488 files after the CirCor
+- Current artifacts (both private to the owner, updated 2026-12-27; both = commit 8863fac): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (28 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 488 files after the CirCor
   re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a

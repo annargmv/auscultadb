@@ -121,6 +121,35 @@ const BREATH_TXT = /breath network|two ways of counting/;
       `home trust table claims no grade performance the murmur model lacks (grade data: ${trust.hasGrade})`);
     // the validation summary must never print a metric under the wrong column heading
     await pg.goto(url('#validation')); await pg.waitForTimeout(1200);
+    await pg.waitForFunction(() => document.querySelectorAll('#view canvas').length > 3, null, { timeout: 20000 }).catch(() => {});
+    // Analyze: a model that failed the gate must never be coloured as passed,
+    // and every multi-class model gets a per-class AUC plot against the chance line.
+    await pg.goto(url('#analyze')); await pg.waitForTimeout(2500);
+    const gapT = await pg.evaluate(async () => {
+      const M = await (await fetch('data/models.json')).json();
+      const list = Array.isArray(M.models || M) ? (M.models || M) : Object.values(M.models || M);
+      const failed = list.filter(m => m && m.gate && !m.gate.deploy).length;
+      const tiles = [...document.querySelectorAll('#view .gap')], failedText = tiles.filter(t => /failed validation/.test(t.textContent));
+      return { models: list.length, failed, tiles: tiles.length, pass: tiles.filter(t => t.classList.contains('pass')).length,
+               caveated: failedText.length, failedAsPass: failedText.filter(t => t.classList.contains('pass')).length,
+               auc: [...document.querySelectorAll('canvas[id^="mauc-"]')].filter(c => window.Chart && Chart.getChart(c)).length,
+               collapsed: [...document.querySelectorAll('#view canvas[id^="mauc-"],#view canvas[id^="mc-"]')].filter(c => c.width <= 50).length };
+    });
+    check(gapT.tiles >= 3 && gapT.pass === gapT.models - gapT.failed && gapT.caveated === gapT.failed && !gapT.failedAsPass && gapT.auc === gapT.models && !gapT.collapsed,
+      `analyze: accuracy gap shown for ${gapT.tiles} models, the ${gapT.failed} failed ones say so and are never coloured as passed, ${gapT.auc} AUC plots`);
+    await pg.goto(url('#validation')); await pg.waitForTimeout(1200);
+
+    // every subgroup with intervals gets a point-and-interval plot, every LR report a
+    // post-test probability curve, and no canvas may render collapsed
+    const vch = await pg.evaluate(() => {
+      const cs = [...document.querySelectorAll('#view canvas')];
+      return { forest: cs.filter(c => /^forest/.test(c.id)).length,
+               ptp: cs.filter(c => /^ptp-/.test(c.id)).length,
+               collapsed: cs.filter(c => c.width <= 50 || c.height <= 50).map(c => c.id),
+               caption: /pre-test probability of 20 %/.test(document.body.innerText) };
+    });
+    check(vch.forest >= 5 && vch.ptp >= 3 && !vch.collapsed.length && vch.caption,
+      `validation charts: ${vch.forest} subgroup plots, ${vch.ptp} probability curves, none collapsed`);
     const vs = await pg.evaluate(() => {
       const rows = [...document.querySelectorAll('#view .vrep table tbody tr')].slice(0, 8);
       const specCol = rows.map(t => (t.children[3] || {}).textContent || '');
@@ -141,6 +170,18 @@ const BREATH_TXT = /breath network|two ways of counting/;
       let y = -1; for (let i = 0; i < 40 && y !== scrollY; i++) { y = scrollY; await new Promise(r => setTimeout(r, 250)) }
       return { top: el.getBoundingClientRect().top, bar: document.querySelector('#dToc').getBoundingClientRect().bottom } });
     check(jump.top >= jump.bar - 2 && jump.top < 260, `contents rail: a click on the apnea link ends at that section (${Math.round(jump.top)} px from the top)`);
+    const vis = await pg.evaluate(() => {
+      const cm = document.querySelector('#d-apnea table.cm');
+      const hd = document.querySelector('#c-heardiff');
+      const ch = hd && window.Chart && Chart.getChart(hd), labels = ch ? ch.data.labels.map(String) : [];
+      return { shaded: cm ? cm.querySelectorAll('td.hm').length : 0,
+               diag: cm ? cm.querySelectorAll('td.diag').length : 0,
+               dir: /\d+ of \d+ patients fall in a milder class/.test(document.querySelector('#d-apnea') ? document.querySelector('#d-apnea').innerText : ''),
+               hd: hd ? hd.width > 50 && hd.height > 50 : false,
+               dupLabels: labels.length < 2 || labels.length !== new Set(labels).size };
+    });
+    check(vis.shaded >= 3 && vis.diag === 4 && vis.dir, `apnea confusion heatmap: ${vis.shaded} shaded cells, direction of error stated`);
+    check(vis.hd && !vis.dupLabels, 'HeAR difference plot renders with distinct comparison labels');
     const cb = await pg.evaluate(() => { const c = document.querySelector('#d-cbemph'); return c && { rows: c.querySelectorAll('table tr').length, device: /no stethoscope confound/.test(c.innerText), caveat: /does not say which mode/.test(c.innerText) } });
     check(cb && cb.rows > 8 && cb.device && cb.caveat, `CB/emphysema section rendered (${cb ? cb.rows : 0} rows, device + filter-mode caveats present)`);
     // 12 · apnea / AHI on real nights (PSG-Audio): scored by the page's own code, audio never published
