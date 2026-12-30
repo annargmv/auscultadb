@@ -16,6 +16,7 @@ import numpy as np, torch
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 from paths import ROOT, META
+from hf_models import REGISTRY, token   # shared Hugging Face registry and token
 
 OUT = ROOT / 'build' / 'hear'; OUT.mkdir(parents=True, exist_ok=True)
 SRC = OUT / 'hear-src'
@@ -50,7 +51,7 @@ def embed(model, clips, bs=16):
 
 
 def main(which):
-    model = AutoModel.from_pretrained('google/hear-pytorch', token=os.environ.get('HF_TOKEN', 'proxy-injected')).eval(); t0 = time.time()
+    model = AutoModel.from_pretrained(REGISTRY['hear']['repo'], token=token()).eval(); t0 = time.time()
     if which == 'icbhi':
         I = json.load(open(META / 'icbhi_index.json')); keys, E = [], []
         for n, p in enumerate(I['patients']):

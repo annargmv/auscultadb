@@ -1,0 +1,955 @@
+{
+ "what": "Lung-sound network: fine and coarse crackles, wheeze, rhonchi, stridor",
+ "generated": "2026-12-27",
+ "seed": 20261228,
+ "data": "SPRSound and HF_Lung_V1 (both CC BY 4.0); external: KAUH (CC BY 4.0) and ICBHI 2017 adults (analysed only)",
+ "groups": {
+  "children": {
+   "unit": "patients",
+   "held": [
+    2261,
+    341
+   ],
+   "train": [
+    4076,
+    519
+   ],
+   "sounds": {
+    "crackles": {
+     "level": 0.6714,
+     "heldOut": {
+      "recordings": [
+       473,
+       2261
+      ],
+      "patients": [
+       99,
+       341
+      ],
+      "auc": 0.759,
+      "ci": [
+       0.715,
+       0.797
+      ],
+      "sens": [
+       180,
+       473
+      ],
+      "spec": [
+       1637,
+       1788
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       778,
+       3689
+      ],
+      "patients": [
+       156,
+       518
+      ],
+      "auc": 0.71,
+      "ci": [
+       0.675,
+       0.742
+      ],
+      "sens": [
+       250,
+       778
+      ],
+      "spec": [
+       2624,
+       2911
+      ]
+     },
+     "basis": "held-out",
+     "reported": false,
+     "marks": {
+      "expertEvents": 1430,
+      "found": 36.2,
+      "marks": 592,
+      "right": 48.3
+     }
+    },
+    "fine": {
+     "level": 0.6622,
+     "heldOut": {
+      "recordings": [
+       413,
+       2229
+      ],
+      "patients": [
+       89,
+       336
+      ],
+      "auc": 0.741,
+      "ci": [
+       0.694,
+       0.782
+      ],
+      "sens": [
+       153,
+       413
+      ],
+      "spec": [
+       1664,
+       1816
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       699,
+       3641
+      ],
+      "patients": [
+       137,
+       516
+      ],
+      "auc": 0.715,
+      "ci": [
+       0.671,
+       0.75
+      ],
+      "sens": [
+       238,
+       699
+      ],
+      "spec": [
+       2642,
+       2942
+      ]
+     },
+     "basis": "held-out",
+     "reported": false,
+     "marks": {
+      "expertEvents": 1231,
+      "found": 36.1,
+      "marks": 530,
+      "right": 42.3
+     }
+    },
+    "coarse": {
+     "level": 0.1186,
+     "heldOut": {
+      "recordings": [
+       32,
+       2229
+      ],
+      "patients": [
+       15,
+       336
+      ],
+      "auc": 0.9,
+      "ci": [
+       0.822,
+       0.954
+      ],
+      "sens": [
+       23,
+       32
+      ],
+      "spec": [
+       1878,
+       2197
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       39,
+       3641
+      ],
+      "patients": [
+       26,
+       516
+      ],
+      "auc": 0.772,
+      "ci": [
+       0.696,
+       0.841
+      ],
+      "sens": [
+       13,
+       39
+      ],
+      "spec": [
+       3226,
+       3602
+      ]
+     },
+     "basis": "held-out",
+     "reported": true,
+     "marks": {
+      "expertEvents": 85,
+      "found": 65.9,
+      "marks": 731,
+      "right": 4.9
+     }
+    },
+    "wheeze": {
+     "level": 0.3632,
+     "heldOut": {
+      "recordings": [
+       172,
+       2261
+      ],
+      "patients": [
+       60,
+       341
+      ],
+      "auc": 0.816,
+      "ci": [
+       0.749,
+       0.873
+      ],
+      "sens": [
+       95,
+       172
+      ],
+      "spec": [
+       1840,
+       2089
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       434,
+       3689
+      ],
+      "patients": [
+       97,
+       518
+      ],
+      "auc": 0.842,
+      "ci": [
+       0.789,
+       0.888
+      ],
+      "sens": [
+       251,
+       434
+      ],
+      "spec": [
+       2914,
+       3255
+      ]
+     },
+     "basis": "held-out",
+     "reported": true,
+     "marks": {
+      "expertEvents": 479,
+      "found": 53.4,
+      "marks": 820,
+      "right": 18.7
+     }
+    },
+    "rhonchi": {
+     "level": 0.1267,
+     "heldOut": {
+      "recordings": [
+       26,
+       2261
+      ],
+      "patients": [
+       12,
+       341
+      ],
+      "auc": 0.961,
+      "ci": [
+       0.905,
+       0.992
+      ],
+      "sens": [
+       23,
+       26
+      ],
+      "spec": [
+       2022,
+       2235
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       49,
+       3689
+      ],
+      "patients": [
+       25,
+       518
+      ],
+      "auc": 0.929,
+      "ci": [
+       0.891,
+       0.961
+      ],
+      "sens": [
+       37,
+       49
+      ],
+      "spec": [
+       3292,
+       3640
+      ]
+     },
+     "basis": "held-out",
+     "reported": true,
+     "marks": {
+      "expertEvents": 80,
+      "found": 90.0,
+      "marks": 676,
+      "right": 6.1
+     }
+    },
+    "stridor": {
+     "level": 0.0662,
+     "heldOut": {
+      "recordings": [
+       12,
+       2261
+      ],
+      "patients": [
+       3,
+       341
+      ],
+      "auc": 0.842,
+      "ci": [
+       0.738,
+       0.99
+      ],
+      "sens": [
+       6,
+       12
+      ],
+      "spec": [
+       2019,
+       2249
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       17,
+       3689
+      ],
+      "patients": [
+       6,
+       518
+      ],
+      "auc": 0.808,
+      "ci": [
+       0.678,
+       0.878
+      ],
+      "sens": [
+       5,
+       17
+      ],
+      "spec": [
+       3329,
+       3672
+      ]
+     },
+     "basis": "cross-validated",
+     "reported": false,
+     "marks": {
+      "expertEvents": 20,
+      "found": 50.0,
+      "marks": 453,
+      "right": 2.2
+     }
+    },
+    "cont": {
+     "level": 0.4092,
+     "heldOut": {
+      "recordings": [
+       198,
+       2261
+      ],
+      "patients": [
+       68,
+       341
+      ],
+      "auc": 0.834,
+      "ci": [
+       0.787,
+       0.88
+      ],
+      "sens": [
+       116,
+       198
+      ],
+      "spec": [
+       1833,
+       2063
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       480,
+       3689
+      ],
+      "patients": [
+       114,
+       518
+      ],
+      "auc": 0.842,
+      "ci": [
+       0.791,
+       0.883
+      ],
+      "sens": [
+       272,
+       480
+      ],
+      "spec": [
+       2871,
+       3209
+      ]
+     },
+     "basis": "held-out",
+     "reported": true
+    }
+   }
+  },
+  "adults": {
+   "unit": "recording days",
+   "held": [
+    1956,
+    39
+   ],
+   "train": [
+    7809,
+    118
+   ],
+   "sounds": {
+    "crackles": {
+     "level": 0.7288,
+     "heldOut": {
+      "recordings": [
+       368,
+       1956
+      ],
+      "patients": [
+       32,
+       39
+      ],
+      "auc": 0.609,
+      "ci": [
+       0.538,
+       0.752
+      ],
+      "sens": [
+       22,
+       368
+      ],
+      "spec": [
+       1528,
+       1588
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       3076,
+       7809
+      ],
+      "patients": [
+       102,
+       118
+      ],
+      "auc": 0.611,
+      "ci": [
+       0.549,
+       0.671
+      ],
+      "sens": [
+       394,
+       3076
+      ],
+      "spec": [
+       4259,
+       4733
+      ]
+     },
+     "basis": "held-out",
+     "reported": false,
+     "marks": {
+      "expertEvents": 1812,
+      "found": 4.6,
+      "marks": 258,
+      "right": 26.4
+     }
+    },
+    "wheeze": {
+     "level": 0.5247,
+     "heldOut": {
+      "recordings": [
+       405,
+       1956
+      ],
+      "patients": [
+       20,
+       39
+      ],
+      "auc": 0.644,
+      "ci": [
+       0.58,
+       0.818
+      ],
+      "sens": [
+       64,
+       405
+      ],
+      "spec": [
+       1513,
+       1551
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       2253,
+       7809
+      ],
+      "patients": [
+       88,
+       118
+      ],
+      "auc": 0.751,
+      "ci": [
+       0.696,
+       0.815
+      ],
+      "sens": [
+       941,
+       2253
+      ],
+      "spec": [
+       5000,
+       5556
+      ]
+     },
+     "basis": "held-out",
+     "reported": false,
+     "marks": {
+      "expertEvents": 1430,
+      "found": 15.3,
+      "marks": 310,
+      "right": 60.3
+     }
+    },
+    "rhonchi": {
+     "level": 0.5609,
+     "heldOut": {
+      "recordings": [
+       296,
+       1956
+      ],
+      "patients": [
+       22,
+       39
+      ],
+      "auc": 0.802,
+      "ci": [
+       0.753,
+       0.851
+      ],
+      "sens": [
+       50,
+       296
+      ],
+      "spec": [
+       1603,
+       1660
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       944,
+       7809
+      ],
+      "patients": [
+       83,
+       118
+      ],
+      "auc": 0.794,
+      "ci": [
+       0.718,
+       0.872
+      ],
+      "sens": [
+       458,
+       944
+      ],
+      "spec": [
+       6178,
+       6865
+      ]
+     },
+     "basis": "held-out",
+     "reported": true,
+     "marks": {
+      "expertEvents": 960,
+      "found": 16.5,
+      "marks": 394,
+      "right": 34.8
+     }
+    },
+    "stridor": {
+     "level": 0.3098,
+     "heldOut": {
+      "recordings": [
+       12,
+       1956
+      ],
+      "patients": [
+       7,
+       39
+      ],
+      "auc": 0.724,
+      "ci": [
+       0.563,
+       0.877
+      ],
+      "sens": [
+       3,
+       12
+      ],
+      "spec": [
+       1857,
+       1944
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       253,
+       7809
+      ],
+      "patients": [
+       30,
+       118
+      ],
+      "auc": 0.572,
+      "ci": [
+       0.522,
+       0.695
+      ],
+      "sens": [
+       28,
+       253
+      ],
+      "spec": [
+       6800,
+       7556
+      ]
+     },
+     "basis": "cross-validated",
+     "reported": false,
+     "marks": {
+      "expertEvents": 29,
+      "found": 24.1,
+      "marks": 181,
+      "right": 3.3
+     }
+    },
+    "cont": {
+     "level": 0.6356,
+     "heldOut": {
+      "recordings": [
+       654,
+       1956
+      ],
+      "patients": [
+       26,
+       39
+      ],
+      "auc": 0.698,
+      "ci": [
+       0.614,
+       0.807
+      ],
+      "sens": [
+       84,
+       654
+      ],
+      "spec": [
+       1259,
+       1302
+      ]
+     },
+     "crossValidated": {
+      "recordings": [
+       2890,
+       7809
+      ],
+      "patients": [
+       97,
+       118
+      ],
+      "auc": 0.754,
+      "ci": [
+       0.695,
+       0.813
+      ],
+      "sens": [
+       1102,
+       2890
+      ],
+      "spec": [
+       4427,
+       4919
+      ]
+     },
+     "basis": "held-out",
+     "reported": false
+    }
+   }
+  }
+ },
+ "separable": {
+  "children fine–coarse": {
+   "events": [
+    1231,
+    85
+   ],
+   "patients": [
+    89,
+    15
+   ],
+   "auc": 0.875,
+   "ci": [
+    0.737,
+    0.953
+   ],
+   "pass": true,
+   "named": [
+    98.2,
+    49.4
+   ]
+  },
+  "children wheeze–rhonchi": {
+   "events": [
+    365,
+    80
+   ],
+   "patients": [
+    50,
+    12
+   ],
+   "auc": 0.984,
+   "ci": [
+    0.944,
+    0.999
+   ],
+   "pass": true,
+   "named": [
+    98.9,
+    87.5
+   ]
+  },
+  "adults wheeze–rhonchi": {
+   "events": [
+    1430,
+    960
+   ],
+   "patients": [
+    20,
+    22
+   ],
+   "auc": 0.841,
+   "ci": [
+    0.76,
+    0.937
+   ],
+   "pass": true,
+   "named": [
+    83.8,
+    63.2
+   ]
+  }
+ },
+ "external": {
+  "KAUH": {
+   "crackles": {
+    "recordings": [
+     35,
+     110
+    ],
+    "patients": [
+     35,
+     110
+    ],
+    "auc": 0.643,
+    "ci": [
+     0.531,
+     0.762
+    ],
+    "sens": [
+     1,
+     35
+    ],
+    "spec": [
+     74,
+     75
+    ]
+   },
+   "cont": {
+    "recordings": [
+     41,
+     110
+    ],
+    "patients": [
+     41,
+     110
+    ],
+    "auc": 0.8,
+    "ci": [
+     0.695,
+     0.89
+    ],
+    "sens": [
+     22,
+     41
+    ],
+    "spec": [
+     65,
+     69
+    ]
+   }
+  },
+  "ICBHI adults": {
+   "crackles": {
+    "recordings": [
+     473,
+     838
+    ],
+    "patients": [
+     61,
+     76
+    ],
+    "auc": 0.608,
+    "ci": [
+     0.546,
+     0.676
+    ],
+    "sens": [
+     9,
+     473
+    ],
+    "spec": [
+     364,
+     365
+    ]
+   },
+   "cont": {
+    "recordings": [
+     316,
+     838
+    ],
+    "patients": [
+     50,
+     76
+    ],
+    "auc": 0.69,
+    "ci": [
+     0.616,
+     0.773
+    ],
+    "sens": [
+     100,
+     316
+    ],
+    "spec": [
+     487,
+     522
+    ]
+   }
+  }
+ },
+ "versusCurrent": {
+  "children": {
+   "crackles": {
+    "recordings": [
+     473,
+     2261
+    ],
+    "network": 0.759,
+    "current": 0.735,
+    "ci": [
+     -0.025,
+     0.076
+    ],
+    "gain": 0.024,
+    "replaces": false
+   },
+   "cont": {
+    "recordings": [
+     198,
+     2261
+    ],
+    "network": 0.834,
+    "current": 0.713,
+    "ci": [
+     0.065,
+     0.185
+    ],
+    "gain": 0.121,
+    "replaces": true
+   }
+  },
+  "adults": {
+   "crackles": {
+    "recordings": [
+     35,
+     110
+    ],
+    "network": 0.643,
+    "current": 0.532,
+    "ci": [
+     -0.045,
+     0.283
+    ],
+    "gain": 0.111,
+    "replaces": false
+   },
+   "cont": {
+    "recordings": [
+     41,
+     110
+    ],
+    "network": 0.8,
+    "current": 0.771,
+    "ci": [
+     -0.071,
+     0.123
+    ],
+    "gain": 0.029,
+    "replaces": false
+   }
+  }
+ },
+ "confirmed": {
+  "crackles": false,
+  "cont": false
+ },
+ "stridorHeardAs": {
+  "children": {
+   "recordings": 31,
+   "patients": 9,
+   "withoutPatientNumber": 2,
+   "named": [
+    "wheeze",
+    "rhonchi"
+   ],
+   "flagged": 23,
+   "text": "Stridor can appear under another name: of 31 children's recordings in which the experts marked stridor, 23 are flagged as wheeze or rhonchi."
+  },
+  "adults": {
+   "recordings": 265,
+   "recordingDays": 37,
+   "withoutPatientNumber": 0,
+   "named": [
+    "rhonchi"
+   ],
+   "flagged": 40,
+   "text": "Stridor can appear under another name: of 265 recordings of adults in which the experts marked stridor, 40 are flagged as rhonchi."
+  }
+ }
+}

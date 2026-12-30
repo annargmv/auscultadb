@@ -15,8 +15,9 @@ Owner's decision pending: AI-written text does not go on the pages until the own
 import json, re, sys, time, datetime, os
 import numpy as np, torch
 from paths import ROOT, META, WEB_DATA
+from hf_models import REGISTRY, token   # shared Hugging Face registry and token
 
-MODEL = 'google/medgemma-4b-it'; SEED = 20261118
+MODEL = REGISTRY['medgemma1_4b']['repo']; SEED = 20261118
 CARDIAC = {'murmur', 'dmurmur', 's3'}
 TERMS = {'crackle': ('fine_crackle', 'coarse_crackle', 'crackle'), 'rhonch': ('rhonchus',), 'wheez': ('wheeze',), 'rub': ('rub',),
          'murmur': ('murmur', 'dmurmur'), 'prolonged exp': ('prolonged_exp',), 'third heart sound': ('s3',), 's3': ('s3',)}
@@ -119,7 +120,7 @@ def template():
 
 def main(n):
     from transformers import AutoProcessor, AutoModelForImageTextToText
-    torch.set_num_threads(int(os.environ.get('THREADS', '4'))); tok = os.environ.get('HF_TOKEN', 'proxy-injected')
+    torch.set_num_threads(int(os.environ.get('THREADS', '4'))); tok = token()
     idx = json.loads((WEB_DATA / 'index.json').read_text()); rng = np.random.default_rng(SEED)
     shards = {}
     for f in (WEB_DATA / 'd').glob('*.json'): shards.update(json.loads(f.read_text()))

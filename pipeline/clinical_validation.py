@@ -492,10 +492,192 @@ def hear():
         'verdict': ('HeAR beat every comparison.' if nb == len(cases) else f'HeAR beat {nb} of {len(cases)} comparisons; the others show no gain or a loss.' if nb else 'No reliable gain over the models built here.') + ' Not deployed.'}
 
 
+def hr_adult():
+    """Heart rate in adults: frozen beat finder vs hand-corrected beats and vs ECG (beats_validate.py)."""
+    f = META / 'beats_adult_validation.json'
+    if not f.exists(): return None
+    B = json.load(open(f)); o, e = B['overall'], B['ecg']; c, ec = o['checked'], e['checked']; E = json.load(open(META / 'eph_validation.json')); hrv = [('CinC set a', ec['rmssd']), ('EPHNOGRAM', E['rmssd'])]
+    n = lambda label, r, txt='': {'label': label, 'value': r['icc'], 'lo': r['iccCI'][0], 'hi': r['iccCI'][1], 'n': r['n'], 'explain': f"bias {r['bias']} bpm, 95 % limits {r['loa'][0]} to {r['loa'][1]} bpm{txt}"}
+    ex = [n('Agreement with hand-corrected beats, quality check applied (ICC)', c['heartRate'], f"; {c['heartRate']['within5']} % within 5 bpm; {c['reportedPct']} % of recordings reported"), n('Same, without the quality check (ICC)', o['heartRate'], f"; {o['heartRate']['within5']} % within 5 bpm"),
+          n('Agreement with the ECG, quality check applied (ICC)', ec['heartRate'], f"; {e['usable']} of {e['records']} ECGs usable (two R-peak detectors agree)"), n('Same, without the quality check (ICC)', e['heartRate'])]
+    ex += [n(f"Set {d['db']}: {d['what']} (ICC)", d['checked']['heartRate'], f"; {d['checked']['reportedPct']} % reported; {'meets' if d['checked']['heartRate']['pass'] else 'does not meet'} the rule") for d in B['byDb'] if d['checked']['heartRate'].get('icc') is not None]
+    ex += [{'label': f"RMSSD against the ECG, {k} (ICC)", 'value': r['icc'], 'lo': r['iccCI'][0], 'hi': r['iccCI'][1], 'n': r['n'], 'explain': f"bias {r['bias']} ms; required ICC ≥ 0.75 and |bias| ≤ 10 ms — {'met' if r['pass'] else 'not met'}"} for k, r in hrv if r.get('iccCI')]
+    np_ = sum(1 for d in B['byDb'] if d['checked']['heartRate'].get('pass'))
+    return {
+        'id': 'hr_adult', 'title': 'Heart rate from heart sounds — adults (PhysioNet/CinC 2016)', 'discover': None, 'evidence': 'external',
+        'question': 'Is the heart rate read from an adult heart-sound recording the true rate?',
+        'intendedUse': 'Research and teaching: the heart rate shown on Analyze and Batch, and in the lite app.',
+        'population': {'n': o['recordings'], 'text': f"{o['recordings']:,} recordings from {len(B['byDb'])} adult databases (PhysioNet/CinC Challenge 2016, ODC-By 1.0; Liu et al., Physiol Meas 2016, doi 10.1088/0967-3334/37/12/2181), healthy volunteers and patients."},
+        'reference': 'Beat onsets hand-corrected by the Challenge organisers; for set a also the simultaneous ECG.',
+        'indexTest': f"Learned beat finder, frozen (trained on CirCor children). A rate is reported only if at least {100 * B['cleanMin']:.0f} % of the beat intervals lie within 20 % of the median one.",
+        'independence': f"External: no adult recording was used in training. The {100 * B['cleanMin']:.0f} % level was chosen on CirCor children and applied to the adults once. Pass rule fixed beforehand: {B['rule']}.",
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of 100 adult recordings, about {c['reportedPct']:.0f} give a rate and {100 - c['reportedPct']:.0f} are withheld. Of the rates given, {c['heartRate']['within5']} % are within 5 beats/min of the hand-corrected beats.",
+                    'A withheld rate means noise or an irregular rhythm; if the rhythm itself is irregular, an ECG is the test for it.'],
+        'limits': ['The hand-corrected beat marks started from an automatic algorithm, so the two are not fully independent; the ECG comparison is.', f"An earlier test against set a's ECG failed (ICC {json.load(open(META / 'cinc2016_validation.json'))['ecg']['heartRate']['icc']}). It used one R-peak detector, which gave implausible resting rates; here an ECG counts only if two detectors agree.",
+                   'Irregular rhythms such as atrial fibrillation are withheld, not measured.', f"{np_} of {len(B['byDb'])} databases meet the rule on their own.", 'Heart-rate variability fails against the ECG in adults and is not shown for them.'],
+        'verdict': f"{'Meets the rule set beforehand' if c['heartRate']['pass'] and ec['heartRate']['pass'] else 'Does not meet the rule set beforehand'}: usable as a resting heart rate in adults when the recording passes the quality check."}
+
+
+def hr_mortality():
+    """Resting heart rate and death: Cox models fitted on NHANES, frozen, applied to CODE-15 % (code15_validate.py)."""
+    f = META / 'code15_validation.json'
+    if not f.exists(): return None
+    C = json.load(open(f)); co, fr, S = C['cohort'], C['frozen'], C['sensitivity']; top = fr['calibration'][-1]
+    band = lambda k: (lambda b: f"{b['hr']:.1f} ({b['lo']:.1f}–{b['hi']:.1f})")(next(b for b in C['bands'][k] if b['band'] == '≥90'))
+    h = lambda label, r, txt: {'label': label, 'value': r['hr'], 'lo': r['lo'], 'hi': r['hi'], 'n': r.get('n'), 'explain': txt}
+    ex = [h('Hazard ratio for death per 10 beats/min, Brazil', C['per10'], 'adjusted for age and sex'), h('Same, United States (NHANES)', C['per10Nhanes'], 'adjusted for age and sex'),
+          h('Brazil, first year of follow-up left out', S['afterFirstYear'], 'less influence of acute illness'), h('Brazil, normal ECG only', S['normalEcg'], ''), h('Brazil, without atrial fibrillation', S['noAF'], ''),
+          {'label': 'Gain in C-index from adding heart rate to age and sex', 'value': fr['delta']['value'], 'lo': fr['delta']['ci'][0], 'hi': fr['delta']['ci'][1], 'n': co['analysed'], 'explain': f"{fr['cAgeSex']:.3f} → {fr['cWithHr']:.3f}, weights fitted in the US and frozen"}]
+    return {
+        'id': 'hr_mortality', 'title': 'Resting heart rate and mortality — replication in another country (CODE-15 %)', 'discover': None, 'evidence': 'external',
+        'question': 'Does a higher resting heart rate go with a higher risk of death in a population the model was not fitted on?',
+        'intendedUse': 'Background evidence for the longevity pages. Not a risk score for a patient.',
+        'population': {'n': co['analysed'], 'text': f"{co['analysed']:,} patients aged 40–79 of a public telehealth network in Minas Gerais, Brazil, {co['deaths']:,} deaths, median follow-up {co['medianFollowUpYears']} years. CODE-15 %, Ribeiro et al., Zenodo, doi 10.5281/zenodo.4916206, CC BY 4.0."},
+        'reference': 'Death from any cause, as recorded in the dataset.',
+        'indexTest': 'Heart rate measured on the first resting ECG of each patient; Cox models for age and sex, and age, sex and heart rate, fitted on NHANES.',
+        'independence': 'External: other country, other measurement (ECG instead of a pulse count), coefficients frozen. The rules were written before the result.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Compared with 60–69 beats/min, a rate of 90 or more goes with {band('brazil')} times the risk of death in Brazil and {band('us')} times in the US, at the same age and sex.", f"The size of the risk does not carry over: in the highest tenth the US model predicts {100 * top['pred']:.0f} % at 3 years, {100 * top['obs']:.0f} % was observed."],
+        'limits': ['Observational: it does not show that lowering the heart rate prolongs life.', 'Smoking, BMI, lung disease and medication are not in CODE-15 %, so they are not adjusted for.', 'People referred for an ECG, not a population sample.', 'No heart-sound recording is involved: the link from sound to heart rate is the report above.',
+                   'Read from an unofficial copy of the dataset on the Hugging Face Hub, checked against the dataset\'s own ECG labels.'],
+        'verdict': f"The association {'replicates' if C['replicates'] else 'did not replicate'} under both pre-set rules. It supports heart rate as a marker, not as a treatment target."}
+
+
+def murmur_adult():
+    """Murmur network on six adult databases, and the attempt to retrain it on adults (cinc_validate.py, train_adult.py)."""
+    f, g = META / 'cinc2016_validation.json', META / 'adult_network.json'
+    if not f.exists() or not g.exists(): return None
+    V, N = json.load(open(f)), json.load(open(g)); A, s = V['murmur']['all'], N['summary']; F = [q for d in N['byDb'] for q in d['flagChild'] if q['n'] == 20]
+    ex = [{'label': f"Set {r['db']}: {r['what']} (AUC)", 'value': r['auc']['value'], 'lo': r['auc']['lo'], 'hi': r['auc']['hi'], 'n': r['recordings'], 'explain': f"at the children's flag level: sensitivity {r['sens']['value']} %, specificity {r['spec']['value']} %" + (f"; age alone {r['ageOnly']['auc']}" if r.get('ageOnly') else '')} for r in A]
+    ex.append({'label': 'Gain of a network trained on adults too, over the children\'s network (mean ΔAUC)', 'value': s['delta'], 'lo': s['deltaCI'][0], 'hi': s['deltaCI'][1], 'n': sum(d['recordings'] for d in N['byDb']), 'explain': f"each database left out of training in turn; mean AUC {s['auc']} against {s['aucChild']}; {'adopted' if s['adopted'] else 'not adopted'}"})
+    rg = lambda k: f"{min(q[k]['mean'] for q in F):.0f}–{max(q[k]['mean'] for q in F):.0f} %"
+    return {
+        'id': 'murmur_adult', 'title': 'Murmur network in adults (PhysioNet/CinC 2016)', 'discover': None, 'evidence': 'external',
+        'question': 'Does the network trained on children tell abnormal from normal adult hearts?',
+        'intendedUse': 'Research comparison. The probability may be compared within one stethoscope; the children\'s flag level must not be used for adults.',
+        'population': {'n': V['n'], 'text': f"{V['n']:,} recordings from {len(A)} adult databases (PhysioNet/CinC Challenge 2016, ODC-By 1.0; Liu et al., Physiol Meas 2016, doi 10.1088/0967-3334/37/12/2181)."},
+        'reference': 'Challenge label normal / abnormal (clinical diagnosis, echocardiography or angiography depending on the database). Abnormal includes coronary disease without a murmur.',
+        'indexTest': 'Spectrogram network trained on CirCor children, unchanged. A second network was trained on the adult databases and the children together.',
+        'independence': 'External: no adult database was used to train the children\'s network. Intervals for sets a and b count patients, not recordings.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"With one fixed flag level the share of normal hearts left alone runs from {min(r['spec']['value'] for r in A):.0f} to {max(r['spec']['value'] for r in A):.0f} % depending on the stethoscope.", f"Setting the level from 20 normal recordings of the same stethoscope keeps {rg('spec')} of normal hearts unflagged, but only {rg('sens')} of abnormal ones are then flagged."],
+        'limits': ['In sets c and e the patients are decades older than the healthy subjects, and age alone separates them as well as or better than the sound.', f"Set c holds {next(r['recordings'] for r in A if r['db'] == 'c')} recordings.", 'The Challenge label is disease, not murmur.'],
+        'verdict': 'Not ready as an adult screening flag. Ranking is good for stenosis and regurgitation in one small set, where age alone does as well, and weak to moderate elsewhere.'}
+
+
+def breath_rate():
+    """Breathing rate from the breath network (train_breath.py): external test on ICBHI, internal test on HF_Lung_V1 days."""
+    f = META / 'breath_validation.json'
+    if not f.exists(): return None
+    V = json.load(open(f)); a, c, r = V['external']['adults'], V['external']['children'], V['external']['adults']['rate']; k, i, ph, so = c['rate'], V['internal']['rate'], V['internal']['phase'], V['sounds']
+    row = lambda lab, q, ex: {'label': lab, 'value': q['icc'], 'lo': q['iccCi'][0], 'hi': q['iccCi'][1], 'n': q['recordings'], 'explain': ex}
+    ex = [row('Adults, other hospitals (ICC)', r, f"bias {r['bias']} /min, limits {r['loa'][0]} to {r['loa'][1]}; {r['within3']} % within 3 /min; {r['reportedPct']} % of {r['of']} recordings reported"),
+          row('Children, other hospitals (ICC)', k, f"{k['within3']} % within 3 /min: did not pass, so no rate is shown for children"),
+          row('Adults of the training hospital, days not used in training (ICC)', i, f"{i['within3']} % within 3 /min")]
+    return {
+        'id': 'breath_rate', 'title': 'Breathing rate and inhalation from breath sounds (breath network)', 'discover': None, 'evidence': 'external',
+        'question': 'Can the breathing rate be counted from a breath-sound recording?',
+        'intendedUse': 'Breathing rate in adults on new recordings. Not a resting rate when the person was asked to breathe deeply. Not for children.',
+        'population': {'n': r['of'] + k['of'], 'text': f"External: {r['of']} recordings of adults ({a['withoutCheck']['patients']} patients) and {k['of']} of children (ICBHI 2017; Rocha et al., Physiol Meas 2019; analysed only). Internal: {i['of']} recordings from days left out of training (HF_Lung_V1, CC BY 4.0; Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134)."},
+        'reference': 'Breathing cycles marked by hand by experts (ICBHI) and inhalation and exhalation marked by hand (HF_Lung_V1). Rate = 60 divided by the median time between cycle starts.',
+        'indexTest': 'Dilated convolutional network on the spectrogram; rate from the median time between inhalation starts. Withheld when that and the periodicity of the breathing pattern disagree. Fixed before the external test.',
+        'independence': 'External: no ICBHI recording was used in training or in choosing the withholding level.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of 100 adult recordings, about {round(r['reportedPct'])} get a rate; {round(r['within3'])} of 100 reported rates are within 3 breaths/min of the experts' count.",
+                    f"The earlier estimator, on the same kind of recordings, had an average error of {a['shipped']['mae']} /min against {r['mae']} /min now."],
+        'limits': ['Recordings of 10–90 s made during auscultation, not at rest.', f"Inhalation is found well (F1 {ph['in']['f1']}); exhalation is not (F1 {ph['out']['f1']}), so no I:E ratio is given.",
+                   f"The network's wheeze and crackle outputs did not beat the current models on ICBHI (AUC {so['wheeze']['auc']} and {so['crackles']['auc']}) and are not used.", 'The rates stored with the browsable patients still come from the earlier estimator and are marked as estimates.'],
+        'verdict': f"{'Passed' if r['pass'] else 'Failed'} its pre-set rule in adults and {'passed' if k['pass'] else 'failed'} it in children. Shown for adults only."}
+
+
+def heard():
+    """What physicians heard and survival (nhanes3_auscult.py)."""
+    f = META / 'nhanes3_auscultation.json'
+    if not f.exists(): return None
+    H = json.load(open(f)); C, N = H['cohort'], {r['group']: r for r in H['nextTest']['rows']}; e, q = N['either lung finding'], N['no lung finding']
+    cap = lambda t: t[0].upper() + t[1:]
+    ex = [{'label': f"{cap(r['name'])} (hazard ratio for death)", 'value': r['primary']['hr'], 'lo': r['primary']['ci'][0], 'hi': r['primary']['ci'][1], 'n': r['n'],
+           'explain': f"{r['deaths']} deaths; with known heart and lung disease in the model {r['known']['hr']}" + (f"; with lung function {r['spirometry']['hr']} ({r['spirometry']['ci'][0]}–{r['spirometry']['ci'][1]})" if 'spirometry' in r else '')} for r in H['findings']]
+    ex += [{'label': f"Systolic murmur grade {g['grade']} (hazard ratio)", 'value': g['hr'], 'lo': g['ci'][0], 'hi': g['ci'][1], 'n': g['n'], 'explain': 'against no systolic murmur'} for g in H['murmurGrade']]
+    return {
+        'id': 'heard', 'title': 'Findings heard by a physician and survival (NHANES III)', 'discover': None, 'evidence': 'external',
+        'question': 'Did adults in whom a physician heard an abnormal sound die earlier, and which test did they need?',
+        'intendedUse': 'Context for a finding a physician has confirmed. Not a risk score, and not for a finding that only the software reports.',
+        'population': {'n': C['n'], 'text': f"{C['n']:,} US adults aged 40–79 examined in 1988–94 by {C['physicians']} physicians (NHANES III, public domain), {C['deaths']:,} deaths to 2019, median follow-up {C['followYears']} years."},
+        'reference': 'Death from any cause, from the linked National Death Index (2019 public-use file). Airflow obstruction: FEV1/FVC below 0.70 without bronchodilator.',
+        'indexTest': 'Chest and heart auscultation by the survey physician, recorded on a standard form.',
+        'independence': 'Models and tests written before the result; Holm correction for five findings; stratified by examiner. The curve for a single person was added after the first result; it was fitted on 1988–91 and checked on 1991–94.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of 100 average adults of the study with added lung sounds, {H['findings'][0]['years']['alive20With']} were alive after 20 years, against {H['findings'][0]['years']['alive20Without']} without them.",
+                    f"Of 100 adults with a lung finding, {round(e['pct'])} had airflow obstruction, against {round(q['pct'])} of 100 without. {round(e['neverToldPct'])} of 100 with both had never been told of a lung disease.",
+                    f"A quiet chest does not exclude it: only {round(H['nextTest']['sens'])} of 100 adults with obstruction had a lung finding."],
+        'limits': ['An association. It does not show that treating the sound prolongs life.', 'No recording exists from this survey, so no computed output has been tested against survival.', 'The diastolic murmur rests on few people.', f"Small as a predictor: the five findings together add {H['added']['gain']} to the C-index ({H['added']['ci'][0]} to {H['added']['ci'][1]}).",
+                   'Death rates have fallen since 1988–94, so the differences are more transferable than the levels.'],
+        'verdict': f"{sum(r['associated'] for r in H['findings'])} of {len(H['findings'])} findings go with a higher risk of death after adjustment. After lung function is taken into account the excess for added sounds is no longer significant, which makes spirometry the next test."}
+
+
+def lung_sounds():
+    """Lung sounds by name: fine and coarse crackles, wheeze, rhonchi, stridor (train_sounds.py)."""
+    f = META / 'sounds_validation.json'
+    if not f.exists(): return None
+    V = json.load(open(f)); G = V['groups']; N = {'crackles': 'Crackles', 'fine': 'Fine crackles', 'coarse': 'Coarse crackles', 'wheeze': 'Wheeze', 'rhonchi': 'Rhonchi', 'stridor': 'Stridor', 'cont': 'Wheeze or rhonchi'}; ex = []; no = []
+    for g, who in (('children', 'children'), ('adults', 'adults')):
+        for n, v in G[g]['sounds'].items():
+            b = v['heldOut'] if v['basis'] == 'held-out' else v['crossValidated']
+            if 'auc' not in b: continue
+            m = v.get('marks'); ex.append({'label': f"{N[n]}, {who} (AUC)", 'value': b['auc'], 'lo': b['ci'][0], 'hi': b['ci'][1], 'n': b['recordings'][1],
+                       'explain': f"{b['recordings'][0]} recordings with it" + (', cross-validated: too few held-out cases' if v['basis'] != 'held-out' else '') + (f"; at its flag level finds {b['sens'][0]} of {b['sens'][1]}, leaves {100 * b['spec'][0] / b['spec'][1]:.0f} % of the others unflagged" if 'sens' in b else '') + (f"; its marks overlap {m['found']:.0f} % of the experts' marks and {m['right']:.0f} % of them are right" if m else '') + ('' if v['reported'] else '. Not reported.')})
+            if not v['reported']: no.append(f"{N[n].lower()} in {who}")
+    for k, v in V['external'].items():
+        for n in ('crackles', 'cont'): ex.append({'label': f"{N[n]}, {k}, other hospitals (AUC)", 'value': v[n]['auc'], 'lo': v[n]['ci'][0], 'hi': v[n]['ci'][1], 'n': v[n]['recordings'][1], 'explain': f"never trained on; at the adult flag level finds {v[n]['sens'][0]} of {v[n]['sens'][1]}, leaves {100 * v[n]['spec'][0] / v[n]['spec'][1]:.0f} % of the others unflagged"})
+    for k, v in V['separable'].items(): ex.append({'label': f"Told apart, {k} (AUC on expert events)", 'value': v['auc'], 'lo': v['ci'][0], 'hi': v['ci'][1], 'n': sum(v['events']), 'explain': 'the two names are used' if v['pass'] else 'the two names are not used: the family name is shown'})
+    C = V['versusCurrent']; conf = V['confirmed']; h = lambda g: G[g]['held']
+    return {
+        'id': 'lung_sounds', 'title': 'Lung sounds by name: crackles, wheeze, rhonchi, stridor', 'discover': None, 'evidence': 'development',
+        'question': 'Can the added sounds be named separately, and not only as crackles and wheeze?',
+        'intendedUse': 'Names and marks the sounds in a new recording for a listener to confirm. Not a diagnosis.',
+        'population': {'n': h('children')[0] + h('adults')[0], 'text': f"Held out: {h('children')[0]:,} recordings of {h('children')[1]} children (SPRSound, CC BY 4.0) and {h('adults')[0]:,} recordings of adults in intensive or respiratory care, {h('adults')[1]} recording days (HF_Lung_V1, CC BY 4.0). Other hospitals: KAUH adults (CC BY 4.0) and ICBHI 2017 adults (analysed only)."},
+        'reference': 'Children: every breath event named by paediatric physicians. HF_Lung_V1: sounds marked in time by trained annotators; crackles not split into fine and coarse. KAUH: one label per recording. ICBHI: crackles and wheezes per breathing cycle.',
+        'indexTest': 'Convolutional network on the spectrogram with one output per sound every 40 ms; a recording is scored by the 95th percentile. One recipe, no tuning; flag level at 90 % specificity on training patients.',
+        'independence': 'Held-out patients or days of the training hospitals (internal), and two external adult databases. A sound is reported only with AUC of 0.80 or more and a lower limit of 0.70 or more, set before the first run.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Against the earlier sound model on the same recordings, crackles / continuous sounds: children AUC {C['children']['crackles']['network']} / {C['children']['cont']['network']} (earlier {C['children']['crackles']['current']} / {C['children']['cont']['current']}), KAUH adults {C['adults']['crackles']['network']} / {C['adults']['cont']['network']} (earlier {C['adults']['crackles']['current']} / {C['adults']['cont']['current']}).",
+                    'Children: sounds recorded on the back and sides only. Adults: mostly lying in intensive care, many ventilated.'],
+        'limits': ([f"Did not pass and not reported: {', '.join(no)}."] if no else []) + [f"Adults at other hospitals: crackles {'held up' if conf['crackles'] else 'did not hold up'}, wheeze and rhonchi {'held up' if conf['cont'] else 'did not hold up'} (AUC of 0.70 or more in both sets was required).", *[v['text'] for v in V['stridorHeardAs'].values()], 'Pleural rub and bronchial breathing are not outputs: no open dataset labels them in sufficient number.', 'KAUH was tested on the MP3 copies of this site, because the original files cannot be fetched automatically.'],
+        'verdict': f"Reported: {', '.join(f'{N[n].lower()} ({g})' for g in G for n, v in G[g]['sounds'].items() if v['reported'] and n != 'cont')}."}
+
+
+def murmur_words():
+    """Murmur in words, adults with valve disease, timing (heart_character.py)."""
+    f = META / 'heart_character.json'
+    if not f.exists(): return None
+    H = json.load(open(f)); C, A, P, L, V = H['character'], H['adults'], H['phase'], H['lesion'], H['loudestValve']
+    row = lambda lab, q, n, e: {'label': lab, 'value': q['auc'], 'lo': q['ci'][0], 'hi': q['ci'][1], 'n': n, 'explain': e}
+    ex = [row(f"Children: {q['name']} (AUC)", q, q['test'][1], f"{q['sens'][0]} of {q['sens'][1]} and {q['spec'][0]} of {q['spec'][1]} of the others named right; {'shown' if q['pass'] else 'did not pass, not shown'}") for q in C.values()]
+    ex += [row('Adults: valve disease against healthy (AUC)', A, A['adults'], f"children's network, unchanged; age alone {A['ageAlone']}; under 30 years {A['under30']['auc']} ({A['under30']['n'][0]} of {A['under30']['n'][1]} diseased); mitral stenosis alone {A['byDisease']['MS alone']['auc']}"),
+           row('Adults: systole or diastole (AUC)', P, P['adults'], f"{P['systolicMeasured'][0]} of {P['systolicMeasured'][1]} systolic and {P['diastolicMeasured'][0]} of {P['diastolicMeasured'][1]} diastolic lesions placed right")]
+    ex += [row(f"Adults: {n} (AUC)", L[k], L['adults'], f"cross-validated in one hospital; {L[k]['n'][0]} have it. Research only, not in the app") for k, n in (('AS', 'aortic stenosis'), ('AR', 'aortic regurgitation'), ('MR', 'mitral regurgitation'), ('MS', 'mitral stenosis'))]
+    return {
+        'id': 'murmur_words', 'title': 'The murmur in words: loudness, pitch, timing, valve', 'discover': None, 'evidence': 'development',
+        'question': 'Once a murmur is found, can the sound also say how loud, how high, when in the beat, and from which valve?',
+        'intendedUse': 'Describes a flagged murmur in the terms of the examination. Children: loudness and pitch. Adults: timing.',
+        'population': {'n': C['loud']['test'][1] + A['adults'], 'text': f"{C['loud']['test'][1]} children with a murmur held out of training (CirCor, ODC-By 1.0) and {A['adults']} adults, {A['diseased']} with valve disease (BMD-HS; Ali et al. 2026, doi 10.1016/j.cmpbup.2026.100237; CC BY-NC-ND 4.0, analysed only)."},
+        'reference': 'CirCor: grade, pitch, quality, timing and loudest valve as described by an expert. BMD-HS: valve diagnosis given with the dataset.',
+        'indexTest': 'Murmur network, loudness in six parts of the heart cycle from the beat finder, and energy by frequency, combined by logistic regression.',
+        'independence': 'Held-out children; adults external to the network. A property is shown only with AUC of 0.75 or more and a lower limit of 0.65 or more, set before the result.',
+        'metrics': [], 'subgroups': [], 'extra': ex,
+        'bedside': [f"Of {C['loud']['sens'][1]} loud murmurs (grade III or more) {C['loud']['sens'][0]} were called loud; of {C['loud']['spec'][1]} softer ones {C['loud']['spec'][0]} were called soft.",
+                    f"At the children's flag level the network finds {A['atChildrenLevel']['found'][0]} of {A['atChildrenLevel']['found'][1]} adults with valve disease but also flags {A['atChildrenLevel']['falseAlarm'][0]} of {A['atChildrenLevel']['falseAlarm'][1]} healthy ones: adults need their own level."],
+        'limits': ['In BMD-HS all healthy adults are aged 20–29, so age alone separates many of the patients.', f"The loudest valve was named right in {V['right']} of {V['patients']} children; always naming the commonest one gives {V['commonestValvePct']} %. Not shown.", 'Loudness and pitch are nearly one signal: soft murmurs are the low ones.',
+                   f"In children, {P['children']['systolicOnly'][1] - P['children']['systolicOnly'][0]} of {P['children']['systolicOnly'][1]} systolic murmurs measured louder in diastole, so timing is not shown for children."],
+        'verdict': 'Loudness and pitch can be named in children and timing in adults, with the error rates above. Harshness, length, loudest place and the diseased valve stay with the examiner and the echocardiogram.'}
+
+
 def main():
     I = json.load(open(WEB_DATA / 'index.json')); D = json.load(open(WEB_DATA / 'discover.json'))
     old = json.load(open(WEB_DATA / 'validation.json')) if (WEB_DATA / 'validation.json').exists() else {}
-    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear()) if r]
+    reports = [r for r in (murmur(I), cnn_murmur(), resp_spr(I), resp_kauh(I), icbhi_rules(), apnea(), hrv(D), age(D), icbhi_models(), cnn_lung(), rr_icbhi(), murmur_refit(), hear(), hr_adult(), hr_mortality(), murmur_adult(), breath_rate(), heard(), lung_sounds(), murmur_words()) if r]
     out = {'generated': datetime.datetime.now(datetime.timezone.utc).isoformat(),
            'engine': 'Seismometer 0.5.0 (Epic, open source): Agresti–Coull and Hanley–McNeil intervals; likelihood ratios by the log method',
            'reports': reports, 'ml': old.get('ml')}

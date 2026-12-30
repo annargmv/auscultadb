@@ -1,0 +1,13 @@
+{
+ "generated": "2026-12-26T21:38:32.949792+00:00",
+ "patients": 233228,
+ "uniquePatients": 233228,
+ "measured": 232215,
+ "stAbove95": 99.8,
+ "nST": 5183,
+ "sbBelow60": 99.4,
+ "nSB": 3643,
+ "agreeWithin5": 96.6,
+ "medianHr": 71.0,
+ "usable": true
+}

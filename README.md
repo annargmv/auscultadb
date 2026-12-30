@@ -63,6 +63,18 @@ What it does:
 
 *Decision support for research and teaching — not a diagnosis.*
 
+New to the code? Start with [`ONBOARDING.md`](ONBOARDING.md).
+
+**AuscultaDB Lite** (`lite/`, `npm run build:lite`): the app with only the validated measurements, a batch of 10 recordings
+with each finding beside its validation, a longevity page and conclusions. **Your patients** takes one recording or a folder and gives a work
+list in the order the patients need attention; the clinician listens and confirms, and sees the next test and what that finding meant for
+survival in 7,923 US adults followed for up to 31 years (NHANES III). Files stay in the browser.
+
+**Lean clinical brief** (`lean/`, built by `python3 pipeline/lean_build.py`): a one-page version for clinicians with only the
+skills that held up, 10 example recordings each shown with its own validation, and adult external tests on PhysioNet/CinC
+2016 (ODC-By 1.0, Liu et al. 2016), EPHNOGRAM (ODC-By 1.0, Kazemnejad et al., PhysioNet) and RespiratoryDatabase@TR
+(CC BY 4.0, Altan et al., Mendeley 10.17632/p9z4h98s6j.2).
+
 ## Quick start
 ```bash
 npm install
@@ -80,10 +92,15 @@ npm run test:corsa                # CORSA crackle calibration (known IDW in, mea
 | SPRSound | `npm run fetch:sprsound` (git clone, ~1.2 GB) | `raw/sprsound/` |
 | KAUH | Download "Audio Files.zip" and "Data_annotation.xlsx" from https://data.mendeley.com/datasets/jwyy9np4gv/3 | `raw/kauh/` |
 | CirCor | `pip install physionet && npm run fetch:circor` (ODC-By) | `raw/circor/` |
+| BMD-HS | `git clone https://github.com/sani002/BMD-HS-Dataset` (CC BY-NC-ND 4.0: analysis only), then `npm run build:sounds` | `raw/bmdhs/` |
+| HF_Lung_V1 | `git clone https://gitlab.com/techsupportHF/HF_Lung_V1` (CC BY 4.0), then `npm run build:breath` | `raw/hf_lung/` |
+| NHANES III | Download the examination and adult household files (.dat, .sas) from https://wwwn.cdc.gov/nchs/nhanes/nhanes3/ and the 2019 NHANES III public-use mortality file from https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/ (public domain; names and sha256 in `meta/nhanes3_files.json`), then `npm run build:nhanes3` | `raw/nhanes3/` |
+| BodyParts3D (3D body) | `npm run build:body3d` downloads the parts it needs (CC BY-SA 2.1 Japan) | `raw/bodyparts3d/` |
 | CB / emphysema | Download both zips from https://data.mendeley.com/datasets/9hdrddjpny/1 (CC BY 4.0) and unzip | `raw/cbemph/` |
 
 Then:
 ```bash
+python3 -m venv .venv && . .venv/bin/activate   # Debian's system pip cannot build lifelines' dependency
 pip install -r requirements.txt   # ffmpeg on PATH, or the imageio-ffmpeg wheel it installs
 npm run build                     # index → KAUH prep → MP3 → precompute → merge → discoveries
 ```
@@ -108,8 +125,17 @@ python3 pipeline/merge.py --add circor   # append to web/data, leaving the other
 - **CirCor DigiScope** — ODC-By 1.0 (Open Data Commons Attribution). J. Oliveira et al., "The CirCor DigiScope Dataset: From Murmur Detection to Murmur Classification," *IEEE J. Biomed. Health Inform.* 26(6):2524–2535, 2022. https://physionet.org/content/circor-heart-sound/1.0.3/
 - **ICBHI 2017 Respiratory Sound Database** — research use (ICBHI challenge); analysed only, audio not published. B. M. Rocha et al., "An open access database for the evaluation of respiratory sound classification algorithms," *Physiological Measurement* 40:035001, 2019. doi:10.1088/1361-6579/ab03ea
 - **PSG-Audio** — CC BY 4.0; analysed only, audio not published (see above).
-- **Libraries** (loaded from CDN, pinned): wavesurfer.js 7.12.12 (BSD-3-Clause), Meyda 5.6.3 (MIT), Chart.js 4.6.1 (MIT).
+- **NHANES and NCHS Linked Mortality Files** — public domain (US government work). National Center for Health Statistics, National Health and Nutrition Examination Survey 1999–2012 and NHANES Public-use Linked Mortality Files (follow-up through 31 Dec 2019). https://wwwn.cdc.gov/nchs/nhanes/ · https://www.cdc.gov/nchs/data-linkage/mortality-public.htm. Used for the lite app's Longevity model (`pipeline/nhanes_prep.py`, `pipeline/longevity_train.py`).
+- **NHANES III (1988–94) with linked mortality to 2019** — public domain. National Center for Health Statistics. Physician's auscultation, spirometry and survival (`pipeline/nhanes3_auscult.py`). https://wwwn.cdc.gov/nchs/nhanes/nhanes3/
+- **BMD-HS** — CC BY-NC-ND 4.0. Ali et al., *Comput Methods Programs Biomed Update*, 2026, doi:10.1016/j.cmpbup.2026.100237. Tests the murmur network in adults; no audio and no model built from it is published.
+- **HF_Lung_V1** — CC BY 4.0. F.-S. Hsu et al., "Benchmarking of eight recurrent neural network variants for breath phase and adventitious sound detection on a self-developed open-access lung sound database—HF_Lung_V1," *PLoS One* 16:e0254134, 2021. doi:10.1371/journal.pone.0254134. Trains the breath and lung-sound networks; example recordings are played on the body map.
+- **CODE-15 %** — CC BY 4.0. Ribeiro et al., *CODE-15%: a large scale annotated dataset of 12-lead ECGs*, Zenodo, doi 10.5281/zenodo.4916206. Only each patient's heart rate, age, sex and follow-up are used (`meta/code15_hr.csv.gz`); read from a copy on the Hugging Face Hub (`dronefreak/CODE-15`) because Zenodo is not reachable from the build machine, and checked against the dataset's own ECG labels (`meta/code15_quality.json`).
+- **PhysioNet/CinC 2016, EPHNOGRAM** — ODC-By 1.0; **RespiratoryDatabase@TR** — CC BY 4.0 (see CLAUDE.md, adult external tests).
+- **BodyParts3D** (3D body on the chest maps and the body map, both apps) — BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan. N. Mitsuhashi et al., *Nucleic Acids Res* 37:D782–5, 2009, doi:10.1093/nar/gkn613. `web/data/body3d.json` is a cut and reduced copy under the same licence.
+- **Libraries** (loaded from CDN, pinned): wavesurfer.js 7.12.12 (BSD-3-Clause), Meyda 5.6.3 (MIT), Chart.js 4.6.1 (MIT), three.js 0.187.0 (MIT).
 
 `web/audio` and `web/data` contain derived copies of the CC BY and ODC-By recordings and labels. Keep the attribution when you share the site.
+
+Daily retraining of the disease and longevity models: `python3 pipeline/daily_train.py` (see `docs/DISEASE_GAPS.md` for why disease prediction fails on today's open data).
 
 See `CLAUDE.md` for the architecture and the code map, and `OPEN_WORK.md` for what is not done yet and how to finish it.

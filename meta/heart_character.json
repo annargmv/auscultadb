@@ -1,0 +1,347 @@
+{
+ "generated": "2026-12-27",
+ "seed": 20261228,
+ "rule": {
+  "auc": 0.75,
+  "low": 0.65
+ },
+ "features": [
+  "p",
+  "s1",
+  "s2",
+  "s3",
+  "d1",
+  "d2",
+  "d3",
+  "r50_150",
+  "r150_300",
+  "r300_600",
+  "r600_1000",
+  "sysCentroid",
+  "diaCentroid",
+  "sysFlatness"
+ ],
+ "character": {
+  "loud": {
+   "name": "grade III/VI or louder",
+   "train": [
+    27,
+    107
+   ],
+   "test": [
+    19,
+    71
+   ],
+   "auc": 0.912,
+   "ci": [
+    0.825,
+    0.975
+   ],
+   "networkAlone": 0.893,
+   "pass": true,
+   "correct": [
+    59,
+    71,
+    72.7,
+    90.1
+   ],
+   "sens": [
+    13,
+    19
+   ],
+   "spec": [
+    46,
+    52
+   ]
+  },
+  "holo": {
+   "name": "through all of systole",
+   "train": [
+    60,
+    107
+   ],
+   "test": [
+    41,
+    71
+   ],
+   "auc": 0.653,
+   "ci": [
+    0.518,
+    0.781
+   ],
+   "networkAlone": 0.667,
+   "pass": false,
+   "correct": [
+    46,
+    71,
+    53.2,
+    74.9
+   ],
+   "sens": [
+    25,
+    41
+   ],
+   "spec": [
+    21,
+    30
+   ]
+  },
+  "harsh": {
+   "name": "harsh, not blowing",
+   "train": [
+    62,
+    104
+   ],
+   "test": [
+    34,
+    70
+   ],
+   "auc": 0.633,
+   "ci": [
+    0.496,
+    0.759
+   ],
+   "networkAlone": 0.676,
+   "pass": false,
+   "correct": [
+    41,
+    70,
+    46.9,
+    69.4
+   ],
+   "sens": [
+    18,
+    34
+   ],
+   "spec": [
+    23,
+    36
+   ]
+  },
+  "low": {
+   "name": "low pitch",
+   "train": [
+    53,
+    107
+   ],
+   "test": [
+    34,
+    71
+   ],
+   "auc": 0.932,
+   "ci": [
+    0.87,
+    0.98
+   ],
+   "networkAlone": 0.028,
+   "pass": true,
+   "correct": [
+    60,
+    71,
+    74.3,
+    91.1
+   ],
+   "sens": [
+    31,
+    34
+   ],
+   "spec": [
+    29,
+    37
+   ]
+  }
+ },
+ "loudestValve": {
+  "patients": 57,
+  "right": 30,
+  "pct": 52.6,
+  "ci": [
+   39.9,
+   65.0
+  ],
+  "commonestValvePct": 50.9,
+  "all": [
+   73,
+   138
+  ],
+  "pass": false
+ },
+ "adults": {
+  "adults": 108,
+  "diseased": 87,
+  "recordings": 864,
+  "auc": 0.934,
+  "ci": [
+   0.881,
+   0.976
+  ],
+  "ageAlone": 0.851,
+  "under30": {
+   "n": [
+    21,
+    42
+   ],
+   "auc": 0.916,
+   "ci": [
+    0.8,
+    1.0
+   ]
+  },
+  "confirmed": true,
+  "childrenLevel": 0.5927,
+  "atChildrenLevel": {
+   "found": [
+    83,
+    87
+   ],
+   "falseAlarm": [
+    11,
+    21
+   ]
+  },
+  "byDisease": {
+   "AS alone": {
+    "n": 8,
+    "auc": 0.994,
+    "median": 0.92
+   },
+   "AR alone": {
+    "n": 7,
+    "auc": 0.959,
+    "median": 0.86
+   },
+   "MR alone": {
+    "n": 11,
+    "auc": 0.996,
+    "median": 0.93
+   },
+   "MS alone": {
+    "n": 11,
+    "auc": 0.667,
+    "median": 0.68
+   },
+   "two or more": {
+    "n": 50,
+    "auc": 0.966,
+    "median": 0.91
+   }
+  },
+  "byArea": {
+   "Aor": 0.828,
+   "Pul": 0.884,
+   "Tri": 0.97,
+   "Mit": 0.903
+  },
+  "byPosture": {
+   "sup": 0.921,
+   "sit": 0.921
+  },
+  "loudestArea": {
+   "AS": {
+    "Aor": 1,
+    "Pul": 1,
+    "Tri": 5,
+    "Mit": 1
+   },
+   "AR": {
+    "Aor": 1,
+    "Pul": 0,
+    "Tri": 5,
+    "Mit": 1
+   },
+   "MR": {
+    "Aor": 0,
+    "Pul": 1,
+    "Tri": 6,
+    "Mit": 4
+   },
+   "MS": {
+    "Aor": 3,
+    "Pul": 2,
+    "Tri": 3,
+    "Mit": 3
+   }
+  }
+ },
+ "phase": {
+  "adults": 37,
+  "systolic": 19,
+  "auc": 0.912,
+  "ci": [
+   0.792,
+   0.994
+  ],
+  "systolicMeasured": [
+   18,
+   19
+  ],
+  "diastolicMeasured": [
+   7,
+   18
+  ],
+  "pass": true,
+  "children": {
+   "systolicOnly": [
+    118,
+    132
+   ],
+   "withDiastolic": [
+    2,
+    5
+   ]
+  }
+ },
+ "lesion": {
+  "adults": 87,
+  "rule": "as A",
+  "model": "logistic regression, C = 0.03, 5-fold \u00d7 20",
+  "AS": {
+   "n": [
+    37,
+    87
+   ],
+   "auc": 0.831,
+   "ci": [
+    0.736,
+    0.914
+   ],
+   "pass": true
+  },
+  "AR": {
+   "n": [
+    43,
+    87
+   ],
+   "auc": 0.678,
+   "ci": [
+    0.558,
+    0.786
+   ],
+   "pass": false
+  },
+  "MR": {
+   "n": [
+    38,
+    87
+   ],
+   "auc": 0.771,
+   "ci": [
+    0.667,
+    0.864
+   ],
+   "pass": true
+  },
+  "MS": {
+   "n": [
+    38,
+    87
+   ],
+   "auc": 0.831,
+   "ci": [
+    0.745,
+    0.906
+   ],
+   "pass": true
+  }
+ }
+}

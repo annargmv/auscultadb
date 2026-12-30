@@ -1,0 +1,259 @@
+{
+ "what": "Breath network: breathing rate, breath phases, wheeze and crackles",
+ "generated": "2026-12-27",
+ "seed": 20261227,
+ "data": "HF_Lung_V1 (Hsu et al., PLoS One 2021), CC BY 4.0; external: ICBHI 2017 (analysed only)",
+ "split": {
+  "train": {
+   "recordings": 6340,
+   "days": 100
+  },
+  "dev": {
+   "recordings": 1469,
+   "days": 18
+  },
+  "test": {
+   "recordings": 1956,
+   "days": 39
+  }
+ },
+ "bestEpoch": 21,
+ "dev": {
+  "recordings": 712,
+  "estimators": {
+   "onsets": {
+    "mae": 1.56,
+    "missing": 19
+   },
+   "acf in − out": {
+    "mae": 2.62,
+    "missing": 0
+   },
+   "acf in": {
+    "mae": 2.62,
+    "missing": 0
+   }
+  },
+  "chosen": "onsets",
+  "levels": [
+   {
+    "level": 0.5,
+    "reported": 85.0,
+    "within3": 89.6
+   },
+   {
+    "level": 0.6,
+    "reported": 82.6,
+    "within3": 90.6
+   },
+   {
+    "level": 0.7,
+    "reported": 79.5,
+    "within3": 91.7
+   },
+   {
+    "level": 0.8,
+    "reported": 75.4,
+    "within3": 94.6
+   },
+   {
+    "level": 0.85,
+    "reported": 74.2,
+    "within3": 95.3
+   },
+   {
+    "level": 0.9,
+    "reported": 70.9,
+    "within3": 95.8
+   },
+   {
+    "level": 0.95,
+    "reported": 64.7,
+    "within3": 96.1
+   }
+  ],
+  "level": 0.6
+ },
+ "internal": {
+  "rate": {
+   "recordings": 850,
+   "of": 939,
+   "reportedPct": 90.5,
+   "patients": 36,
+   "mae": 0.6,
+   "bias": 0.17,
+   "loa": [
+    -2.7,
+    3.0
+   ],
+   "within3": 95.6,
+   "icc": 0.932,
+   "iccCi": [
+    0.902,
+    0.956
+   ],
+   "pass": true
+  },
+  "frameAuc": {
+   "in": 0.962,
+   "out": 0.882,
+   "wheeze": 0.834,
+   "crackles": 0.875
+  },
+  "phase": {
+   "in": {
+    "f1": 0.85,
+    "sens": 91.4,
+    "ppv": 79.4,
+    "events": 6872
+   },
+   "out": {
+    "f1": 0.483,
+    "sens": 64.8,
+    "ppv": 38.5,
+    "events": 2748
+   },
+   "pass": true
+  },
+  "recordingAuc": {
+   "wheeze": 0.712,
+   "crackles": 0.703
+  }
+ },
+ "external": {
+  "adults": {
+   "rate": {
+    "recordings": 596,
+    "of": 832,
+    "reportedPct": 71.6,
+    "patients": 73,
+    "mae": 1.85,
+    "bias": 0.25,
+    "loa": [
+     -6.9,
+     7.4
+    ],
+    "within3": 83.4,
+    "icc": 0.818,
+    "iccCi": [
+     0.747,
+     0.87
+    ],
+    "pass": true
+   },
+   "medianReference": 19.2,
+   "withoutCheck": {
+    "recordings": 790,
+    "of": 832,
+    "reportedPct": 95.0,
+    "patients": 76,
+    "mae": 3.99,
+    "bias": 1.73,
+    "loa": [
+     -11.4,
+     14.8
+    ],
+    "within3": 67.0,
+    "icc": 0.573,
+    "iccCi": [
+     0.464,
+     0.663
+    ],
+    "pass": false
+   },
+   "shipped": {
+    "mae": 5.18,
+    "reduction": 3.32,
+    "ci": [
+     2.157,
+     4.655
+    ],
+    "icc": 0.312
+   },
+   "replaces": true
+  },
+  "children": {
+   "rate": {
+    "recordings": 56,
+    "of": 76,
+    "reportedPct": 73.7,
+    "patients": 40,
+    "mae": 4.36,
+    "bias": -2.1,
+    "loa": [
+     -21.4,
+     17.2
+    ],
+    "within3": 76.8,
+    "icc": 0.358,
+    "iccCi": [
+     -0.14,
+     0.865
+    ],
+    "pass": false
+   },
+   "medianReference": 28.8,
+   "withoutCheck": {
+    "recordings": 75,
+    "of": 76,
+    "reportedPct": 98.7,
+    "patients": 49,
+    "mae": 6.9,
+    "bias": -3.88,
+    "loa": [
+     -28.0,
+     20.2
+    ],
+    "within3": 61.3,
+    "icc": 0.334,
+    "iccCi": [
+     0.043,
+     0.704
+    ],
+    "pass": false
+   },
+   "shipped": {
+    "mae": 8.87,
+    "reduction": 4.51,
+    "ci": [
+     1.685,
+     6.961
+    ],
+    "icc": 0.286
+   },
+   "replaces": true
+  }
+ },
+ "sounds": {
+  "cycles": 2715,
+  "patients": 50,
+  "wheeze": {
+   "auc": 0.719,
+   "aucCi": [
+    0.631,
+    0.814
+   ],
+   "current": 0.68,
+   "ci": [
+    -0.037,
+    0.128
+   ],
+   "gain": 0.039,
+   "replaces": false
+  },
+  "crackles": {
+   "auc": 0.566,
+   "aucCi": [
+    0.496,
+    0.668
+   ],
+   "current": 0.611,
+   "ci": [
+    -0.126,
+    0.072
+   ],
+   "gain": -0.045,
+   "replaces": false
+  }
+ }
+}

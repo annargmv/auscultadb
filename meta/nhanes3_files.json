@@ -1,0 +1,22 @@
+{
+ "exam.dat": {
+  "bytes": 195090426,
+  "sha256": "b2eba81d3c4f921a4fafe6847818e27813eab4a3494bcc26f90a6fe3fcc71fec"
+ },
+ "adult.dat": {
+  "bytes": 67107314,
+  "sha256": "32a93a474cbd3bd0dd2ddc82153c47cf0b9f81eda025e255dd251bb5620a3adf"
+ },
+ "exam.sas": {
+  "bytes": 258558,
+  "sha256": "240d4c917c3f437063240dbb038184d8e34e2834c5d2596a3ca389ef6ccb3fe6"
+ },
+ "adult.sas": {
+  "bytes": 130935,
+  "sha256": "b8d61f5bc56590d95220d88058bb054995f3beb7aeb400af88868c2679f73d4c"
+ },
+ "NHANES_III_MORT_2019_PUBLIC.dat": {
+  "bytes": 1663910,
+  "sha256": "224293447dbb8ec9412acf05441ab7d271124a17419dba6cf236ae36d5dd5b98"
+ }
+}

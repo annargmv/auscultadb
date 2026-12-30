@@ -1,0 +1,49 @@
+{
+ "what": "Heart or lung recording, guessed from the sound",
+ "generated": "2026-12-27",
+ "feature": "beats",
+ "threshold": 0.73,
+ "heartIf": "above",
+ "dev": {
+  "heart": 92,
+  "lung": 90,
+  "n": 300,
+  "candidates": [
+   {
+    "feature": "beats",
+    "balanced": 91
+   },
+   {
+    "feature": "low",
+    "balanced": 66
+   },
+   {
+    "feature": "breath",
+    "balanced": 64
+   }
+  ]
+ },
+ "test": {
+  "heart": 76.5,
+  "lung": 93.5,
+  "n": 400,
+  "byDb": [
+   {
+    "db": "CinC 2016",
+    "n": 200,
+    "right": 76.5
+   },
+   {
+    "db": "KAUH",
+    "n": 100,
+    "right": 93
+   },
+   {
+    "db": "RespiratoryDatabase@TR",
+    "n": 100,
+    "right": 94
+   }
+  ]
+ },
+ "used": false
+}

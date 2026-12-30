@@ -53,6 +53,9 @@ pip install -r requirements.txt                  # once (+ ffmpeg on PATH for au
 npm run serve            # http://localhost:8000  (must be http, not file://)
 npm test                 # e2e smoke test (offline: CDN libs served from node_modules)
 npm run test:ahi         # upload flow + AASM apnea scoring: 11/11 inserted pauses AND 0 events on clean breathing
+npm run test:all         # every suite, two browsers at a time (~1.5 min)
+npm run test:data        # the published numbers: current results, no child as adult, flags match levels, no research-only audio
+npm run test:body3d      # 3D chest maps: places, clicking, keyboard, phone, fallback without the library
 npm run test:corsa       # CORSA crackle calibration: recover a known IDW from synthetic crackles
 
 # chronic bronchitis / emphysema (Mendeley 9hdrddjpny) — Discoveries only
@@ -143,8 +146,8 @@ npm run build:discover   # only re-run the statistics from meta/features
     microphone (AKG C417L) 7.39 vs 7.32 y (p 0.81, 32 patients but only 13 held out — **too few to tell**, gain CI −0.60 to +0.52 y;
     the owner's correction 2026-11-17: cite it as uninformative, not as a confirmation). It also stores two PubMed-checked marker references read by the Longevity
     page: Baumert 2019 (PMID 31151958; nocturnal RR ≥ 16/min → all-cause HR 1.18 men / 1.50 women) and Carpenter 1989
-    (PMID 2506967; *reported* wheeze → chronic-bronchitis death MR 10.5). No population study links auscultated crackles to
-    mortality (searched 2026-11-17), so crackles are not listed.
+    (PMID 2506967; *reported* wheeze → chronic-bronchitis death MR 10.5). Crackles heard by a physician are linked to survival by
+    our own NHANES III analysis (2026-12-27, below; recorded there together with wheeze and rhonchi), not by a published study.
 12c. `hrv_discover.py` also writes `hrv.segmenter.refByBand` (RMSSD quartiles per band, finder vs experts, held-out) and
     `ageTrend`: RMSSD rises with age band, ρ 0.31 (p < 0.001, 290 patients, one value each; experts' beats ρ 0.33). Not
     heart-rate adjusted; a reference, not a risk marker. Longevity page shows both (`#lg-icbhiAge`, `#lg-hrvAge`).
@@ -334,7 +337,7 @@ follow-up, and the acoustic age clock has no adult signal (KAUH and ICBHI).
   `validation.json`, `models.json` and `discover.json` — never typed in.
 - **Tooltips**: `GLOSS` holds one clinical definition per term (category, title, text, surface forms). `tipify()` tags
   the first mention of each term per card on every render (MutationObserver on `#view`, debounced); `#tipbox` shows it
-  on hover and keyboard focus; elements with `data-tip` show their own text (sidebar, example buttons).
+  on hover and keyboard focus; elements with `data-tip` show their own text (example buttons).
   Rules: definitions carry **clinical constants only, never dataset counts**; ambiguous words stay out of the surface
   lists (e.g. "baseline" also means "majority baseline", so only "ghost lane" phrasing is tagged); live readouts
   (`.livebox`), inputs, canvases, `.mono` and `[data-notip]` are never tagged.
@@ -349,10 +352,34 @@ No novelty claims ("new", "first", "unique") — they cannot be verified; descri
 "at a glance", "in 30 seconds". Safety statements stay explicit ("not a diagnosis", "failed validation").
 Text colour `--soft` is kept at ≥ 4.5:1 contrast on every background (WCAG 2.2 AA).
 
+## Design of the full app — ECG paper, as in Lite (owner, 2026-12-27)
+Same system as `lite/` (see "AuscultaDB Lite"): pink paper bands for the recording and each page's title, white for evidence, a dark wine
+band closes Home; Barlow / Barlow Semi Condensed; always light. `<h1>` + `.sub` at the top of a page become the paper band by CSS.
+- **Colour roles:** ink = the sound; cobalt `#1c46d6` = the current recording, measured, links; teal `#00866b` = normal / baseline;
+  red `#b8142c` = murmur, warnings, failed. Significant p-values are bold ink (`.sig`), not red. Labels: CAS `#7a35a8`, DAS `#d4621f`,
+  CAS & DAS ink. The set was checked for colour vision (dataviz validator); one pair (cobalt–purple) is close, so every mark also has text.
+- **Player:** `ecgGrid(ws,el,H,min)` draws a true time grid (150 px/s: one large box = 0.2 s; below 90 px/s one box = 1 s, `ECG_TXT`).
+  `laneMark` puts the detector's findings against the baseline in a lane above the sound and the expert's labels below (both on by default).
+  Site buttons `.siteBtn` sit above the player. The spectrogram and live waterfall share `SPEC_MAP`.
+- **Home strip** (`homePick`, `homeStrip`): the SPRSound recording with the most physician marks that include both crackles and wheeze —
+  chosen from the physicians' marks, not from the detector's success. Its upper marks are the detector's class for the *same* stretch
+  (`expertCompare`), not the findings against the baseline that the patient page shows. "Open this patient" opens the same recording.
+- `phaseTxt` / `detailTxt` clean the display of stored findings whose breath phase was not measured ("unassigned — expiration",
+  "mostly ."); the stored data and the analysis code are unchanged, so nothing had to be recomputed and `lite/engine.js` still matches.
+- Sentences corrected because newer results made them wrong: apnea scoring *has* been checked against sleep studies (it under-counts), adult
+  heart rate *has* been validated, the Datasets page no longer says the thresholds were not fitted to SPRSound, and it now lists the five
+  databases used for validation only (rule 3).
+
+- **Interval plots (merged from `main` 2026-12-29):** `ivCfg` is the one chart form for "estimate and 95 % interval per row, optional reference line": subgroups on
+  Validation (`forestChart`), AUC per class on Analyze (`drawAucChart`), HeAR minus our model on Discoveries (`hearDiffChart`, coloured by the stored verdict).
+  `ptpChart` draws the probability after a result from LR+ and LR−. `gapLine` = accuracy minus always answering the commonest class; it is blue only if the whole gate
+  passed, and says "about as often right" when the baseline lies inside the 95 % interval. `sevTable` shades the apnea severity table and writes its sentence from the
+  counts, including that 9 of the 10 patients are severe and so could only be misread as milder.
+
 ## No invented content
 There are no treating doctors in the open data, so none are shown. The former Doctors page is **Recording sites**
 (route `#doctors` kept): the three real institutions/devices, with every count, age range, release and diagnosis
-computed from the loaded index. Footer, sidebar data stamp ("data built … UTC · n min ago", from `index.json`
+computed from the loaded index. Footer and its data stamp ("data built … UTC · n min ago", from `index.json`
 `version`) and the patient-list summary are generated from the data. Don't reintroduce typed-in counts.
 
 ## Code map (web/index.html)
@@ -376,7 +403,7 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
   - `cachedFetch` (Cache Storage `auscultadb-<version>`), `getDetail` (shards), `fetchAudioBytes` (bundles);
   - `loadRealDataset` (l.~734), `ensureSite` (l.~757);
   - `isPre(p)` = precomputed dataset patient (sources `sprsound`, `kauh`); `SRC_META` = per-source credit and citation.
-- §6 views: `renderAnalyze` / `runAnalyze` / `modelCard` / `modelProba` (Analyze page), `renderValidation` (Validation page, `reportCard` / `mlCard`, CI charts), `renderLongevity` (Longevity page; reuses `ageCard` / `ageCharts`); app shell = fixed dark sidebar (`header`, collapses to a top bar < 900 px; neutral ink chrome so data colours stand out), patient list (filters `LF`, `AGE_GROUPS`), patient page (`.ptgrid`), `chestMapCard` / `kauhMapCard`, `fillHrAge` (CirCor heart rate for age), recording sites (`renderDoctors`), `ageCard`/`ageCharts` (Discoveries 16), `renderDiscover` (`DISCOVER_MAP` l.~1434), `renderDatasets` (l.~1583).
+- §6 views: `renderAnalyze` / `runAnalyze` / `modelCard` / `modelProba` (Analyze page), `renderValidation` (Validation page, `reportCard` / `mlCard`, CI charts), `renderLongevity` (Longevity page; reuses `ageCard` / `ageCharts`); app shell = sticky top bar (`header`, `#navToggle` menu < 900 px; see "Design of the full app"), patient list (filters `LF`, `AGE_GROUPS`), patient page (`.ptgrid`), `chestMapCard` / `kauhMapCard`, `fillHrAge` (CirCor heart rate for age), recording sites (`renderDoctors`), `ageCard`/`ageCharts` (Discoveries 16), `renderDiscover` (`DISCOVER_MAP` l.~1434), `renderDatasets` (l.~1583).
 - §7 live player: wavesurfer.js 7.12.12 (Regions, Spectrogram, Timeline, Minimap) plus AnalyserNode panels.
 - §8 flow / apnea:
   - `computeFlow` / `scoreFlow` implement the AASM rules: apnea ≥90 % drop, hypopnea ≥30 % drop, each against the 2 preceding breaths;
@@ -388,7 +415,7 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
     confidence from flow evidence alone, since there is no SpO2 or arousal channel. All descriptive:
     the apnea/hypopnea decision and the AHI are unchanged. Obstructive vs central differ in exactly
     these shapes but **cannot be separated from breath sound**, so nothing is ever labelled as either.
-- CDN libraries, pinned: wavesurfer.js 7.12.12 (unpkg), Meyda 5.6.3 and Chart.js 4.6.1 (jsDelivr). The same versions are in package.json, for offline tests.
+- CDN libraries, pinned: wavesurfer.js 7.12.12 (unpkg), Meyda 5.6.3, Chart.js 4.6.1 and three.js 0.187.0 (jsDelivr; the version is in `web/body3d.js`). The same versions are in package.json, for offline tests.
 
 ## Datasets
 | Dataset | Status | Licence | Notes |
@@ -400,7 +427,16 @@ computed from the loaded index. Footer, sidebar data stamp ("data built … UTC 
 | PSG-Audio (Korompili et al., Sci Data 2021; Science Data Bank 10.11922/sciencedb.00345) | in use: Discoveries 12 only, **pilot of 10 patients / 44 h** | CC BY 4.0 (HF mirror card + scidb page) | 212 adults, Athens sleep lab, PSG scored by technician + physician; tracheal contact mic + ambient mic at 48 kHz in hourly EDF (V3), `.rml` events + **UserStaging** (ignore MachineStaging). Read from the partial HF mirror `dust-systems/psg-audio` (the scidb FTP logins are time-limited). File names literally contain `%5B001%5D` — escape `%` in URLs. **Audio never goes to `web/`** (overnight audio can hold speech) |
 | PhysioNet overnight / sleep sets | wanted | varies | Still useful for healthy sleepers and children — PSG-Audio is ~89 % severe OSA, adults only |
 | ICBHI 2017 | **in use: analysed only** (Analyze models + `resp_icbhi` / `icbhi_models` reports); via a GitHub copy, see the ICBHI section | research only | 126 patients, 4 devices, per-cycle crackle/wheeze labels. Never republish its audio. Lifespan curve (Discoveries 10) not yet redone with it |
-| HF_Lung | optional | V1_IP CC BY-NC | |
+| CODE-15 % (Ribeiro et al., Zenodo 4916206) | in use: heart rate vs mortality, replication of the NHANES model | CC BY 4.0 | 233,228 patients with follow-up, Brazil; first ECG per patient; read from an unofficial HF copy, quality rule in `meta/code15_quality.json`; only the derived table `meta/code15_hr.csv.gz` is kept |
+| PhysioNet/CinC 2016 | in use: adult external test (murmur network, HR vs ECG); 3 recordings in the lean brief | ODC-By 1.0 | 3,240 recordings, 6 databases, 2 kHz, abnormal/normal labels; set a has ECG. Zip sha256 in meta/cinc2016_validation.json |
+| EPHNOGRAM 1.0.0 | in use: adult HR/HRV vs research-grade ECG, 14 resting records | ODC-By 1.0 | 8 kHz PCG + ECG, healthy men 23–29; checksums verified (SHA256SUMS.txt); analysis only |
+| RespiratoryDatabase@TR | in use: COPD severity test; 1 recording in the lean brief | CC BY 4.0 | 42 COPD adults GOLD 0–4, 12 channels, 4 kHz, Littmann 3200 |
+| HF_Lung_V1 (Hsu et al., PLoS One 2021, doi 10.1371/journal.pone.0254134) | in use: trains and internally tests the breath and lung-sound networks; example clips on the body map | **CC BY 4.0** (only the V1_IP extension is CC BY-NC, not used) | 9,765 clips of 15 s, 279 adult patients, inhalation / exhalation / added sounds marked by hand; gitlab.com/techsupportHF/HF_Lung_V1 → `raw/hf_lung`. Files of one day are likely one patient: split by day |
+| BMD-HS (Ali et al. 2026, doi 10.1016/j.cmpbup.2026.100237) | in use: adult test of the murmur network and murmur timing | **CC BY-NC-ND 4.0 — analysis only**: no audio, no weights trained on it | github.com/sani002/BMD-HS-Dataset → `raw/bmdhs`; 108 adults, 87 with valve disease, 4 areas × 2 postures; all 21 healthy adults are 20–29 y |
+| NHANES III 1988–94 + NCHS linked mortality 2019 | in use: physician-heard findings and survival | public domain (cite NCHS) | `nhanes3_auscult.py`; raw in `raw/nhanes3`, sha256 in `meta/nhanes3_files.json` |
+| BodyParts3D 3.0 (Mitsuhashi 2009, doi 10.1093/nar/gkn613) | in use: the 3D body on the chest maps and the body map, both apps | CC BY-SA 2.1 Japan | not sound data; one man, MRI completed by illustrators; `meta/body3d_sources.json` |
+| (models) Gemma 4 E4B, MedGemma 2 4B | zero-shot murmur test (`audio_llm_probe.py`) | Apache-2.0 / HAI-DEF terms | weights from the HF Hub, not data; see "Hugging Face models" |
+| NHANES 1999–2012 + NCHS Linked Mortality (2019) | in use: lite Longevity model | public domain (US government; cite NCHS) | pulse, self-reported wheeze, BMI, smoking; `nhanes_prep.py` |
 
 ## Known limitations and what is blocked
 
@@ -485,7 +521,7 @@ arousal channel exists; Levine I–VI used properly.
    now suppresses both and says why. Guarded by two e2e checks.
 
 **Open, documented, not fixed**
-3. **The breathing-rate estimator is biased and it is not a disease effect.** KAUH healthy adults
+3. *(Closed for adults on new recordings 2026-12-27: breath network. Still true for the stored rates and for children.)* **The breathing-rate estimator is biased and it is not a disease effect.** KAUH healthy adults
    measure 25.6 /min (tachypnoeic; normal is 12–20) against 13.8 /min in CB/emphysema — backwards,
    since COPD raises rate. Not a recording-length artefact: rate does not track duration
    (ρ = −0.08, p = 0.19) and the gap survives inside the overlapping 9.8–27.9 s band (p = 0.0065).
@@ -555,8 +591,9 @@ The notes below are the history behind tasks 1–8; tasks 1 (murmur) and 3 (HeAR
 - The artifact hosts at most **512 files**.
 - One publish call takes **≤256 paths** (files + removals) and **≤64 MB**.
 - Only text and HTML/JSON extensions are served (no `.bin`, no `.mp3`), which is why audio is base64 JSON and the analysis is sharded.
-- Current artifact: claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (published 2026-11-16 from `web/`; now 477 files after the CirCor
-  re-shard: page, 53 data files, 423 audio bundles; publish in batches of ≤ 58 MB). After a re-shard, remove the old shard
+- Current artifacts (both private to the owner, updated 2026-12-27; both = commit 8863fac): Lite claude.ai/artifact/NjGsfrdGFBHsoeDCzKTUwq
+  (28 files, from `lite/`) and the full app claude.ai/artifact/AwfP2h99UAWWWchAJFhjUW (from `web/`; 488 files after the CirCor
+  re-shard: page, 53 data files, 423 audio bundles; compare sha256 with the live list and send only what differs). After a re-shard, remove the old shard
   paths that no longer exist in the same publish.
 - Older artifact claude.ai/artifact/JawqvH3vX7cXXqbo94SXDB (slug `8e68b339-2080-481b-822f-6581919abf92`) holds a
   pre-CirCor build from before the first commit; it is stale and was left untouched.
@@ -571,6 +608,223 @@ findings attributed to the right site. **12 drafts: numbers always traceable, bu
 **Owner's decision 2026-11-19: fixed template instead** — `writtenSummary(p)` (patient page, "Written summary" card): every
 site's precomputed findings in fixed sentences, stored values unrounded, cardiac findings only on heart recordings, "not a
 diagnosis". Same checks, same 12 patients: template 12/12, MedGemma 9/12 (`pipeline/summary_export.js` → `--template`).
+
+## Hugging Face models — shared loader and the zero-shot audio test (owner, 2026-12-09)
+- **`pipeline/hf_models.py`** is the one place that knows the Hub models: `REGISTRY` (hear, medgemma1_4b, gemma4_e4b,
+  medgemma2_e4b — repo, licence, which script uses it), `access(key)` (downloadable now, or "terms not accepted" with the page
+  to accept them), `token()` (`HF_TOKEN`, default `proxy-injected`) and `load(key)` (bf16, memory-mapped by transformers 5;
+  `offload=True` uses accelerate disk offload, ~20× slower for generation — not the default). `npm run hf:check` prints the table.
+  `hear_embed.py` and `medgemma_draft.py` take their repo id and token from it. No HF model runs in the pages.
+- No hosted inference provider serves these models (checked 2026-12-09: empty `inferenceProviderMapping`), so they run in the
+  pipeline. Gemma 4 / MedGemma 2 E4B are 8.0 B parameters (16 GB bf16) on a 15 GB machine: memory-mapped they load in ~2 s and
+  stay at ~10.4 GB resident — 5.25 GB of the file is a per-layer lookup table (`embed_tokens_per_layer`) of which each word reads
+  a few rows. One forward pass (probe) ~6 s; transcription ~5 s; a 100-token JSON answer ~27 s on 4 CPUs.
+- **`pipeline/audio_llm_probe.py`** (rules in its header, fixed before the run): CirCor held-out patients (heart_murmur
+  `testPids`), one valve per patient, 60 murmur + 60 normal drawn with seed 20261209; 16 kHz, ≤ 30 s; fixed prompt; score =
+  P("Yes") / (P("Yes") + P("No")); compared with the murmur network on the same recordings → `meta/audio_llm_probe.json`.
+  **Gemma 4 E4B (no medical training): AUC 0.551 (0.448–0.654) — not above chance; network 0.849 on the same 120;
+  ΔAUC −0.298 (−0.404 to −0.184).** It said "No" to 74 of 120.
+- **MedGemma 2 4B (`google/medgemma-2-E4B-it`)**: its audio training is medical *speech* (dictations, clinician–patient
+  conversations), not auscultation. Access confirmed and run 2026-12-27 on the same 120 recordings: **AUC 0.493 (0.389–0.597) — chance;
+  ΔAUC vs the network −0.356 (−0.479 to −0.229).** It did not follow "Answer Yes or No": its most likely first word was "Based" every time,
+  so the score is only the relative weight of Yes and No. Hearing a murmur stays the network's job.
+- **Speech-to-notes (owner, 2026-12-09)** — the clinician listens and *says* what they hear; the model turns speech into
+  fields; hearing the murmur stays with the network. `python3 pipeline/dictation.py NOTE.wav [--recording HEART.wav]`:
+  transcribe (model-card prompt) → extract a fixed field set (murmur, timing, grade, location, pitch, quality, lungs, wheeze,
+  crackles, heart rate) from the transcript → **`verify()` in code: a value survives only if the transcript's words support it**
+  (negations handled per clause — "no murmur" is never "murmur present"; an absent murmur carries no timing/grade/location) →
+  with `--recording`, the murmur network via `pipeline/murmur_score.js` (lite engine in headless Chromium = the pages' number;
+  checked equal to the Python reference on 2 CirCor recordings) and agreement/disagreement in words. Default model MedGemma 2;
+  falls back to Gemma 4 E4B (says so) while its terms are not accepted. Dictation audio stays local, never in web/ or lite/.
+  `npm run test:dictation` = the safety rules without a model (10 checks).
+- **Test (`pipeline/dictation_eval.py`, rules in its header, fixed before the run)**: 40 notes written from the CirCor experts'
+  real annotations of 20 murmur + 20 normal held-out patients, wording variants drawn with seed 20261209, **spoken by a synthetic
+  voice** (Piper en_US-lessac-medium; piper-tts 1.9.0 is GPL-3.0 and the voice's training set is the Blizzard 2013 Lessac licence —
+  test only, never published; install `pip install piper-tts==1.9.0` and the voice from `rhasspy/piper-voices` into build/tts).
+  **Gemma 4 E4B: passed the pre-set rule** — murmur present/absent 40/40; 0 of 272 filled fields wrong after the word check;
+  word error rate 1.2 % (number words = digits). Before the check the model filled 5 wrong fields (1.8 %) and invented
+  "wheeze absent" / "crackles absent" in 26 of 40 notes — all removed. Misses: grade 2, location 3 ("left upper sternal border"
+  not mapped to pulmonic), pitch 2 ("low" heard as "slow"), timing 1 ("holosystolic" heard as "house asthmalic").
+  **A clean synthetic voice and fixed phrasing make this optimistic** — real dictations (accents, ward noise, free wording) are
+  the missing test. → `meta/dictation_eval.json`. 
+  **MedGemma 2 4B (2026-12-27, same 40 notes): passed too** — murmur present/absent 40/40; 0 of 273 filled fields wrong after the word
+  check; word error rate 2.2 %. No measurable advantage over Gemma 4 (0 of 272, 1.2 %). Before the check: 6 wrong fields, and "wheeze absent" /
+  "crackles absent" invented in 39 of 40 notes — the check removed all of them. Two of the 6 were grades: "three over six" was heard as
+  "free over six" and the model wrote II/VI, so **never use its fields without `verify()`**. Misses: location 4 ("left upper sternal border"
+  not mapped to pulmonic), grade 2, quality 1. Do not tune the location wording on these 40 notes and re-report them.
+- Python packages live in a virtual environment (`python3 -m venv .venv`): Debian's system pip cannot build `autograd-gamma`
+  (lifelines). The processor needs `torchvision`; large-model offload needs `accelerate` (both pinned in requirements.txt).
+
+## Adult external tests and the lean clinical brief (2026-11-21)
+Three new open adult sets, licences checked, raw data on the private remote (`raw/cinc2016`, `raw/respdbtr`, `raw/ephnogram`).
+All tests run the page's FROZEN code; rules are in each script's header and were fixed before the run (`npm run validate:adults`).
+- **PhysioNet/CinC 2016** (ODC-By; Liu et al., Physiol Meas 2016, doi 10.1088/0967-3334/37/12/2181; 3,240 recordings, 6 adult
+  databases, label = abnormal vs normal) — `cinc_run.js` → `cinc_validate.py` → `meta/cinc2016_validation.json`.
+  Murmur network within database: a (valve prolapse, benign murmurs) AUC 0.687 (0.634–0.741);
+  c (echo AS/MR, ~75 y, n 31) 1.0; b 0.75; e 0.743; d 0.553; f 0.531.
+  **Pre-set rule (CI lower bound > 0.70 in both a and c) not met.** The children's flag level does not transfer: set a sens
+  20.5 %, set f spec 0.0 % — per-stethoscope calibration needed. Heart rate vs set a's ECG: ICC 0.328 (fails), mostly
+  where gqrs gives implausible resting ECG rates (104–157 bpm with heart sounds at 52–80) — not proven, so it stays a fail.
+- **EPHNOGRAM** (ODC-By; PhysioNet doi 10.13026/tjtq-5911; research-grade ECG + PCG, healthy men 23–29) — 14 resting records
+  (ECG "Good", PCG not saturated), 30-s windows — `eph_validate.py prep` → `eph_run.js` → `eph_validate.py` → `meta/eph_validation.json`.
+  Heart rate: bias -0.5 bpm, LoA -10.3 to 9.3, **ICC 0.798 → misses the pre-set 0.90**; per session (median of
+  windows, 14 records) ICC 0.999, LoA -1.2 to 0.9 bpm (reported beside, not the pre-set unit). RMSSD ICC 0.734,
+  bias 8.8 ms → **fails** (rule 0.75). Adult HRV is not shown anywhere.
+- **RespiratoryDatabase@TR** (CC BY 4.0; Mendeley 10.17632/p9z4h98s6j.2; 42 COPD adults GOLD 0–4, 12 channels, Littmann 3200)
+  — `respdbtr_run.js` → `respdbtr_validate.py` → `meta/respdbtr_validation.json`. Breath-sound model's abnormal probability
+  vs GOLD: ρ 0.105 (CI -0.194 to 0.395, p 0.51) → **does not track severity**. The ICBHI cycle model
+  flags wheeze in 60–80 % of cycles at every stage (not calibrated for this stethoscope).
+- **Lean clinical brief `lean/`** (owner, 2026-11-21: a short version for a clinician audience, the full site kept):
+  `python3 pipeline/lean_build.py` → `lean/data/brief.json` + 10 audio bundles; `npm run test:lean`. Only skills that at least
+  mostly work, each output with its own validation line; batch of 10 drawn at random per group (seed 20261121) before
+  looking at outputs; conclusions and the two charts (adult HR vs ECG, adult murmur AUC per database) computed from the
+  result files. EPHNOGRAM audio is not in the brief (analysis only). Published as its own artifact, separate from web/.
+
+## Disease atlas, longevity model, daily retraining (owner, 2026-11-23) — lite app pages "Which disease?" and "Longevity"
+- **Lite player annotations**: `annotate()` in `lite/index.html` draws what is heard as wavesurfer regions, computed in the browser
+  by the engine — S1/S2 (learned beat finder path), murmur-like windows (network ≥ its flag level), inspiration/expiration
+  (`analyzeSignal` cycles), wheeze (tonal segments < 0.3 s apart joined, median pitch). Toggle per layer; labels only on regions
+  ≥ 4 % of the clip.
+- **`pipeline/disease_train.py` → `meta/disease_model.json`**: children (SPRSound, ICBHI children) and adults (KAUH mode D, ICBHI
+  adults, CB/emphysema, RespiratoryDatabase@TR GOLD ≥ 1), 9 recordingFeatures averaged per patient, gradient boosting, patient-grouped
+  5-fold CV, baselines database-only / age-only, leave-one-database-out. Rules in the header, fixed before the first run.
+  **Result: fails in both** — children macro 0.63 (< 0.70, LODO at chance); adults 0.84 but database-only 0.87 (it learns the
+  collection). *Corrected 2026-12-26:* the earlier "age-only 0.85" was an artefact — two COPD-only databases have no ages, so
+  "age missing" was a label. Age is now scored on patients with a recorded age (adults 186: age 0.63, sound 0.70, database 0.68;
+  `baselines.knownAge`), and the two KAUH subjects under 18 are out of the adult model. Gap analysis with PubMed refs: `docs/DISEASE_GAPS.md`.
+  Never present its output as a diagnosis.
+- **`pipeline/nhanes_prep.py` → `meta/nhanes_cohort.csv`** (NHANES 1999–2018 DEMO/BPX/BMX/SMQ/RDQ + NCHS linked mortality to 2019,
+  public domain; raw in `raw/nhanes`, sha256 in `meta/nhanes_files.json`). **`pipeline/longevity_train.py` → `meta/longevity_model.json`**:
+  ages 40–79, train 1999–2006 / test 2007–2012, Cox(age, sex, resting HR/10, wheeze, BMI, smoking) vs age+sex and vs gradient
+  boosting. Test C 0.764 vs 0.735 (ΔC +0.029, CI 0.023–0.035); GB worse (−0.010) → Cox deployed. HR per 10 bpm 1.17, wheeze 1.46.
+  Top risk decile over-predicted (24 % vs 18 %). The page's `coxRisk` reproduces lifelines (`cox.check`, e2e). Improvement
+  scenarios = Reimers 2018 (PMID 30513777) exercise effects −3.3 / −5.8 bpm; association carried through the model, not a trial
+  effect. No improvement is predicted for wheeze (no trial gives one). Survey weights not used.
+- **Literature on these pages (owner, 2026-11-23): articles from the last year only** (Nov 2025 – Nov 2026, PubMed-checked,
+  `REFS` in disease_train.py, `refs` in longevity_train.py, text in `docs/DISEASE_GAPS.md`). One exception, labelled on the page:
+  Reimers 2018, because it is the only meta-analysis giving the exercise effect in beats/min. Chen 2026 (Open Heart) replicates
+  HR 1.17 per 10 bpm; Yu 2026 (Heart Lung) finds the asthma–wheeze cluster not linked with mortality after full adjustment — the
+  Longevity limits say so. Dataset papers stay in README as licence attribution.
+- **`pipeline/daily_train.py`**: input sha256 → disease_train → longevity_train → `meta/daily/<date>.json` (summary, comparison with
+  the previous day; exits 2 if metrics move while inputs did not) → lite_build. `--refresh-nhanes` re-downloads from CDC,
+  `--remote` uploads `meta/daily` to the private store. It never adds a database (licence check is a person's job), never
+  changes a pass rule, never publishes or pushes.
+
+## AuscultaDB Lite `lite/` (owner, 2026-11-22) — the app, lighter, for a clinician audience
+Same shell as the full app, nine pages (Body map: see "The whole examination"): Home (validated measurements), Batch of 10 (the brief's pre-registered batch),
+patient pages (player with S1/S2, or the stretches where a lung sound passed its flag level, marked "wheeze?"; crackle marks only in children; each finding with its validation line), Analyze (only
+validated models: murmur network, heart rate, HRV for children/adolescents, wheeze), Conclusions (data-driven, 2 charts),
+Which disease? (failed models, shown as such), Longevity, Data and methods. `lite/engine.js` is the full app's analysis code copied function by function by `pipeline/lite_engine.js`
+(headless Chromium, Function.prototype.toString, transitive closure) — rerun it after any analysis change; `npm run test:lite`
+checks engine = full app on an original WAV (murmur probability identical) and Analyze vs stored results on the MP3 copies.
+Build: `npm run build:lite` (lean_build → lite_engine → lite_build → test). Published as its own artifact; web/ unchanged.
+**Design (owner asked for a new one, 2026-12-26): ECG paper, always light.** Top bar instead of the sidebar; full-width bands, no cards:
+pink paper = the recording and each page's title, white = evidence, one dark wine band closes a page. Barlow / Barlow Semi Condensed.
+Colour roles: ink = the sound, cobalt = measured and links, red = S1 and "flagged"; `--s2`/`--s3` are the other chart series (checked for
+colour vision with cobalt). `makePlayer` draws the strip: wavesurfer waveform on a grid that is a true time scale (`PAPER` = 150 px/s, so
+one 30-px box = 0.2 s as on ECG paper; "Whole recording" switches to 1-s lines and says so). Marks sit in lanes (`drawMarks`): bars above =
+murmur-like / wheeze, tints = S1/S2, bars below = breath phases. `pipeline/lite_strips.js` → `lite/data/strips.json` (outlines and marks of
+the ten recordings, from the page's own `annotate`) feeds the Home strip and the batch list; rerun it after an engine change — `test:lite`
+compares it with the live marks. Home opens its strip at the longest run of regular beats (`regularStart`) and says so.
+**Inhalation marks come from the breath network (F1 0.85) and are on; exhalation is hidden until ticked and labelled "not validated"** (F1 0.48).
+**Longevity page is adults only (owner, 2026-12-10)**: `isAdult(c)` drops CirCor age bands and anyone under 18 (KAUH D101, 12 y)
+from every count; the page says how many batch recordings were left out. "Adult data available for longevity" table, built from
+lite.json: only NHANES and CODE-15 % have survival follow-up; none of the 6 open adult recording sets has — a sound-based longevity
+model cannot be trained yet. KAUH adults counted from `meta/kauh_cohort.json` (110 of 112 are ≥ 18; `adultCounts` in lite.json).
+
+## Full review (2026-12-26) — what was corrected, what was added
+Rules for every test below were written in the script header before its run. `npm run test:all` runs every suite (two browsers at a
+time, ~1.5 min); `npm run test:data` checks the published numbers themselves; CI runs all suites, one job each.
+**Errors found and corrected**
+- "Age alone 0.85" in the adult disease model was "age missing = COPD database" (see the disease section). KAUH_D101 (12 y) was shown
+  as an adult in Lite and the brief. Wheeze percentage and flag were computed on different quantities (now both `p[1]`).
+- An AUC of exactly 1.0 had a zero-width interval: `auc_ci` now uses Newcombe's score interval there (set c, n 31: 0.818–1.0). CinC sets
+  a and b have several recordings per patient: intervals are now patient bootstraps.
+- CinC sets c and e: the abnormal group is decades older; **age alone gives AUC 1.0 and 0.984** — say so beside those results.
+- A diastolic murmur (CirCor 85119) had an empty expert description: only the systolic fields were read.
+**Adult heart rate — `pipeline/cinc_spec.js` → `pipeline/beats_validate.py` → `meta/beats_adult_validation.json`**
+- Frozen beat finder on 2,754 adult recordings against PhysioNet's hand-corrected S1 marks (`raw/cinc2016/annotations`): S1 found 95.0 %,
+  PPV 94.5 %; HR ICC 0.902. **Quality check** `reliableHr()` (page and lite): a rate is reported only if ≥ 80 % of beat intervals lie
+  within 20 % of the median (`HR_CLEAN_MIN`; level chosen on CirCor children, applied to adults once): 80.9 % reported, ICC **0.993**, 99.6 % within
+  5 bpm; against set a's ECG where two R-peak detectors agree (161 recordings) limits −0.7 to 0.8 bpm. Set f fails on its own (0.743).
+- The earlier failure (ICC 0.328, `cinc_validate.py`) stays on record: one R-peak detector, no check. **Adult RMSSD still fails** (0.64, 0.734).
+**Heart rate and death in a second country — `code15_prep.py` → `code15_validate.py` → `meta/code15_validation.json`**
+- CODE-15 % (CC BY 4.0; zenodo.org is blocked here, so the unofficial HF copy `dronefreak/CODE-15` is read; only heart rate, age, sex and
+  follow-up are kept, no exam or patient numbers). NHANES-fitted Cox, frozen, on 134,528 Brazilians aged 40–79, 5,169 deaths: C 0.707 →
+  0.727 with heart rate; HR per 10 bpm 1.25 (1.23–1.27) vs 1.21 in NHANES, both adjusted for age and sex only. **Replicates.** The absolute
+  risk does not transfer (top tenth 15 % predicted, 9 % observed). Never present it as proof that lowering heart rate helps.
+**Adult murmur network — `pipeline/train_adult.py` → `meta/adult_network.json` (~11 min)**
+- Warm start from the children's network, leave-one-database-out over CinC a–f plus CirCor training patients. **Not adopted**: mean AUC 0.705 vs
+  0.711 for the children's network (Δ −0.006, CI −0.034 to 0.023; set e fell from 0.743 to 0.550). Do not retune on these six sets.
+- Flag level per stethoscope (split-conformal, `calibLevel`, lite Analyze "Set the murmur flag level for your stethoscope"): from 20 normal recordings
+  91–92 % of normal hearts stay unflagged in sets b, e, f, but only 18–38 % of abnormal ones are flagged. It limits false alarms; it does
+  not rule disease out. Lite shows no murmur flag for adults until a level is set.
+Validation page reports: `hr_adult`, `hr_mortality`, `murmur_adult`.
+
+## Physician's round (2026-12-27) — from what is heard to survival
+Asked for by the owner: act as a pulmonologist / longevity physician with a batch of recordings, fix contradictions, fill gaps.
+- **`pipeline/nhanes3_auscult.py` → `meta/nhanes3_auscultation.json`** (rules in its header, written before any outcome was looked at; the personal
+  curve was added after the first run and says so). 7,923 US adults 40–79 examined by 13 physicians, 4,812 deaths, median 28.1 y. Hazard ratio for
+  death, fully adjusted: added lung sounds 1.40 (1.19–1.65), decreased breath sounds 1.49 (1.31–1.69), systolic murmur 1.28 (1.12–1.47; grade I–II
+  1.11 n.s., III+ 1.69), diastolic 2.21 (n 24), irregular pulse 1.45. **With FEV1 and FEV1/FVC in the model added sounds fall to 1.19 (0.99–1.43)** →
+  the next test is spirometry: obstruction in 59 % with a lung finding vs 20 % without, 53 % of those never told. Added C-index only 0.004.
+  It is about findings **a physician heard**: never attach it to a computed flag, and say "association".
+- **`pipeline/hf_spec.js` → `pipeline/train_breath.py` → `web/data/breath.json`, `meta/breath_validation.json`** (HF_Lung_V1, dilated 1-D network). External
+  test on ICBHI adults: breathing rate ICC 0.818 (0.747–0.870), 83 % within 3/min, 72 % of recordings reported (`breathRate().reported`) → **passed,
+  replaces the earlier estimator for adults on new recordings** (`rrOf` in the page). **Children failed (ICC 0.358) → not shown as valid.** Inhalation F1 0.85
+  → marks on; exhalation F1 0.48 → "not validated", off, no I:E ratio. Its wheeze / crackle outputs did not beat the current models → unused.
+  Stored `rr` of the browsable patients is still the old estimate. Page = PyTorch: `meta/breath_parity.json` in `test:lite`.
+- **`pipeline/kind_check.js`**: guessing heart vs lung from the sound failed its rule (hearts 76.5 %) → the page asks (file name, list or one choice).
+- **Lite `#analyze` = "Your patients"**: many files, a folder, optional CSV (file, patient, age, sex, smoking, bmi, type) → `measure()` → work list in order of
+  attention (`firstStep`) → card: listen, **"What do you hear?"** (nothing pre-ticked; results hidden first for the examples), then survival curve for a
+  person like this one (`personCurve`, ages 40–79), next test with its yield, what can change, note to copy. Examples show the stored results of the original
+  files (`useStored`), because an MP3 copy moved two values across the flag level.
+- **Contradictions fixed:** adult murmurs were flagged with the children's level on the batch page (now "no flag level for adults"); wheeze "14 %, not
+  flagged" at a flag level of 14 % (now one decimal when they would look equal); 2 kHz WAV files were rejected (browser limit; `decodeToSR` falls back to
+  `parseWav`); "pleural friction rub" is now "creaking sound (rub-like, not validated)": no dataset labels rubs and none of the 124 marks matches a physician.
+
+## The whole examination (2026-12-27) — more sounds by name, body map, critical review
+The owner's request: more than crackles and wheeze, where on the body each sound is heard and how it sounds, and a physician's critical review.
+Rules in each script header, written before its first run. `npm run build:sounds` (training ~25 min on 4 CPUs), then `npm run build:map`, then `npm run build:lite`.
+- **Lung sounds by name — `pipeline/sound_spec.js` → `train_sounds.py prep|train|test` → `meta/sounds_validation.json`, `web/data/sounds.json`.**
+  One network, six outputs (crackles, fine, coarse, wheeze, rhonchi, stridor), SPRSound + HF_Lung_V1. Reported only with AUC ≥ 0.80 and lower limit ≥ 0.70 on held-out patients.
+  Children: **coarse crackles 0.900, wheeze 0.816, rhonchi 0.961 pass; crackles 0.759, fine 0.741, stridor 0.808 (0.678–0.878, 6 children) do not.**
+  Adults: **only rhonchi pass (0.802)**; wheeze 0.644, crackles 0.609, stridor 0.572 do not. Other hospitals, wheeze and rhonchi together: KAUH 0.80, ICBHI 0.69 → not confirmed.
+  It replaces the earlier model only for continuous sounds in children (+0.121, CI 0.065–0.185).
+  **Rare sounds give mostly false alarms:** of the children's recordings flagged, 7 % had coarse crackles, 10 % rhonchi, 28 % wheeze. So the pages say "listen for this", never
+  "detected", and marks carry a question mark. The held-out sets are now used: a second attempt needs new patients or must be reported as a second look.
+- **Stridor (2026-12-27, asked by the owner)** is visible but never detected: Home table "Lung sounds by name" (`homeSounds`), `#patients-stridor` (filter `LF.snd`,
+  `SND`, `marked`: 4 browsable children), `#map-children-p1-stridor` (`Atlas.fromHash`), an Analyze example and a "by your ear" row. `train_sounds.py stridor` (`heard_as`, descriptive,
+  added after the test) measures the danger: **of 31 children's recordings with stridor, 23 are flagged as wheeze or rhonchi** (adults: 40 of 265 as rhonchi), so every wheeze / rhonchi flag
+  says "it can also be stridor". The older detector's family name is now "wheeze, rhonchi or stridor"; expert labels are shown by their own name (`recName`).
+- **The murmur in words — `heart_sites.js` → `heart_character.py` → `meta/heart_character.json`, `web/data/heart_character.json`.** Children: loud (grade III+) 0.912 and low pitch
+  0.932 pass; harsh 0.633, holosystolic 0.653, loudest valve (30 of 57) fail → not shown. Adults (BMD-HS): disease vs healthy 0.934, but age alone 0.851 (under 30: 0.916), pure
+  mitral stenosis 0.667, and the children's flag level flags 11 of 21 healthy adults. Systole vs diastole 0.912, yet 11 of 18 diastolic lesions are placed in systole; adults only,
+  because 14 of 132 systolic murmurs in children would be called diastolic. Which valve: cross-validated in one hospital, research only.
+- **Body map — `web/atlas.js` (copied to `lite/`), `pipeline/atlas_build.py` → `web/data/atlas*.json`.** Route `#map-<heart|adults|children>-<place>`: anatomy, what is normal, what to listen for,
+  counts per place, real clips with the experts' marks, "Is one place enough?" (one place misses 33–41 % of children with crackles). Clips only from CirCor, SPRSound, KAUH, HF_Lung_V1.
+- **Review — `pipeline/exam_review.py` → `web/data/exam.json`, `docs/CLINICAL_REVIEW.md`** (generated, never edit by hand): every step of the examination as measured / measured in part / by ear /
+  failed / research only. Shown on Validation (full app) and Conclusions (Lite).
+- **Corrected:** the rule-based detector's names did not match the physicians' ("fine" in 11 of 48 places called fine, "wheeze" in 8 of 27), so `TYPES` prints the family only;
+  CAS/DAS are shown in words (`REC_NAME`, `CLS_NAME`); the I:E ratio is gone; third sound, diastolic murmur, stridor, prolonged expiration from the old rules say "not validated".
+  Stored findings are unchanged (display only).
+- Page code: `soundNet`, `soundFindings`, `murmurPhase`, `murmurCharacter`, `namedCard` (web); `soundOuts`, `byEar`, `HEAR`, `drawWhere`, `canBe` (lite). Parity with PyTorch / scikit-learn is in `test:lite`.
+
+## 3D body on the chest maps, the body map and in Lite (2026-12-27)
+The owner asked for a real anatomical body instead of the drawn torso. `web/body3d.js` (three.js 0.187.0, loaded with `import()` from jsDelivr only when a
+patient page needs it) shows `web/data/body3d.json` (1.4 MB) in all three cards of the patient page: `chestMapCard` (SPRSound), `heartMapCard` (CirCor), `kauhMapCard`.
+- **Model:** BodyParts3D 3.0, © The Database Center for Life Science, **CC BY-SA 2.1 Japan** (the derived file keeps that licence and carries it inside; credit under every map, Datasets
+  page, README). `npm run build:body3d` = `pipeline/body3d_build.js`: downloads 98 parts at a pinned commit, cuts below the 10th rib space and across the upper arms, wraps the skin (the source
+  skin has an inner sheet and gaps), rebuilds the chest wall under the arms from the rib cage, reduces to ~98,000 triangles. Source sha256 in `meta/body3d_sources.json`.
+- **Places are computed, not drawn:** rib spaces from the ribs and cartilages of the same body, mid-clavicular line from the clavicles, back places from the shoulder blades and vertebrae,
+  then the first point on the skin. `under` = the lobe straight below; `test:data` checks it against the body-map page. SPRSound gives a side but no height: the page says so. A KAUH recording without a side gets no mark.
+- Marks are real buttons (class `site`, wired with the rows) placed over the canvas; far-side marks fade. Selecting a place tints its lobe, or joins the valve to its listening place. One WebGL
+  context is kept and moved between pages (`Body3D.kill()` on route change). Drawn on demand, no animation loop. Without WebGL or the library the list still works.
+- **Body map page and Lite:** `Atlas.body` / `Atlas.mountBody` (`web/atlas.js`) put every place of a view on the same body, coloured by its share; places on the far side are hidden, and `placeList` beside it shows
+  all of them with counts (also the way in without WebGL). Lite's patient card ("Where was it recorded?") uses the same two functions. The drawn torso (`Atlas.svg`) and its x, y in `atlas_build.py` are gone.
+- `Body3D.AT` (`web/body3d.js`) is the only table from a page's place to a place on the model. The body map's middle front is the 5th rib space (`AR5` / `AL5`), KAUH's on the patient page the 4th (`ARM` / `ALM`).
+- 10th space in the mid-axillary line (`XLL` / `XRL`): rib 11 ends just behind that line, so the place is half the height of the 9th space below rib 10. No lobe lies there on this body: `edge` = how far above it the lung ends (9–10 cm).
+- `lite_build.py` copies `atlas.js`, `body3d.js` and `body3d.json`; `test:data` checks that both apps have the same files.
 
 ## Remote data store (2026-11-18) — `pipeline/remote.py`
 The machine's disk is small and replaced between sessions, so `raw/` and the expensive `build/` folders live in a

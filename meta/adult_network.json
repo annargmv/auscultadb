@@ -1,0 +1,633 @@
+{
+ "generated": "2026-12-26T21:49:39.625574+00:00",
+ "seed": 20261227,
+ "steps": 900,
+ "source": "PhysioNet/CinC 2016 sets a\u2013f + CirCor training patients (ODC-By 1.0)",
+ "rule": "adopted if the mean left-out AUC is \u2265 0.70 and the 95 % CI of the mean difference to the children\u2019s network is above 0",
+ "summary": {
+  "auc": 0.705,
+  "aucCI": [
+   0.669,
+   0.74
+  ],
+  "aucChild": 0.711,
+  "aucChildCI": [
+   0.675,
+   0.749
+  ],
+  "delta": -0.006,
+  "deltaCI": [
+   -0.034,
+   0.023
+  ],
+  "adopted": false
+ },
+ "byDb": [
+  {
+   "db": "a",
+   "what": "MITHSDB \u2014 valve prolapse, benign murmurs, aortic disease",
+   "recordings": 409,
+   "patients": 60,
+   "abnormal": 292,
+   "auc": 0.737,
+   "aucCI": [
+    0.677,
+    0.821
+   ],
+   "aucChild": 0.687,
+   "aucChildCI": [
+    0.623,
+    0.761
+   ],
+   "delta": 0.05,
+   "deltaCI": [
+    0.014,
+    0.106
+   ],
+   "ageOnly": null,
+   "childFlag": {
+    "sens": {
+     "k": 60,
+     "n": 292,
+     "value": 20.5,
+     "lo": 16.3,
+     "hi": 25.6
+    },
+    "spec": {
+     "k": 116,
+     "n": 117,
+     "value": 99.1,
+     "lo": 94.8,
+     "hi": 100
+    }
+   },
+   "flag": [],
+   "flagChild": []
+  },
+  {
+   "db": "b",
+   "what": "AADHSDB \u2014 coronary artery disease",
+   "recordings": 490,
+   "patients": 106,
+   "abnormal": 104,
+   "auc": 0.709,
+   "aucCI": [
+    0.608,
+    0.797
+   ],
+   "aucChild": 0.75,
+   "aucChildCI": [
+    0.678,
+    0.816
+   ],
+   "delta": -0.041,
+   "deltaCI": [
+    -0.133,
+    0.042
+   ],
+   "ageOnly": null,
+   "childFlag": {
+    "sens": {
+     "k": 89,
+     "n": 104,
+     "value": 85.6,
+     "lo": 77.4,
+     "hi": 91.2
+    },
+    "spec": {
+     "k": 220,
+     "n": 386,
+     "value": 57.0,
+     "lo": 52.0,
+     "hi": 61.8
+    }
+   },
+   "flag": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 92.4,
+      "lo": 70.1,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 22.7,
+      "lo": 1.9,
+      "hi": 57.2
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 92.2,
+      "lo": 76.8,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 25.3,
+      "lo": 1.9,
+      "hi": 51.9
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 91.8,
+      "lo": 79.4,
+      "hi": 99.6
+     },
+     "sens": {
+      "mean": 27.4,
+      "lo": 8.7,
+      "hi": 46.7
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 91.7,
+      "lo": 81.7,
+      "hi": 99.4
+     },
+     "sens": {
+      "mean": 28.4,
+      "lo": 13.5,
+      "hi": 39.0
+     }
+    }
+   ],
+   "flagChild": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 92.5,
+      "lo": 72.8,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 17.7,
+      "lo": 0.9,
+      "hi": 60.6
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 92.5,
+      "lo": 76.8,
+      "hi": 99.7
+     },
+     "sens": {
+      "mean": 17.9,
+      "lo": 3.8,
+      "hi": 56.8
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 92.2,
+      "lo": 81.1,
+      "hi": 98.8
+     },
+     "sens": {
+      "mean": 17.8,
+      "lo": 5.8,
+      "hi": 42.3
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 92.1,
+      "lo": 80.9,
+      "hi": 98.2
+     },
+     "sens": {
+      "mean": 17.5,
+      "lo": 10.1,
+      "hi": 41.3
+     }
+    }
+   ],
+   "murmurHeard": {
+    "n": 100,
+    "heard": 74,
+    "auc": {
+     "value": 0.718,
+     "lo": 0.613,
+     "hi": 0.824
+    },
+    "aucChild": {
+     "value": 0.691,
+     "lo": 0.581,
+     "hi": 0.801
+    }
+   }
+  },
+  {
+   "db": "c",
+   "what": "AUTHHSDB \u2014 aortic stenosis, mitral regurgitation (echo-confirmed, ~75 y)",
+   "recordings": 31,
+   "patients": null,
+   "abnormal": 24,
+   "auc": 0.982,
+   "aucCI": [
+    0.929,
+    1.0
+   ],
+   "aucChild": 1.0,
+   "aucChildCI": [
+    1.0,
+    1.0
+   ],
+   "delta": -0.018,
+   "deltaCI": [
+    -0.071,
+    0.0
+   ],
+   "ageOnly": 1.0,
+   "childFlag": {
+    "sens": {
+     "k": 19,
+     "n": 24,
+     "value": 79.2,
+     "lo": 59.1,
+     "hi": 91.2
+    },
+    "spec": {
+     "k": 7,
+     "n": 7,
+     "value": 100.0,
+     "lo": 59.6,
+     "hi": 100
+    }
+   },
+   "flag": [],
+   "flagChild": []
+  },
+  {
+   "db": "d",
+   "what": "UHAHSDB \u2014 mixed pathology, 44\u201390 y",
+   "recordings": 55,
+   "patients": null,
+   "abnormal": 28,
+   "auc": 0.676,
+   "aucCI": [
+    0.528,
+    0.816
+   ],
+   "aucChild": 0.553,
+   "aucChildCI": [
+    0.398,
+    0.71
+   ],
+   "delta": 0.123,
+   "deltaCI": [
+    0.015,
+    0.224
+   ],
+   "ageOnly": null,
+   "childFlag": {
+    "sens": {
+     "k": 12,
+     "n": 28,
+     "value": 42.9,
+     "lo": 26.5,
+     "hi": 60.9
+    },
+    "spec": {
+     "k": 17,
+     "n": 27,
+     "value": 63.0,
+     "lo": 44.2,
+     "hi": 78.5
+    }
+   },
+   "flag": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 91.2,
+      "lo": 64.7,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 41.0,
+      "lo": 35.7,
+      "hi": 50.0
+     }
+    }
+   ],
+   "flagChild": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 91.4,
+      "lo": 64.7,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 8.4,
+      "lo": 3.6,
+      "hi": 35.7
+     }
+    }
+   ]
+  },
+  {
+   "db": "e",
+   "what": "DLUTHSDB \u2014 coronary artery disease, ~60 y",
+   "recordings": 2141,
+   "patients": null,
+   "abnormal": 183,
+   "auc": 0.55,
+   "aucCI": [
+    0.51,
+    0.592
+   ],
+   "aucChild": 0.743,
+   "aucChildCI": [
+    0.703,
+    0.782
+   ],
+   "delta": -0.193,
+   "deltaCI": [
+    -0.216,
+    -0.17
+   ],
+   "ageOnly": 0.984,
+   "childFlag": {
+    "sens": {
+     "k": 97,
+     "n": 183,
+     "value": 53.0,
+     "lo": 45.8,
+     "hi": 60.1
+    },
+    "spec": {
+     "k": 1552,
+     "n": 1958,
+     "value": 79.3,
+     "lo": 77.4,
+     "hi": 81.0
+    }
+   },
+   "flag": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 91.5,
+      "lo": 66.5,
+      "hi": 99.8
+     },
+     "sens": {
+      "mean": 11.0,
+      "lo": 2.7,
+      "hi": 38.3
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 90.5,
+      "lo": 74.2,
+      "hi": 98.6
+     },
+     "sens": {
+      "mean": 12.4,
+      "lo": 3.3,
+      "hi": 29.0
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 90.1,
+      "lo": 79.4,
+      "hi": 98.2
+     },
+     "sens": {
+      "mean": 12.9,
+      "lo": 3.3,
+      "hi": 24.0
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 90.3,
+      "lo": 80.1,
+      "hi": 97.2
+     },
+     "sens": {
+      "mean": 12.8,
+      "lo": 4.4,
+      "hi": 23.2
+     }
+    }
+   ],
+   "flagChild": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 91.6,
+      "lo": 71.1,
+      "hi": 99.7
+     },
+     "sens": {
+      "mean": 34.9,
+      "lo": 16.9,
+      "hi": 61.5
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 90.6,
+      "lo": 76.1,
+      "hi": 98.9
+     },
+     "sens": {
+      "mean": 37.6,
+      "lo": 21.9,
+      "hi": 57.7
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 90.1,
+      "lo": 77.9,
+      "hi": 97.6
+     },
+     "sens": {
+      "mean": 38.6,
+      "lo": 26.2,
+      "hi": 53.6
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 90.2,
+      "lo": 80.7,
+      "hi": 96.4
+     },
+     "sens": {
+      "mean": 38.8,
+      "lo": 30.3,
+      "hi": 50.3
+     }
+    }
+   ]
+  },
+  {
+   "db": "f",
+   "what": "SUAHSDB \u2014 mixed pathology, 16\u201388 y",
+   "recordings": 114,
+   "patients": null,
+   "abnormal": 34,
+   "auc": 0.575,
+   "aucCI": [
+    0.454,
+    0.693
+   ],
+   "aucChild": 0.531,
+   "aucChildCI": [
+    0.401,
+    0.658
+   ],
+   "delta": 0.044,
+   "deltaCI": [
+    -0.04,
+    0.136
+   ],
+   "ageOnly": 0.503,
+   "childFlag": {
+    "sens": {
+     "k": 34,
+     "n": 34,
+     "value": 100.0,
+     "lo": 87.9,
+     "hi": 100
+    },
+    "spec": {
+     "k": 0,
+     "n": 80,
+     "value": 0.0,
+     "lo": 0,
+     "hi": 5.5
+    }
+   },
+   "flag": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 90.2,
+      "lo": 67.1,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 18.6,
+      "lo": 5.9,
+      "hi": 41.2
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 90.5,
+      "lo": 74.1,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 19.4,
+      "lo": 5.9,
+      "hi": 35.3
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 90.2,
+      "lo": 72.0,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 20.5,
+      "lo": 5.9,
+      "hi": 35.3
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 90.4,
+      "lo": 76.7,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 21.8,
+      "lo": 11.8,
+      "hi": 29.4
+     }
+    }
+   ],
+   "flagChild": [
+    {
+     "n": 10,
+     "spec": {
+      "mean": 90.1,
+      "lo": 68.6,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 26.6,
+      "lo": 2.9,
+      "hi": 38.2
+     }
+    },
+    {
+     "n": 20,
+     "spec": {
+      "mean": 90.6,
+      "lo": 70.0,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 28.7,
+      "lo": 20.6,
+      "hi": 38.2
+     }
+    },
+    {
+     "n": 30,
+     "spec": {
+      "mean": 90.5,
+      "lo": 76.0,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 29.3,
+      "lo": 23.5,
+      "hi": 35.3
+     }
+    },
+    {
+     "n": 50,
+     "spec": {
+      "mean": 90.6,
+      "lo": 76.7,
+      "hi": 100.0
+     },
+     "sens": {
+      "mean": 30.1,
+      "lo": 23.5,
+      "hi": 35.3
+     }
+    }
+   ]
+  }
+ ]
+}

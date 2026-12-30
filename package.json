@@ -2,7 +2,7 @@
   "name": "auscultadb",
   "version": "1.0.0",
   "private": true,
-  "description": "Respiratory sound database and analysis platform on open data (SPRSound children, KAUH adults).",
+  "description": "Heart and lung sound database and analysis platform on open data (children and adults).",
   "scripts": {
     "serve": "node tools/serve.js",
     "test": "node tests/e2e.js",
@@ -27,12 +27,35 @@
     "build:discover": "python3 pipeline/discover.py && python3 pipeline/person_probe.py && python3 pipeline/kauh_discover.py && python3 pipeline/circor_discover.py && python3 pipeline/cbemph_discover.py && python3 pipeline/age_discover.py && python3 pipeline/merge.py --bump",
     "build": "npm run build:index && npm run build:kauh && npm run build:circor && npm run build:cbemph && npm run build:audio && npm run build:precompute && npm run build:merge && npm run build:discover",
     "build:icbhi": "python3 pipeline/icbhi_prep.py && node pipeline/icbhi_features.js && python3 pipeline/train_icbhi.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
-    "build:cnn": "node pipeline/circor_spec.js && python3 pipeline/train_cnn.py && python3 pipeline/cnn_eval.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump"
+    "build:cnn": "node pipeline/circor_spec.js && python3 pipeline/train_cnn.py && python3 pipeline/cnn_eval.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
+    "test:lean": "node tests/lean.js",
+    "build:lean": "python3 pipeline/lean_build.py && node tests/lean.js",
+    "validate:adults": "node pipeline/cinc_run.js && node pipeline/cinc_spec.js && python3 pipeline/cinc_validate.py && python3 pipeline/beats_validate.py && node pipeline/respdbtr_run.js && python3 pipeline/respdbtr_validate.py",
+    "test:lite": "node tests/lite.js",
+    "build:lite": "python3 pipeline/lean_build.py && node pipeline/lite_engine.js && python3 pipeline/lite_build.py && node pipeline/lite_strips.js && node tests/lite.js",
+    "train:daily": "python3 pipeline/daily_train.py",
+    "hf:check": "python3 pipeline/hf_models.py",
+    "probe:audio-llm": "python3 pipeline/audio_llm_probe.py gemma4_e4b && python3 pipeline/audio_llm_probe.py --report",
+    "dictation": "python3 pipeline/dictation.py",
+    "eval:dictation": "python3 pipeline/dictation_eval.py && python3 pipeline/dictation_eval.py --report",
+    "test:dictation": "python3 tests/dictation_rules.py",
+    "build:body3d": "node --max-old-space-size=6000 pipeline/body3d_build.js && python3 pipeline/merge.py --bump",
+    "test:body3d": "node tests/body3d.js",
+    "test:data": "python3 tests/data_rules.py",
+    "test:all": "node tests/run_all.js",
+    "build:nhanes3": "python3 pipeline/nhanes3_auscult.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
+    "build:sounds": "node pipeline/sound_spec.js && python3 pipeline/train_sounds.py prep && python3 pipeline/train_sounds.py train && python3 pipeline/train_sounds.py test && node pipeline/heart_sites.js && python3 pipeline/heart_character.py && npm run build:map",
+    "build:map": "python3 pipeline/atlas_build.py && python3 pipeline/exam_review.py && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
+    "build:breath": "node pipeline/hf_spec.js && python3 pipeline/train_breath.py train && python3 pipeline/train_breath.py test && python3 pipeline/clinical_validation.py && python3 pipeline/merge.py --bump",
+    "train:adult": "python3 pipeline/train_adult.py",
+    "validate:code15": "python3 pipeline/code15_prep.py && python3 pipeline/code15_validate.py"
   },
   "devDependencies": {
     "chart.js": "4.6.1",
+    "meshoptimizer": "1.3.0",
     "meyda": "5.6.3",
     "playwright": "1.63.0",
+    "three": "0.187.0",
     "wavesurfer.js": "7.12.12"
   }
 }

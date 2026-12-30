@@ -1,0 +1,231 @@
+{
+ "generated": "2026-12-26T21:59:01.022695+00:00",
+ "seed": 20261123,
+ "horizonMonths": 60,
+ "source": "NHANES 1999\u20132012 with NCHS Linked Mortality Files (follow-up to 31 Dec 2019), public domain",
+ "cohort": {
+  "train": 9926,
+  "test": 9676,
+  "deathsTrain": 3114,
+  "deathsTest": 1448,
+  "ages": [
+   40,
+   79
+  ],
+  "trainCycles": "1999\u20132006",
+  "testCycles": "2007\u20132012",
+  "medianHr": 70.0,
+  "wheezePct": 14.8
+ },
+ "test": {
+  "cIndex": {
+   "A": 0.7346,
+   "B": 0.7445,
+   "C": 0.7637,
+   "G": 0.7533
+  },
+  "auc5y": {
+   "A": 0.7269,
+   "B": 0.7395,
+   "C": 0.7576,
+   "G": 0.752
+  },
+  "deltaC_vs_ageSex": {
+   "value": 0.0291,
+   "ci": [
+    0.0231,
+    0.0348
+   ]
+  },
+  "deltaC_gb_vs_cox": {
+   "value": -0.0104,
+   "ci": [
+    -0.0165,
+    -0.0045
+   ]
+  },
+  "addsInformation": true,
+  "deployed": "C",
+  "calibration": [
+   {
+    "pred": 0.0067,
+    "obs": 0.0052,
+    "n": 968
+   },
+   {
+    "pred": 0.0114,
+    "obs": 0.0103,
+    "n": 968
+   },
+   {
+    "pred": 0.0171,
+    "obs": 0.0176,
+    "n": 967
+   },
+   {
+    "pred": 0.0244,
+    "obs": 0.0269,
+    "n": 968
+   },
+   {
+    "pred": 0.0338,
+    "obs": 0.029,
+    "n": 967
+   },
+   {
+    "pred": 0.0462,
+    "obs": 0.0362,
+    "n": 968
+   },
+   {
+    "pred": 0.0642,
+    "obs": 0.0693,
+    "n": 967
+   },
+   {
+    "pred": 0.0903,
+    "obs": 0.0764,
+    "n": 968
+   },
+   {
+    "pred": 0.1322,
+    "obs": 0.1148,
+    "n": 967
+   },
+   {
+    "pred": 0.2386,
+    "obs": 0.1756,
+    "n": 968
+   }
+  ]
+ },
+ "hazardRatios": {
+  "age": {
+   "hr": 1.1,
+   "lo": 1.096,
+   "hi": 1.104
+  },
+  "female": {
+   "hr": 0.691,
+   "lo": 0.641,
+   "hi": 0.744
+  },
+  "hr10": {
+   "hr": 1.166,
+   "lo": 1.134,
+   "hi": 1.198
+  },
+  "wheeze": {
+   "hr": 1.459,
+   "lo": 1.33,
+   "hi": 1.599
+  },
+  "bmi": {
+   "hr": 1.008,
+   "lo": 1.002,
+   "hi": 1.015
+  },
+  "smoke_now": {
+   "hr": 2.347,
+   "lo": 2.13,
+   "hi": 2.586
+  },
+  "smoke_former": {
+   "hr": 1.268,
+   "lo": 1.165,
+   "hi": 1.379
+  }
+ },
+ "cox": {
+  "vars": [
+   "age",
+   "female",
+   "hr10",
+   "wheeze",
+   "bmi",
+   "smoke_now",
+   "smoke_former"
+  ],
+  "coef": [
+   0.09513285138465084,
+   -0.3699342318346798,
+   0.15320791713176624,
+   0.37743170460586195,
+   0.008262874242762402,
+   0.8530881697409183,
+   0.2371498702013391
+  ],
+  "mean": [
+   57.685271005440256,
+   0.49667539794479143,
+   7.126435623614749,
+   0.1471892000805964,
+   29.08197058230909,
+   0.2144872053193633,
+   0.3240983276244207
+  ],
+  "s0": 0.9602253415749163,
+  "check": {
+   "x": {
+    "age": 60.0,
+    "female": 0.0,
+    "hr10": 7.2,
+    "wheeze": 0.0,
+    "bmi": 27.0,
+    "smoke_now": 0.0,
+    "smoke_former": 0.0
+   },
+   "risk": 0.04312555559849829
+  }
+ },
+ "scenarios": [
+  {
+   "label": "Exercise (all trials)",
+   "deltaHr": -3.3,
+   "ref": "Reimers et al., J Clin Med 2018 \u00b7 PMID 30513777"
+  },
+  {
+   "label": "Endurance training (upper estimate)",
+   "deltaHr": -5.8,
+   "ref": "Reimers et al., J Clin Med 2018 \u00b7 PMID 30513777"
+  }
+ ],
+ "refs": [
+  {
+   "pmid": "42457225",
+   "doi": "10.1136/openhrt-2026-004279",
+   "cite": "Chen et al. Resting heart rate and long-term mortality in young adults: a population-based cohort study. Open Heart 2026",
+   "why": "per 10 bpm: all-cause mortality HR 1.26 (NHANES 1999\u20132004, age 20\u201349) and 1.17 (NHANES III) \u2014 the same size as this model"
+  },
+  {
+   "pmid": "42355572",
+   "doi": "10.3390/jcm15124405",
+   "cite": "Cheon et al. Heart rate, electrocardiographic subclinical myocardial injury, and long-term mortality. J Clin Med 2026",
+   "why": "resting tachycardia: all-cause mortality HR 3.58; silent myocardial injury explains only a small part of the link"
+  },
+  {
+   "pmid": "41483539",
+   "doi": "10.1016/j.hrtlng.2025.102713",
+   "cite": "Yu et al. Comorbidity patterns of respiratory symptoms and diseases and their impact on all-cause and respiratory mortality. Heart Lung 2026",
+   "why": "NHANES 2007\u20132011: the asthma\u2013wheezing cluster was not linked with mortality after full adjustment (including lung function); obstruction and chronic cough were"
+  },
+  {
+   "pmid": "42973833",
+   "doi": "10.3389/fpubh.2026.1869982",
+   "cite": "Wei et al. Recreational football as medicine? A meta-analysis of its effects and feasibility in patients with chronic diseases. Front Public Health 2026",
+   "why": "17 controlled trials: resting heart rate fell (SMD \u22121.01) along with blood pressure and fat mass"
+  },
+  {
+   "pmid": "42420366",
+   "doi": "10.1038/s41598-026-60452-7",
+   "cite": "Mir et al. Efficacy of mental and physical training on blood pressure and resting heart rate among physically inactive young adults: a randomized controlled trial. Sci Rep 2026",
+   "why": "6 weeks of aerobic training lowered resting heart rate"
+  },
+  {
+   "pmid": "30513777",
+   "doi": "10.3390/jcm7120503",
+   "cite": "Reimers AK et al. Effects of exercise on the resting heart rate: a systematic review and meta-analysis of interventional studies. J Clin Med 2018",
+   "why": "source of the beats/min used in the scenarios (191 trials); no newer meta-analysis reports the effect in beats/min for adults in general"
+  }
+ ]
+}

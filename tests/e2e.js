@@ -3,6 +3,7 @@
 // Usage: npm test        (screenshots go to tests/out/)
 const { open, liveReady, check, ROOT } = require('./helpers'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true });
+const BREATH_TXT = /breath network|two ways of counting/;
 (async () => {
   const { page: pg, errors, url, close } = await open();
   try {
@@ -22,7 +23,7 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     check(hs.size === 1, `live panels keep their height while playing (${[...hs].join(', ')} px)`);
     await pg.screenshot({ path: path.join(OUT, 'child.png'), fullPage: true });
     const other = await pg.evaluate(id => { const p = __app.patients.find(x => x.id === id); return (p.sites.find(s => s.loc !== p.curLoc) || p.sites[0]).loc }, child);
-    t0 = Date.now(); await pg.click(`g.site[data-loc="${other}"]`); await liveReady(pg); check(true, `site switch in ${Date.now() - t0} ms`);
+    t0 = Date.now(); await pg.click(`#map3d .b3-m[data-loc="${other}"]`); await liveReady(pg); check(true, `site switch in ${Date.now() - t0} ms`);
 
     // revisit comes from Cache Storage
     await pg.goto(url('#patients')); t0 = Date.now(); await pg.goto(url('#patient-' + child)); await liveReady(pg);
@@ -47,7 +48,7 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
                record: /Track record:/.test(body) || !/confidence/.test(body) }; });
     check(tr.key, 'expert vs detected mark key shown');
     check(tr.record, 'findings carry a measured track record, not just a confidence score');
-    const valves = await pg.evaluate(() => [...document.querySelectorAll('svg[aria-label*="cardiac auscultation"] g.site')].map(g => g.dataset.loc));
+    const valves = await pg.evaluate(() => [...document.querySelectorAll('#map3d .b3-m')].map(g => g.dataset.loc));
     check(valves.length === 4, `heart map shows ${valves.length} valves (${valves.join(',')})`);
     const lic = await pg.evaluate(() => { const d = [...document.querySelectorAll('dt')].find(x => x.textContent === 'Source'); const t = d && d.nextElementSibling.textContent; return { t, ok: /ODC-By/.test(t) && !/CC BY/.test(t) } });
     check(lic.ok, `CirCor credited under its own licence: ${(lic.t || '').replace(/\s+/g, ' ').trim().slice(0, 64)}`);
@@ -89,7 +90,7 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     check(/CC201[45]/.test(rel), `CirCor release from the data: ${rel}`);
     await pg.screenshot({ path: path.join(OUT, 'circor.png'), fullPage: true });
     const v2 = await pg.evaluate(id => { const p = __app.patients.find(x => x.id === id); return (p.sites.find(s => s.loc !== p.curLoc) || p.sites[0]).loc }, heart.id);
-    await pg.click(`g.site[data-loc="${v2}"]`); await liveReady(pg);
+    await pg.click(`#map3d .b3-m[data-loc="${v2}"]`); await liveReady(pg);
     check(await pg.evaluate(id => __app.patients.find(p => p.id === id).curLoc, heart.id) === v2, `valve switch to ${v2}`);
 
     await pg.goto(url('#datasets')); await pg.waitForTimeout(1000); await pg.screenshot({ path: path.join(OUT, 'datasets.png'), fullPage: true });
@@ -121,24 +122,21 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     // the validation summary must never print a metric under the wrong column heading
     await pg.goto(url('#validation')); await pg.waitForTimeout(1200);
     await pg.waitForFunction(() => document.querySelectorAll('#view canvas').length > 3, null, { timeout: 20000 }).catch(() => {});
-    // Analyze: a model that failed the gate must never show a green "beats the baseline" tile,
+    // Analyze: a model that failed the gate must never be coloured as passed,
     // and every multi-class model gets a per-class AUC plot against the chance line.
     await pg.goto(url('#analyze')); await pg.waitForTimeout(2500);
     const gapT = await pg.evaluate(async () => {
       const M = await (await fetch('data/models.json')).json();
       const list = Array.isArray(M.models || M) ? (M.models || M) : Object.values(M.models || M);
       const failed = list.filter(m => m && m.gate && !m.gate.deploy).length;
-      const tiles = [...document.querySelectorAll('#view div')]
-        .filter(d => /\bpts\b/.test(d.textContent) && d.children.length === 2 && d.textContent.length < 400)
-        .map(d => ({ green: getComputedStyle(d).backgroundColor === 'rgb(228, 246, 236)',
-                     caveat: /still failed validation/.test(d.textContent) }));
-      return { failed, tiles: tiles.length, green: tiles.filter(t => t.green).length,
-               caveated: tiles.filter(t => t.caveat).length,
-               auc: document.querySelectorAll('canvas[id^="mauc-"]').length,
-               collapsed: [...document.querySelectorAll('#view canvas')].filter(c => c.width <= 50).length };
+      const tiles = [...document.querySelectorAll('#view .gap')], failedText = tiles.filter(t => /failed validation/.test(t.textContent));
+      return { models: list.length, failed, tiles: tiles.length, pass: tiles.filter(t => t.classList.contains('pass')).length,
+               caveated: failedText.length, failedAsPass: failedText.filter(t => t.classList.contains('pass')).length,
+               auc: [...document.querySelectorAll('canvas[id^="mauc-"]')].filter(c => window.Chart && Chart.getChart(c)).length,
+               collapsed: [...document.querySelectorAll('#view canvas[id^="mauc-"],#view canvas[id^="mc-"]')].filter(c => c.width <= 50).length };
     });
-    check(gapT.tiles >= 3 && gapT.green + gapT.failed <= gapT.tiles && !gapT.collapsed,
-      `analyze: ${gapT.tiles} baseline-gap tiles, ${gapT.green} green, ${gapT.failed} failed models (${gapT.caveated} caveated), ${gapT.auc} AUC plots`);
+    check(gapT.tiles >= 3 && gapT.pass === gapT.models - gapT.failed && gapT.caveated === gapT.failed && !gapT.failedAsPass && gapT.auc === gapT.models && !gapT.collapsed,
+      `analyze: accuracy gap shown for ${gapT.tiles} models, the ${gapT.failed} failed ones say so and are never coloured as passed, ${gapT.auc} AUC plots`);
     await pg.goto(url('#validation')); await pg.waitForTimeout(1200);
 
     // every subgroup with intervals gets a point-and-interval plot, every LR report a
@@ -152,8 +150,6 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     });
     check(vch.forest >= 5 && vch.ptp >= 3 && !vch.collapsed.length && vch.caption,
       `validation charts: ${vch.forest} subgroup plots, ${vch.ptp} probability curves, none collapsed`);
-
-
     const vs = await pg.evaluate(() => {
       const rows = [...document.querySelectorAll('#view .vrep table tbody tr')].slice(0, 8);
       const specCol = rows.map(t => (t.children[3] || {}).textContent || '');
@@ -169,15 +165,20 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     });
     check(toc && toc.n >= 15 && toc.live >= 12 && toc.sticky === 'sticky' && toc.dead === 0,
       `contents rail: ${toc ? toc.n : 0} links, ${toc ? toc.live : 0} live, blocked ones disabled`);
+    // the rail scrolls sideways while the page scrolls down: a jump must still end at its section, below the sticky bars
+    const jump = await pg.evaluate(async () => { const el = document.querySelector('#d-apnea'); document.querySelector('#dToc a[data-jump="d-apnea"]').click();
+      let y = -1; for (let i = 0; i < 40 && y !== scrollY; i++) { y = scrollY; await new Promise(r => setTimeout(r, 250)) }
+      return { top: el.getBoundingClientRect().top, bar: document.querySelector('#dToc').getBoundingClientRect().bottom } });
+    check(jump.top >= jump.bar - 2 && jump.top < 260, `contents rail: a click on the apnea link ends at that section (${Math.round(jump.top)} px from the top)`);
     const vis = await pg.evaluate(() => {
       const cm = document.querySelector('#d-apnea table.cm');
       const hd = document.querySelector('#c-heardiff');
-      const labels = hd ? (window.HEARCMP || []).map(r => r.label) : [];
+      const ch = hd && window.Chart && Chart.getChart(hd), labels = ch ? ch.data.labels.map(String) : [];
       return { shaded: cm ? cm.querySelectorAll('td.hm').length : 0,
                diag: cm ? cm.querySelectorAll('td.diag').length : 0,
-               dir: /one-directional|milder class/.test(document.querySelector('#d-apnea') ? document.querySelector('#d-apnea').innerText : ''),
+               dir: /\d+ of \d+ patients fall in a milder class/.test(document.querySelector('#d-apnea') ? document.querySelector('#d-apnea').innerText : ''),
                hd: hd ? hd.width > 50 && hd.height > 50 : false,
-               dupLabels: labels.length !== new Set(labels).size };
+               dupLabels: labels.length < 2 || labels.length !== new Set(labels).size };
     });
     check(vis.shaded >= 3 && vis.diag === 4 && vis.dir, `apnea confusion heatmap: ${vis.shaded} shaded cells, direction of error stated`);
     check(vis.hd && !vis.dupLabels, 'HeAR difference plot renders with distinct comparison labels');
@@ -218,6 +219,8 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       'longevity extended: ICBHI age-clock replication, HRV-by-age chart, wheeze and breathing-rate evidence with PMIDs');
     check(await pg.evaluate(() => { const g = document.querySelector('#lgSystems'); return !!g && g.querySelectorAll('.card').length === 3 && /Heart/.test(g.innerText) && /Lungs/.test(g.innerText) && /Sleep/.test(g.innerText) && /no signal/.test(g.innerText) }),
       'longevity systems overview: heart, lungs and sleep, each marker with its validation status');
+    const hd = await pg.evaluate(() => { const R = VAL.reports.find(r => r.id === 'heard'), c = document.querySelector('#lgHeard'), q = c && Chart.getChart(c); return { n: q ? q.data.labels.length : 0, ok: !!q && q.data.datasets[1].data.every(d => R.extra.some(e => e.value === d.x)), txt: /No recording exists from this survey/.test(document.querySelector('#lg-heard').innerText), old: /no population study|No population study/.test(document.body.innerText) } });
+    check(hd.n === 5 && hd.ok && hd.txt && !hd.old, `longevity: ${hd.n} physician-heard findings against survival (NHANES III), values = the validation report, limit stated`);
     await pg.screenshot({ path: path.join(OUT, 'longevity.png'), fullPage: true });
 
     // Analyze a new recording: the browser must reproduce Python's probabilities, then run end to end on real audio
@@ -246,6 +249,13 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     await pg.setInputFiles('#anFile', lungClip.f); await pg.selectOption('#anType', 'lung'); await pg.fill('#anAge', String(lungClip.age));
     await pg.click('#anGo'); await pg.waitForFunction(id => window.__analyze && window.__analyze.type === 'lung' && window.__analyze.done && document.querySelector('#ar-0'), null, { timeout: 60000 });
     const lr = await pg.evaluate(() => ({ r: window.__analyze.results, txt: document.querySelector('#anOut').innerText }));
+    // lung sounds by name: one row per sound that passed its pre-set rule in this age group, each with its measured accuracy
+    const nm = await pg.evaluate(() => { const c = document.querySelector('#namedCard'), F = window.__analyze.named.snd || []; return { rows: c ? c.querySelectorAll('tbody tr[data-app]').length : 0, n: F.length, names: F.map(f => f.name), ok: F.every(f => SOUNDS.show.children[f.id].reported && f.flag === (f.p >= f.level)), auc: c ? (c.innerText.match(/AUC 0\.\d+/g) || []).length : 0 } });
+    check(nm.n >= 1 && nm.rows === nm.n && nm.ok && nm.auc >= nm.n, `sounds by name on a child's recording: ${nm.names.join(', ')}, each with its accuracy`);
+    // stridor did not pass its test: it is named as such with its accuracy, never flagged, and a held-out child with stridor can be opened in one click
+    await pg.click('#exStridor'); await pg.waitForFunction(() => window.__example && window.__example.snd === 'stridor' && window.__analyze && window.__analyze.done && /stridor/.test(document.querySelector('#anExample').innerText), null, { timeout: 60000 });
+    const sd = await pg.evaluate(() => { const r = document.querySelector('#namedCard tr[data-ear="stridor"]'), p = patients.find(q => q.id === window.__example.id), m = MODELS.models.find(q => q.id === 'lung_sound'); return { txt: r ? r.innerText.replace(/\s+/g, ' ') : '', link: r && (r.querySelector('a') || {}).hash, held: m.testPids.includes(p.name.split('-').slice(1).join('-')), flagged: window.__analyze.named.snd.some(f => f.id === 'stridor') } });
+    check(sd.held && !sd.flagged && /by your ear/.test(sd.txt) && /AUC 0\.\d+/.test(sd.txt) && /flagged as wheeze or rhonchi/.test(sd.txt) && sd.link === '#map-children-p1-stridor', `stridor example: left to the ear with its accuracy, not flagged (${sd.txt.slice(0, 60)}…)`);
     // experimental (failed-validation) models run only framed by their failure, and only inside their training ages
     const exp = await pg.evaluate(() => MODELS.models.filter(m => !m.gate.deploy && m.override && m.override.on).map(m => m.id));
     const ran = lr.r.filter(x => x.p).map(x => x.id), blocked = lr.r.filter(x => x.ageBlocked).map(x => x.id);
@@ -259,6 +269,9 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
     const ad = await pg.evaluate(() => window.__analyze.results);
     check(ad.find(x => x.id === 'lung_pattern_child').ageBlocked && ad.find(x => x.id === 'lung_pattern_adult').p,
       'same clip at age 40: children\'s pattern model refused by age, adults\' model ran (experimental)');
+    await pg.waitForFunction(() => window.__analyze && window.__analyze.done && window.__analyze.age === 40, null, { timeout: 60000 }).catch(() => {});
+    const rA = await pg.evaluate(() => rrOf(new Float32Array(SR * 15).map((_, i) => Math.sin(i / 3) * Math.max(0, Math.sin(2 * Math.PI * i / SR / 4)) * .2), 40, 33)), rC = await pg.evaluate(() => rrOf(new Float32Array(SR * 15), 8, 33));
+    check(BREATH_TXT.test(rA.note) && rC.v === null && /not validated under 18/.test(rC.note), `breathing rate: adult ${rA.txt} (${rA.v == null ? 'withheld with its reason' : 'breath network'}), child never presented as valid`);
     await pg.fill('#anAge', String(lungClip.age)); await pg.click('#anGo');
     await pg.waitForFunction(a => window.__analyze && window.__analyze.age === a && window.__analyze.done && document.querySelector('#ar-0'), lungClip.age, { timeout: 60000 });
     // ICBHI-trained models: per-cycle sound probabilities, illness models only if they passed their gate, a clinical summary
@@ -267,6 +280,8 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       S.parity.forEach(v => modelProba(S, v.x).forEach((q, k) => { mx = Math.max(mx, Math.abs(q - v.p[k])) }));
       return { mx, n: window.__analyze.icbhi.nCycles, ill: window.__analyze.icbhi.ill, gates: Object.fromEntries(ICBHI.models.filter(m => m.unit === 'recording').map(m => [m.id, m.gate.deploy])),
                note: document.querySelector('#icNote').textContent, chart: !!document.querySelector('#c-icCyc'), txt: document.querySelector('#icbhiCard').innerText } });
+    const rh = await pg.evaluate(() => [reliableHr({ hr: 72, cleanFrac: 0.8 }), reliableHr({ hr: 72, cleanFrac: 0.79 }), reliableHr({ hr: null, cleanFrac: 1 }), reliableHr(null)]);
+    check(rh[0] === 72 && rh.slice(1).every(v => v === null), 'heart rate is withheld when fewer than 80 % of the beat intervals are regular');
     check(ic.mx < 1e-6 && ic.n > 0 && ic.chart && ic.ill.every(r => r.run === (r.inAge && ic.gates[r.id]) && (r.p != null) === r.run)
       && /not a diagnosis/.test(ic.note) && /Bohadana 2014/.test(ic.txt) && (Object.values(ic.gates).some(Boolean) || /failed validation — not run/.test(ic.txt)),
       `ICBHI models on the upload: ${ic.n} breath cycles scored, page = scikit-learn (max |Δp| ${ic.mx.toExponential(1)}); illness models follow their gate (${Object.entries(ic.gates).map(([k, v]) => k + (v ? ' on' : ' off')).join(', ')}); clinical summary written`);
@@ -317,7 +332,28 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       failed: /failed — experimental/.test(document.body.innerText), validated: /validated/.test(document.body.innerText), pats: +document.querySelector('.kpi b').textContent }));
     check(ho.tracks === 4 && ho.rows >= 7 && ho.failed && ho.validated && ho.pats === await pg.evaluate(() => __app.patients.length),
       `home: 4 clinical tracks, trust table of ${ho.rows} capabilities (validated and failed both shown), live patient count`);
+    // every lung sound by name on Home, stridor included: how it sounds, its test result, the children who have it (filtered list) and a real recording (map)
+    const homeSnd = await pg.evaluate(() => { const T = document.querySelector('#homeSounds'), r = T && T.querySelector('[data-snd="stridor"]'), a = r ? [...r.querySelectorAll('a')] : []; return { n: T ? T.querySelectorAll('tbody tr').length : 0, txt: r ? r.innerText.replace(/\s+/g, ' ') : '', links: a.map(x => x.getAttribute('href')), truth: patients.filter(p => (p.sites || []).some(s => (s.events || []).some(e => e.type === 'Stridor'))).length } });
+    await pg.goto(url('#patients-stridor')); await pg.waitForFunction(() => document.querySelector('#fSnd') && document.querySelector('#fSnd').value === 'stridor', null, { timeout: 20000 }).catch(() => {});
+    const sndList = await pg.evaluate(() => [...document.querySelectorAll('tr.click')].map(r => /stridor/i.test(r.innerText)));
+    await pg.selectOption('#fSnd', ''); const nAll = await pg.evaluate(() => document.querySelectorAll('tr.click').length);
+    await pg.goto(url('#map-children-p1-stridor')); await pg.waitForFunction(() => window.__atlas && window.__atlas.clip === 'p1_stridor', null, { timeout: 20000 }).catch(() => {});
+    const sndMap = await pg.evaluate(() => window.__atlas && window.__atlas.view === 'children' && window.__atlas.layer === 'stridor');
+    check(homeSnd.n === 7 && /Tested, did not pass/.test(homeSnd.txt) && homeSnd.txt.includes(homeSnd.truth + ' children') && homeSnd.links.join() === '#patients-stridor,#map-children-p1-stridor' && sndList.length === homeSnd.truth && sndList.every(Boolean) && nAll > 400 && sndMap, `stridor on Home: test result, ${homeSnd.truth} children in the filtered list, and a recording on the body map`);
+    await pg.goto(url('#home')); await pg.waitForSelector('.hero', { timeout: 30000 });
+    // Home strip: one recording, drawn once even if the page is drawn twice; marks = the stored labels; grid = a true time scale
+    await pg.evaluate(() => { window.__homeReady = false; renderHome(); renderHome() }); await pg.waitForFunction(() => window.__homeReady, null, { timeout: 30000 }); await pg.waitForTimeout(600);
+    const strip = await pg.evaluate(() => { const S = homePick(), W = homeWS.getWrapper(), cmp = S.p.detail.pairs[S.x.loc].cmp, dur = homeWS.getDuration();
+      const t = [...W.querySelectorAll('[title^="detector: "],[title^="physician: "]')].map(e => e.title.split(':')[0]);
+      return { strips: document.querySelectorAll('#hsPlot > div').length, det: t.filter(x => x === 'detector').length, phy: t.filter(x => x === 'physician').length,
+        wantDet: cmp.filter(e => e.ours !== 'Normal').length, wantPhy: cmp.filter(e => e.expert !== 'Normal').length, name: S.p.id, loc: S.x.loc,
+        said: document.querySelector('.read .fig').textContent, row: `${S.row.agree} of ${S.row.n}`, box: parseFloat(W.querySelector('.ecg').style.backgroundSize), want: 0.2 * Math.max(150, document.querySelector('#hsPlot').clientWidth / dur) } });
+    check(strip.strips === 1 && strip.det === strip.wantDet && strip.phy === strip.wantPhy && strip.said === strip.row && Math.abs(strip.box - strip.want) < 0.5,
+      `home strip: drawn once, ${strip.det} detector and ${strip.phy} physician marks as stored, "${strip.said}", one large box = 0.2 s`);
     await pg.screenshot({ path: path.join(OUT, 'home.png'), fullPage: true });
+    await pg.click('#hsOpen'); await pg.waitForFunction(() => document.querySelector('.siteBtn[aria-pressed="true"]'), null, { timeout: 30000 });
+    const op = await pg.evaluate(() => document.querySelector('.siteBtn[aria-pressed="true"]').dataset.loc);
+    check(op === strip.loc, `home strip: "Open this patient" opens on the same recording (${op})`);
 
     // Tooltips: terms explain themselves on hover, from one glossary
     await pg.goto(url('#validation')); await pg.waitForSelector('#v-murmur', { timeout: 30000 }); await pg.waitForTimeout(400);
@@ -341,6 +377,17 @@ const OUT = path.join(ROOT, 'tests', 'out'); fs.mkdirSync(OUT, { recursive: true
       `analyze: HRV line follows its validation (${an.band}: ${an.shown ? 'value from the learned beat finder' : 'no number, reason given'}); murmur card ${an.vs ? 'compares with the previous version on the same patients' : 'has no previous version'}`);
     await pg.waitForFunction(() => window.__anReady, null, { timeout: 30000 }); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, 'analyze-example.png'), fullPage: true });
+
+    // body map: opens on the asked place, plays a real recording; the examination table lists every step; expert labels are words, not codes
+    await pg.goto(url('#map-children-p3')); await pg.waitForFunction(() => window.__atlasReady >= 1, null, { timeout: 60000 }).catch(() => {});
+    const mp = await pg.evaluate(() => { const P = Atlas.data.views.children.places.p3, t = document.querySelector('#view').innerText; return { ok: window.__atlasReady >= 1 && window.__atlas.place === 'p3' && t.includes(P.under) && t.includes(P.name), n: document.querySelectorAll('.bm-spot').length, reach: /Is one place enough/.test(t) } });
+    check(mp.ok && mp.n >= 4 && mp.reach, `body map: right back of a child opens with anatomy, counts and a playing recording (${mp.n} places)`);
+    await pg.screenshot({ path: path.join(OUT, 'map.png'), fullPage: true });
+    await pg.goto(url('#validation')); await pg.waitForFunction(() => window.__exam, null, { timeout: 20000 }).catch(() => {});
+    const xm = await pg.evaluate(() => ({ n: window.__exam || 0, rows: document.querySelectorAll('#examCard tbody tr').length, failed: document.querySelectorAll('#examCard .bm-st.failed').length, ear: document.querySelectorAll('#examCard .bm-st.ear').length }));
+    check(xm.n >= 18 && xm.rows === xm.n && xm.failed >= 1 && xm.ear >= 3, `examination table: ${xm.n} steps, ${xm.ear} left to the ear, ${xm.failed} tested and failed`);
+    const lp = await pg.evaluate(() => { const p = __app.patients.find(q => q.source === 'kauh' || q.src === 'kauh'); return p && p.id }); await pg.goto(url('#patient-' + lp)); await pg.waitForFunction(() => document.querySelector('#view .kv') && /Expert label/.test(document.querySelector('#view').innerText), null, { timeout: 30000 }).catch(() => {});
+    const wd = await pg.evaluate(() => document.querySelector('#view').innerText); check(lp && wd.length > 500 && !/\b(CAS|DAS)\b/.test(wd) && !/I:E ratio 1|I:E 1:/.test(wd), 'patient page: expert labels in words, no I:E ratio');
 
     // no invented people: recording sites come from the datasets, with live counts
     await pg.goto(url('#doctors')); await pg.waitForTimeout(500);

@@ -1,6 +1,6 @@
 # Open work — what is not done, what is missing, and how to do it
 
-Last updated 2026-11-18. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
+Last updated 2026-12-27. Every item: **status**, **what is missing**, **steps to apply it**. Items are ordered by how soon
 they can start. Rules from `CLAUDE.md` apply to all of them: real public data only, licence checked first, fit on one set
 and report on another, and nothing is shown on the pages unless it passes its gate.
 
@@ -84,11 +84,11 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - **Status:** weak everywhere — shipped rule finds 9 % of ICBHI crackle cycles; ICBHI cycle model AUC 0.61; the PyTorch
   lung network (2026-11-18) did not improve crackles (0.606).
 - **Missing:** more and better-labelled crackle data. SPRSound has event-level crackle timings (CC BY) but its audio is not
-  on disk; HF_Lung has event labels but is CC BY-NC (non-commercial — owner decision).
+  on disk; HF_Lung_V1 (CC BY 4.0) is now used for the breath network; its crackle output did not beat the current model on ICBHI.
 - **To apply:** re-clone SPRSound (item 6 step); train the spectrogram network on SPRSound events + ICBHI cycles with the
   existing frozen held-out patients; replace the cycle model only if the ΔAUC CI is above 0 (same rule as now).
 
-### 8. Breathing-rate estimator (clinical audit item 3)
+### 8. Breathing-rate estimator (clinical audit item 3) — **adults done 2026-12-27** (breath network, `breath_rate` report); children and the stored rates are open
 - **Status:** measured, not fixed. Shipped MAE 5.7/min vs ICBHI experts; a candidate (envelope autocorrelation) reached 4.9
   but the gain's CI included 0, so it was not adopted. It looks much better in children (3.7 vs 8.4/min, 32 recordings).
 - **Missing:** a second labelled set to confirm the candidate.
@@ -102,12 +102,26 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - **To apply:** add such a dataset (licence first), retrain with the same gate (beat age-only and stethoscope-only).
   Do not lower the gate.
 
-### 10. Heart sounds in adults; S3
-- **Status:** the murmur network is trained and tested on Brazilian children only; S3 cannot be validated (CirCor has no S3
-  labels).
-- **Missing:** an adult heart-sound set (e.g. the PhysioNet/CinC 2016 challenge database — check its licence) and a set with
-  S3 labels.
-- **To apply:** run `cnn_eval.py`-style scoring of the frozen network on the new set as an external test; report per age.
+- **Update 2026-11-23:** all lung databases pooled per population (`pipeline/disease_train.py`, retrained daily) — fails in
+  children (0.63) and adults (database-only beats it). What would fix it: `docs/DISEASE_GAPS.md`.
+
+### 10. Heart sounds in adults; S3 — **tested 2026-11-21 (CinC 2016, EPHNOGRAM)**
+- Murmur network on adults: AUC 0.531–1.0 by database; the pre-set transfer rule failed (set a). The flag level does not carry
+  over between stethoscopes. **Tried 2026-12-26:** a network trained on the adult databases too was no better (mean AUC 0.705 vs 0.711, not
+  adopted); a flag level set from 20 normal recordings keeps 91–92 % of normal hearts unflagged but flags only 18–38 % of abnormal ones.
+  **Missing:** adult recordings with murmur labels (not disease labels), several stethoscopes, and healthy adults of the same age as
+  the patients. The six CinC sets are now used up for training decisions; a new test set is needed for the next attempt.
+- Adult heart rate — **solved 2026-12-26** with a quality check (ICC 0.993; 19 % of recordings withheld). Irregular rhythms are withheld, not measured.
+  HRV still fails against the ECG in adults (0.64 and 0.734). **To apply:** a beat finder trained on adult beats, tested on a new set.
+- S3: still no labelled set.
+- **Update 2026-12-27 (BMD-HS):** murmur network 0.934 for valve disease against healthy adults, but all healthy adults are 20–29 y; pure mitral stenosis is missed.
+
+### 10b. Lung sounds that did not pass: fine crackles, crackles in adults, wheeze in adults, stridor
+- **Status 2026-12-27:** tested with one fixed recipe (`pipeline/train_sounds.py`), below the pre-set level; the pages leave them to the listener.
+- **Missing:** new patients to test on (the held-out children and days are used), adult recordings that separate fine from coarse crackles, stridor recorded over the neck,
+  labelled pleural rub and bronchial breathing, third and fourth heart sounds.
+- **To apply:** choose a better recipe by cross-validation inside the training part only (sampling rate above 8 kHz where the source has it: fine crackles lose their sharp edge at 8 kHz),
+  then test once on a new set. Also needed: a flag level with fewer false alarms for rare sounds, because 9 in 10 flags for rhonchi or coarse crackles are wrong.
 
 ### 11. Longevity as an outcome
 - **Status:** the platform reports markers and references only; no risk score or biological age (no follow-up in any
@@ -115,10 +129,33 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 - **Missing:** recordings linked to years of follow-up (deaths, cardiovascular events).
 - **To apply:** only with such a cohort (likely a research collaboration and ethics approval); pre-register the analysis.
 
+- **Update 2026-11-23:** a survival model on NHANES (public domain) links the two findings a recording gives — resting heart
+  rate and wheeze — to 5-year mortality (lite Longevity page). It is population evidence, not a test of sound-derived values;
+  recordings with follow-up are still missing.
+- **Update 2026-12-26:** the heart-rate part replicates in 134,528 Brazilian adults (CODE-15 %). Recordings with follow-up are still missing.
+
+### 11b. Audio language models from Hugging Face — **Gemma 4 and MedGemma 2 tested: both at chance (2026-12-27)**
+- Gemma 4 E4B zero-shot on 120 held-out CirCor patients: AUC 0.551, not above chance (network 0.849). MedGemma 2 4B on the
+  same recordings: AUC 0.493 (0.389–0.597), also chance.
+- The remaining route is fine-tuning its audio encoder on CirCor training patients — a
+  development study with the same held-out patients and the network as the bar to beat.
+
+### 11c. Speech-to-notes (clinician's spoken auscultation note) — **built; passed with Gemma 4 and MedGemma 2 (2026-12-27)**
+- `pipeline/dictation.py` + word-by-word check; synthetic-voice test passed with Gemma 4 (40/40 murmur, 0 of 272
+  fields wrong) and MedGemma 2 (40/40, 0 of 273). Without the check MedGemma 2 filled 6 wrong fields.
+- **Missing:** real dictations — e.g. clinicians at one site reading out what they hear, with consent, recorded beside the
+  stethoscope recording; then the same pre-set rule. In the pages it needs a server
+  (the model is 16 GB) — the optional API path of the serverless design.
+
 ### 12. Breath sounds across the lifespan (Discoveries 10, CLAUDE.md task 8)
 - **Status:** replaced by the ICBHI age-clock replication (no adult age signal). A true curve needs healthy people of all
   ages on one stethoscope — ICBHI's healthy patients are all children.
 - **Missing:** healthy adults recorded on the same device as healthy children.
+
+---
+
+### Lean clinical brief — **done 2026-11-21**
+- `lean/` + `pipeline/lean_build.py` + `npm run test:lean`; see CLAUDE.md. Rebuild after any validation result changes.
 
 ---
 
@@ -146,3 +183,5 @@ and report on another, and nothing is shown on the pages unless it passes its ga
 
 ### 17. Continuous integration — **done**
 - `.github/workflows/test.yml` ran green on the pull request and on the merge to `main` (2026-11-18, runs 1 and 2).
+- 2026-12-26: the workflow now runs every suite (full app, lite, brief, apnea, CORSA, data rules, dictation rules), one job each. Not yet
+  run on GitHub.
